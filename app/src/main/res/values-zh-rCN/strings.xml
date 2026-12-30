@@ -79,7 +79,7 @@
     <string name="payload_disabled">此设备已禁用负载构建。</string>
     <string name="payload_error_failed">负载构建失败：%1$s</string>
     <string name="payload_error_title">负载未构建</string>
-    <string name="payload_experimental">实验性：导入较旧的 One UI 7 骁龙 donor（BL 包或原始 abl.elf）。有用户报告用 v1.0.1 通用模式解锁了 Fold 7；未经独立验证——使用其他机型的 donor 风险自负。</string>
+    <string name="payload_experimental">实验性：导入较旧的 One UI 7 骁龙 donor（BL 包或原始 abl.elf）。使用其他机型的 donor 风险自负；未经独立验证。</string>
     <string name="payload_field_file">文件</string>
     <string name="payload_field_sha">sha256</string>
     <string name="payload_field_size">大小</string>

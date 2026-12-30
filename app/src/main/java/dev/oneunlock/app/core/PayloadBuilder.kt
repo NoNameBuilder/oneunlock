@@ -135,6 +135,9 @@ object PayloadBuilder {
                 throw PayloadException("This BL package is $token, which is not for $expectedModel. Nothing was built or written.")
             }
         }
+        if (tokens.isEmpty() && !profile.allowCrossModelDonor) {
+            throw PayloadException("Could not read a BL model/build from the file name. Pick the original BL_*.tar.md5 (or BL_*.tar.md5.zip) for $expectedModel. Nothing was built or written.")
+        }
     }
 
     fun buildBytes(input: ByteArray, profile: DonorProfile): BuildResult = buildAbl(ablFromBytes(input), profile)
@@ -266,6 +269,12 @@ object PayloadBuilder {
         val size = (vol[hlen + 20].toInt() and 0xff) or ((vol[hlen + 21].toInt() and 0xff) shl 8) or ((vol[hlen + 22].toInt() and 0xff) shl 16)
         val end = hlen + size
         if (end > vol.size) throw PayloadException("The packed file ends past the volume (0x${end.toString(16)} > 0x${vol.size.toString(16)}).")
+        if ((vol[hlen + 17].toInt() and 0xff) != 0xAA) {
+            throw PayloadException("The packed file checksum marker is not 0xAA; this is not Samsung's outer volume.")
+        }
+        if ((vol[hlen + 18].toInt() and 0xff) != 0x0B) {
+            throw PayloadException("The packed file is not a firmware volume image; this is not Samsung's outer volume.")
+        }
         if ((vol[hlen + 16].toInt() and 0xff) != fileSum(vol, hlen, hlen + 24)) {
             throw PayloadException("The packed file header checksum is wrong; this is not Samsung's outer volume.")
         }

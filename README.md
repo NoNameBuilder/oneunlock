@@ -29,7 +29,7 @@ After unlock, **Re-lock bootloader** appears on the final step: it restores the 
 | S25 / S25+ / S25 Ultra / S25 Edge (Snapdragon) | Likely candidate on older UNPATCHED builds; late builds patched. |
 | S23 FE `SM-S711U/U1/W` | Likely candidate, unscanned. |
 | S23, S22, S21, Fold/Flip 3–5 (Snapdragon) | Ruled out — no `QuestLoadDebugToolsFv` load path. |
-| Z Fold 7 / Z Flip 7 (Snapdragon 8 Elite) | Experimental — shipped on One UI 8 with no One UI 7 bootloader; a user-reported Fold 7 unlock used v1.0.1 universal mode with an older Snapdragon donor. Expert mode, cross-model donor at your own risk; not independently verified. |
+| Z Fold 7 / Z Flip 7 (Snapdragon 8 Elite) | Experimental — shipped on One UI 8 with no One UI 7 bootloader. Expert mode, cross-model donor at your own risk; not independently verified. |
 | S26 series Snapdragon | No donor loader — shipped on One UI 8.5. |
 | Exynos / MediaTek models (incl. FE, S24/S24+/S26 Exynos) | Not applicable — no Qualcomm `toolsfv` stage. |
 | Unknown Qualcomm Samsung with `toolsfv` | Universal mode — build from a One UI 7 ABL for the exact model. |
@@ -44,8 +44,8 @@ For `S928BXXU5DZDP` on SM-S928B, the app can patch the LinuxLoader PE inside the
 
 - Use at your own risk: unlocking can brick the phone, wipe data, void the warranty and trip Knox. We are not responsible for any bricks or damage.
 - 18 gates run before writing and again right before the `dd`: verdict, root, required root tools, battery ≥ 25%, temperature ≤ 45 °C, payload on disk + pinned profile hash/size, FV/FFS structure, verified BL package load path, 2 MiB `toolsfv` target of the right size and distinct from all other partitions, OEM byte `01`, two matching full-size backups, free space, no pending OTA, acknowledgement, locked bootloader, and original stock firmware (release-keys, `user`, enforcing verity, green verified boot, bootloader matching build PDA).
-- Write is idempotent, keeps the screen on, checks the untouched tail before/after, reads back the prefix, and auto-restores + verifies on mismatch. Restore requires the backup size to equal the `toolsfv` partition and verifies its readback.
-- Payloads are bound to the detected model and rechecked against the pinned profile hash/size; donor packages are checked by model and pinned build; backups live in internal app storage with atomic saves.
+- Write is idempotent, keeps the screen on, checks the untouched tail before/after, reads back the prefix, and auto-restores + verifies on mismatch. The write is bound to the exact block-device path and size validated in the preflight/recheck, and the write confirmation shows that target. Restore requires the backup size to equal the `toolsfv` partition and verifies its readback.
+- A backup only reports success after its SHA-256 and size match the live `toolsfv` partition. Payloads are bound to the detected model and rechecked against the pinned profile hash/size; donor packages are checked by model and pinned build; a generic BL package must carry a matching `BL_<model/build>` name; FV/FFS marker (`0xAA`) and type (`0x0B`) are enforced; backups live in internal app storage with atomic saves.
 - A crash log is saved on the next launch and can be shared with diagnostics.
 
 ## Build
@@ -54,7 +54,7 @@ Requires JDK 17+, Android SDK platform 37, and a GitHub token with `read:package
 
 ```bash
 ./build.sh :app:assembleRelease      # app/build/outputs/apk/release/app-release.apk (~3.2 MB, R8)
-./build.sh :app:testDebugUnitTest    # 76 JVM tests
+./build.sh :app:testDebugUnitTest    # 78 JVM tests
 ./build.sh :app:lintRelease
 ```
 

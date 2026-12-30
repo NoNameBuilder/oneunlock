@@ -266,6 +266,16 @@ class PayloadBuilderTest {
             val wrongGuid = profile.copy(freshGuid = "00000000-0000-0000-0000-000000000000")
             assertFalse(PayloadValidator.validate(f, wrongGuid, result.size).ok)
 
+            val badMarker = result.output.copyOf()
+            badMarker[0x48 + 17] = 0
+            f.writeBytes(badMarker)
+            assertFalse(PayloadValidator.validate(f, profile, result.size).ok)
+
+            val badType = result.output.copyOf()
+            badType[0x48 + 18] = 0
+            f.writeBytes(badType)
+            assertFalse(PayloadValidator.validate(f, profile, result.size).ok)
+
             assertFalse(PayloadValidator.validate(f, profile, result.size + 512).ok)
 
             val badTail = result.output.copyOf()
@@ -367,6 +377,28 @@ class PayloadBuilderTest {
                 fail("expected non-ELF PayloadException")
             } catch (e: PayloadException) {
                 assertFalse(e.message!!.contains("not for SM-F966B"))
+            }
+        } finally {
+            f.delete()
+        }
+    }
+
+    @Test
+    fun rejectsUnnamedGenericBlPackage() {
+        val f = File.createTempFile("firmware_", ".tar.md5")
+        try {
+            f.writeBytes(byteArrayOf(1, 2, 3, 4))
+            try {
+                PayloadBuilder.buildFile(f, DonorProfile.generic("SM-S928B"))
+                fail("expected missing BL model/build name to fail")
+            } catch (e: PayloadException) {
+                assertTrue(e.message!!.contains("Could not read a BL model/build"))
+            }
+            try {
+                PayloadBuilder.buildFile(f, DonorProfile.generic("SM-F966B", allowCrossModelDonor = true))
+                fail("expected non-ELF PayloadException")
+            } catch (e: PayloadException) {
+                assertFalse(e.message!!.contains("Could not read a BL model/build"))
             }
         } finally {
             f.delete()

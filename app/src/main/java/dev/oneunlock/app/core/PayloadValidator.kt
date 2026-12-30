@@ -74,6 +74,8 @@ object PayloadValidator {
             if (!actual.contentEquals(expected)) return Result(false, "FFS GUID does not match profile")
         }
 
+        if ((head[FFS_HEADER_OFFSET + 17].toInt() and 0xff) != 0xAA) return Result(false, "FFS checksum marker is not 0xAA")
+        if ((head[FFS_HEADER_OFFSET + 18].toInt() and 0xff) != 0x0B) return Result(false, "FFS file is not a firmware volume image")
         val fsize = (head[FFS_HEADER_OFFSET + 20].toInt() and 0xff) or
             ((head[FFS_HEADER_OFFSET + 21].toInt() and 0xff) shl 8) or
             ((head[FFS_HEADER_OFFSET + 22].toInt() and 0xff) shl 16)

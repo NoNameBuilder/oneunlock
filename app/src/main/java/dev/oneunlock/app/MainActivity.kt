@@ -676,7 +676,7 @@ class MainActivity : AppCompatActivity() {
                 try {
                     val r = withContext(Dispatchers.IO) { UnlockOps.backup(store.backupDir) }
                     val out = r.output.trim()
-                    page.backupText.text = if (r.ok && out.contains("toolsfv-orig.bin")) {
+                    page.backupText.text = if (r.ok && out.contains("toolsfv-orig.bin") && out.contains("BACKUP_VERIFIED=1")) {
                         getString(R.string.backup_saved, store.backupDir) + "\n\n" + out
                     } else {
                         getString(R.string.backup_failed) + ":\n" + out
@@ -1266,9 +1266,12 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(24), dp(8), dp(24), 0)
             addView(input)
         }
+        val targetReal = preflightRaw?.get("TARGET_REAL").orEmpty().ifBlank { "/dev/block/by-name/toolsfv" }
+        val targetSize = preflightRaw?.get("TARGET_SIZE")?.toLongOrNull()?.let { humanSize(it) } ?: "?"
+        val targetLine = getString(R.string.dry_run_target, targetReal, targetSize)
         val dialog = AlertDialog.Builder(this)
             .setTitle(getString(R.string.write_dialog_title))
-            .setMessage(getString(R.string.write_dialog_msg, saved.file.name, saved.size, saved.sha256) + "\n\n" + getString(R.string.brick_warning))
+            .setMessage(getString(R.string.write_dialog_msg, saved.file.name, saved.size, saved.sha256) + "\n\n" + targetLine + "\n\n" + getString(R.string.brick_warning))
             .setView(container)
             .setPositiveButton(getString(R.string.write_dialog_positive), null)
             .setNegativeButton(getString(R.string.cancel), null)
@@ -1319,7 +1322,15 @@ class MainActivity : AppCompatActivity() {
                     updateWriteButton()
                     return@launch
                 }
-                executeWrite(saved)
+                val targetReal = preflightRaw?.get("TARGET_REAL").orEmpty()
+                val targetSize = preflightRaw?.get("TARGET_SIZE")?.toLongOrNull() ?: 0L
+                if (!targetReal.startsWith("/dev/block/") || targetSize <= 0) {
+                    busy = false
+                    updateWriteButton()
+                    pageWriteText(getString(R.string.write_blocked_recheck))
+                    return@launch
+                }
+                executeWrite(saved, targetReal, targetSize)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 busy = false
                 throw e
@@ -1331,20 +1342,21 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun executeWrite(saved: PayloadStore.SavedPayload) {
+    private fun executeWrite(saved: PayloadStore.SavedPayload, targetReal: String, targetSize: Long) {
         val page = b.pageUnlock
         pageWriteText(getString(R.string.write_writing))
         scope.launch {
             try {
                 val r = withContext(Dispatchers.IO) {
-                    UnlockOps.write(saved.file.absolutePath, saved.sha256, saved.size.toLong(), store.backupDir)
+                    UnlockOps.write(saved.file.absolutePath, saved.sha256, saved.size.toLong(), store.backupDir, targetReal, targetSize)
                 }
                 val out = r.output.trim()
                 if (out.contains("WRITE_GOOD") || out.contains("WRITE_NOT_NEEDED")) writeCompleted = true
+                val stoppedLine = out.lineSequence().map { it.trim() }.firstOrNull { it.startsWith("WRITE_STOPPED") }.orEmpty()
                 pageWriteText(when {
                     out.contains("WRITE_GOOD") -> getString(R.string.write_good)
                     out.contains("WRITE_NOT_NEEDED") -> getString(R.string.write_not_needed)
-                    out.contains("WRITE_STOPPED") -> getString(R.string.write_stopped)
+                    out.contains("WRITE_STOPPED") -> getString(R.string.write_stopped) + if (stoppedLine.isNotBlank()) "\n$stoppedLine" else ""
                     out.contains("RESTORED") -> getString(R.string.write_restored)
                     out.contains("RESTORE_FAILED") -> getString(R.string.write_restore_failed)
                     else -> getString(R.string.write_no_end)

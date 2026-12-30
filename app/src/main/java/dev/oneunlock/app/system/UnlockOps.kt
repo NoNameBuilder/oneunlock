@@ -33,7 +33,13 @@ object UnlockOps {
                 "if [ -f $persistent ]; then echo BACKUP_EXISTS_PERSISTENT; else dd if=$PERSISTENT of=$persistentTmp bs=4096 2>/dev/null && mv $persistentTmp $persistent; fi; " +
                 "if [ ! -f \"\$SEC\" ]; then (cp $primary \"\$SEC.tmp\" 2>/dev/null || dd if=$TOOLSFV of=\"\$SEC.tmp\" bs=4096 2>/dev/null) && mv \"\$SEC.tmp\" \"\$SEC\"; fi; " +
                 "sync; echo BACKUP_FILES:; ls -l $dir \"\$SEC\"; echo BACKUP_SHAS:; " +
-                "sha256sum $primary $persistent \"\$SEC\"",
+                "sha256sum $primary $persistent \"\$SEC\"; " +
+                "LIVE=\$(dd if=$TOOLSFV bs=4096 2>/dev/null | sha256sum | cut -d' ' -f1); " +
+                "BK=\$(sha256sum $primary | cut -d' ' -f1); " +
+                "TSIZE=\$(blockdev --getsize64 $TOOLSFV 2>/dev/null || echo 0); " +
+                "BSIZE=\$(stat -c %s $primary 2>/dev/null || wc -c < $primary); " +
+                "echo LIVE_SHA=\$LIVE; echo BACKUP_SHA=\$BK; echo TARGET_SIZE=\$TSIZE; echo BACKUP_SIZE=\$BSIZE; " +
+                "if [ \"\$BK\" = \"\$LIVE\" ] && [ \"\$TSIZE\" -gt 0 ] && [ \"\$BSIZE\" = \"\$TSIZE\" ]; then echo BACKUP_VERIFIED=1; else echo BACKUP_VERIFIED=0; fi",
             60
         )
     }
@@ -108,13 +114,21 @@ object UnlockOps {
         payloadPath: String,
         expectedSha: String,
         payloadBytes: Long,
-        backupDir: String
+        backupDir: String,
+        expectedTargetReal: String,
+        expectedTargetSize: Long
     ): RootShell.Result {
         if (!Regex("^[0-9a-fA-F]{64}$").matches(expectedSha)) {
             return RootShell.Result(false, -1, "WRITE_STOPPED_BAD_SHA")
         }
         if (payloadBytes <= 0 || payloadBytes > 64L * 1024 * 1024 || payloadBytes % 512L != 0L) {
             return RootShell.Result(false, -1, "WRITE_STOPPED_BAD_SIZE")
+        }
+        if (!Regex("^/dev/block/[A-Za-z0-9._/-]+$").matches(expectedTargetReal) || expectedTargetReal.contains("..")) {
+            return RootShell.Result(false, -1, "WRITE_STOPPED_BAD_TARGET")
+        }
+        if (expectedTargetSize <= 0 || expectedTargetSize > 64L * 1024 * 1024) {
+            return RootShell.Result(false, -1, "WRITE_STOPPED_BAD_TARGET_SIZE")
         }
         val script = """
             D=$TOOLSFV
@@ -123,6 +137,8 @@ object UnlockOps {
             P=${shq(payloadPath)}
             EXPECTED='$expectedSha'
             BYTES=$payloadBytes
+            EXPECTED_REAL=${shq(expectedTargetReal)}
+            EXPECTED_SIZE=$expectedTargetSize
             SEC=$SECONDARY
             BLOCKS=${'$'}(( (BYTES + 4095) / 4096 ))
             if [ "${'$'}(id -u)" != "0" ]; then echo WRITE_STOPPED_NO_ROOT; exit 2; fi
@@ -138,6 +154,7 @@ object UnlockOps {
             if [ "${'$'}OTA" != "0" ]; then echo WRITE_STOPPED_OTA_PENDING; exit 2; fi
             REAL=${'$'}(readlink -f "${'$'}D" 2>/dev/null || echo "${'$'}D")
             case "${'$'}REAL" in /dev/block/*) ;; *) echo WRITE_STOPPED_BAD_TARGET; exit 2 ;; esac
+            if [ "${'$'}REAL" != "${'$'}EXPECTED_REAL" ]; then echo WRITE_STOPPED_TARGET_CHANGED; exit 2; fi
             TM=${'$'}(stat -c '%t:%T' "${'$'}REAL" 2>/dev/null || echo x)
             if [ "${'$'}TM" = "x" ] || [ "${'$'}TM" = "0:0" ]; then echo WRITE_STOPPED_BAD_TARGET; exit 2; fi
             for N in abl boot system super vendor_boot init_boot persistent devinfo uefi vbmeta_system; do
@@ -149,6 +166,7 @@ object UnlockOps {
             done
             SIZE=${'$'}(blockdev --getsize64 "${'$'}D" 2>/dev/null || echo 0)
             echo TARGET_SIZE=${'$'}SIZE
+            if [ "${'$'}SIZE" != "${'$'}EXPECTED_SIZE" ]; then echo WRITE_STOPPED_TARGET_SIZE_CHANGED; exit 2; fi
             if [ "${'$'}SIZE" -lt "${'$'}BYTES" ]; then echo WRITE_STOPPED_PARTITION_TOO_SMALL; exit 2; fi
             if [ ! -f "${'$'}P" ]; then echo WRITE_STOPPED_NO_PAYLOAD; exit 2; fi
             PSIZE=${'$'}(stat -c %s "${'$'}P" 2>/dev/null || wc -c < "${'$'}P")
