@@ -16,7 +16,6 @@ class PayloadStore(context: Context) {
         val sha256: String,
         val size: Int,
         val profileId: String,
-        val displayName: String,
         val deviceModel: String,
         val verified: Boolean,
         val time: Long
@@ -33,7 +32,6 @@ class PayloadStore(context: Context) {
             .putString("sha", result.sha256)
             .putInt("size", result.size)
             .putString("profileId", profile.id)
-            .putString("displayName", profile.displayName)
             .putString("deviceModel", deviceModel)
             .putBoolean("verified", result.verifiedExact)
             .putLong("time", System.currentTimeMillis())
@@ -57,7 +55,6 @@ class PayloadStore(context: Context) {
             sha256 = sha,
             size = prefs.getInt("size", file.length().toInt()),
             profileId = prefs.getString("profileId", "") ?: "",
-            displayName = prefs.getString("displayName", "") ?: "",
             deviceModel = prefs.getString("deviceModel", "") ?: "",
             verified = prefs.getBoolean("verified", false),
             time = prefs.getLong("time", 0L)

@@ -63,28 +63,32 @@ object DeviceDetector {
             otaPending = ota.output.trim().isNotEmpty()
         }
 
+        val marketName = listOf(
+            "ro.product.marketname",
+            "ro.product.odm.marketname",
+            "ro.product.vendor.marketname",
+            "ro.product.system.marketname"
+        ).firstNotNullOfOrNull { props[it]?.takeIf { v -> v.isNotBlank() } }.orEmpty()
+
         return DeviceInfo(
             rawModel = rawModel,
             model = model,
-            codename = props["ro.product.device"].orEmpty(),
+            marketName = marketName,
             brand = brand,
             manufacturer = manufacturer,
             build = build,
-            displayId = props["ro.build.display.id"].orEmpty(),
-            csc = (props["ro.csc.sales_code"].orEmpty().ifBlank { props["persist.sys.omc_sales_code"].orEmpty() }).trim().uppercase(),
             androidVersion = props["ro.build.version.release"].orEmpty(),
             oneUiVersion = DeviceInfo.formatOneUi(oneUiRaw),
-            securityPatch = props["ro.build.version.security_patch"].orEmpty(),
             bootloader = props["ro.boot.bootloader"].orEmpty(),
-            soc = props["ro.soc.model"].orEmpty().ifBlank { props["ro.board.platform"].orEmpty() },
-            hardware = props["ro.hardware"].orEmpty().ifBlank { props["ro.boot.hardware"].orEmpty() },
+            soc = props["ro.soc.model"].orEmpty()
+                .ifBlank { props["ro.board.platform"].orEmpty() }
+                .ifBlank { props["ro.hardware"].orEmpty() }
+                .ifBlank { props["ro.boot.hardware"].orEmpty() },
             flashLocked = props["ro.boot.flash.locked"].orEmpty(),
             verifiedBootState = props["ro.boot.verifiedbootstate"].orEmpty(),
             vbmetaDeviceState = props["ro.boot.vbmeta.device_state"].orEmpty(),
             ulcnt = props["ro.boot.ulcnt"].orEmpty(),
             warrantyBit = props["ro.boot.warranty_bit"].orEmpty(),
-            otherLocked = props["ro.boot.other.locked"].orEmpty(),
-            oemUnlockSupported = props["ro.oem_unlock_supported"].orEmpty(),
             batteryPercent = batteryPct,
             isRooted = rooted,
             toolsfvExists = toolsfvExists,

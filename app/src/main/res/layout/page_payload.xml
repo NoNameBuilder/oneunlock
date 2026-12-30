@@ -68,7 +68,7 @@
                 android:id="@+id/payloadProfileNote"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="4dp"
                 style="@style/OneUnlock.CardBody"
                 android:textSize="12sp" />
 
@@ -77,29 +77,16 @@
                 style="@style/OneUnlock.ButtonColored"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="12dp"
                 android:text="@string/btn_import_bl" />
 
-            <Button
-                android:id="@+id/btnUseLast"
-                style="@style/OneUnlock.ButtonTransparent"
+            <LinearLayout
+                android:id="@+id/payloadResultSection"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/btn_use_last"
-                android:visibility="gone" />
-        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
-
-        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
-            android:id="@+id/payloadResultCard"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:paddingHorizontal="18dp"
-            android:paddingVertical="16dp"
-            android:visibility="gone">
+                android:layout_marginTop="16dp"
+                android:orientation="vertical"
+                android:visibility="gone">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -117,12 +104,11 @@
                     android:src="@drawable/ic_sec_result" />
 
                 <TextView
-                    android:id="@+id/payloadResultTitle"
                     style="@style/OneUnlock.SectionTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:text="@string/payload_ready" />
+                    android:text="@string/section_result" />
 
                 <dev.oneunlock.app.widget.DottedLeaderView
                     android:layout_width="0dp"
@@ -131,22 +117,22 @@
                     android:layout_weight="1" />
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/payloadResultBody"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                style="@style/OneUnlock.Mono" />
-        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+                <TextView
+                    android:id="@+id/payloadResultTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:fontFamily="sec"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/payloadLog"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="12dp"
-            android:layout_marginTop="10dp"
-            style="@style/OneUnlock.Mono"
-            android:text=""
-            android:visibility="gone" />
+                <TextView
+                    android:id="@+id/payloadResultBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    style="@style/OneUnlock.Mono" />
+            </LinearLayout>
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

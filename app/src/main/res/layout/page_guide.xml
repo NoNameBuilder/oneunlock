@@ -23,52 +23,7 @@
             android:orientation="vertical"
             android:paddingHorizontal="18dp"
             android:paddingVertical="16dp">
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
 
-                <ImageView
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
-                    android:background="@drawable/bg_icon_tile"
-                    android:backgroundTint="@color/verdict_amber"
-                    android:importantForAccessibility="no"
-                    android:padding="5dp"
-                    android:src="@drawable/ic_sec_warn" />
-
-                <TextView
-                    style="@style/OneUnlock.SectionTitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:text="@string/section_before" />
-
-                <dev.oneunlock.app.widget.DottedLeaderView
-                    android:layout_width="0dp"
-                    android:layout_height="4dp"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1" />
-            </LinearLayout>
-
-            <TextView
-                style="@style/OneUnlock.CardBody"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:textSize="12.5sp"
-                android:text="@string/guide_bullets" />
-        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
-
-        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:paddingHorizontal="18dp"
-            android:paddingVertical="16dp">
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -82,51 +37,6 @@
                     android:backgroundTint="@color/verdict_blue"
                     android:importantForAccessibility="no"
                     android:padding="5dp"
-                    android:src="@drawable/ic_sec_device" />
-
-                <TextView
-                    style="@style/OneUnlock.SectionTitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:text="@string/section_models" />
-
-                <dev.oneunlock.app.widget.DottedLeaderView
-                    android:layout_width="0dp"
-                    android:layout_height="4dp"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/guideMatrix"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:orientation="vertical" />
-        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
-
-        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:paddingHorizontal="18dp"
-            android:paddingVertical="16dp">
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
-                    android:background="@drawable/bg_icon_tile"
-                    android:backgroundTint="@color/verdict_green"
-                    android:importantForAccessibility="no"
-                    android:padding="5dp"
                     android:src="@drawable/ic_sec_guide" />
 
                 <TextView
@@ -134,7 +44,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:text="@string/section_how" />
+                    android:text="@string/section_compatibility" />
 
                 <dev.oneunlock.app.widget.DottedLeaderView
                     android:layout_width="0dp"
@@ -143,59 +53,56 @@
                     android:layout_weight="1" />
             </LinearLayout>
 
-            <TextView
-                style="@style/OneUnlock.CardBody"
+            <AutoCompleteTextView
+                android:id="@+id/guideSearch"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:textSize="12.5sp"
-                android:text="@string/guide_how" />
-        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_search"
+                android:completionThreshold="1"
+                android:fontFamily="sec"
+                android:hint="@string/guide_search_hint"
+                android:imeOptions="actionSearch"
+                android:inputType="text|textNoSuggestions"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="11dp"
+                android:singleLine="true"
+                android:textColor="@color/oneunlock_text_primary"
+                android:textColorHint="@color/oneunlock_text_secondary"
+                android:textSize="13.5sp" />
 
-        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:paddingHorizontal="18dp"
-            android:paddingVertical="16dp">
             <LinearLayout
+                android:id="@+id/guideResult"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
-                    android:background="@drawable/bg_icon_tile"
-                    android:backgroundTint="@color/verdict_gray"
-                    android:importantForAccessibility="no"
-                    android:padding="5dp"
-                    android:src="@drawable/ic_sec_result" />
+                android:layout_marginTop="14dp"
+                android:orientation="vertical"
+                android:visibility="gone">
 
                 <TextView
-                    style="@style/OneUnlock.SectionTitle"
-                    android:layout_width="wrap_content"
+                    android:id="@+id/guideResultTitle"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:text="@string/section_credits" />
+                    android:fontFamily="sec"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
 
-                <dev.oneunlock.app.widget.DottedLeaderView
-                    android:layout_width="0dp"
-                    android:layout_height="4dp"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1" />
+                <TextView
+                    android:id="@+id/guideResultBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    style="@style/OneUnlock.CardBody"
+                    android:textSize="12.5sp" />
             </LinearLayout>
 
             <TextView
-                style="@style/OneUnlock.CardBody"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:textSize="12sp"
-                android:text="@string/guide_credits" />
+                android:layout_marginTop="14dp"
+                style="@style/OneUnlock.CardBody"
+                android:textSize="11.5sp"
+                android:text="@string/guide_warning_short" />
         </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

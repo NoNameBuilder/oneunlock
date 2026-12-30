@@ -2,7 +2,6 @@ package dev.oneunlock.app
 
 import android.content.Intent
 import android.content.res.ColorStateList
-import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -12,6 +11,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
+import android.view.inputmethod.EditorInfo
+import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -55,16 +56,19 @@ class MainActivity : AppCompatActivity() {
     private var verdict: Verdict? = null
     private var savedPayload: PayloadStore.SavedPayload? = null
     private var busy = false
-    private val logLines = ArrayDeque<String>()
 
     private var preflightRaw: Map<String, String>? = null
     private var gates: List<Gate> = emptyList()
     private var acked: Boolean = false
     private var currentPage = -1
+    private var stepIndex = 0
+
+    private val guideLabels = ArrayList<String>()
+    private val guideModels = HashMap<String, DeviceModel>()
 
     companion object {
         private const val REQ_PICK = 4101
-        private const val TWO_MIB = 2L * 1024 * 1024
+        private const val STEP_COUNT = 4
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -82,8 +86,9 @@ class MainActivity : AppCompatActivity() {
         bindDevicePage()
         bindPayloadPage()
         bindUnlockPage()
-        buildGuideMatrix()
+        setupGuide()
         renderPreflight()
+        renderStep()
         refreshDevice()
     }
 
@@ -153,7 +158,6 @@ class MainActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ device page
 
     private fun bindDevicePage() {
-        b.pageDevice.btnRefresh.setOnClickListener { refreshDevice() }
     }
 
     private fun refreshDevice() {
@@ -162,10 +166,7 @@ class MainActivity : AppCompatActivity() {
         gates = emptyList()
         renderPreflight()
         setBadge(getString(R.string.checking_badge), R.color.badge_gray, pulse = false)
-        b.pageDevice.verdictTitle.text = getString(R.string.checking_device)
         b.pageDevice.verdictSummary.text = ""
-        b.pageDevice.verdictDetail.text = ""
-        b.pageDevice.verdictDetail.visibility = View.GONE
         scope.launch {
             val info = withContext(Dispatchers.IO) { DeviceDetector.detect(this@MainActivity, checkRoot = true) }
             device = info
@@ -173,7 +174,6 @@ class MainActivity : AppCompatActivity() {
             renderDevice()
             renderPayloadRequirement()
             renderSavedPayload()
-            renderUnlockBanner()
             updateWriteButton()
         }
     }
@@ -198,68 +198,62 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun displayName(d: DeviceInfo): String =
+        d.marketName.ifBlank { d.model }.ifBlank { getString(R.string.state_unknown) }
+
     private fun renderDevice() {
         val v = verdict ?: return
-        setBadge(v.badge, badgeColorFor(v.level))
-        b.pageDevice.verdictTitle.text = v.title
-        b.pageDevice.verdictSummary.text = v.summary
-        val detail = v.detail.trim()
-        b.pageDevice.verdictDetail.text = detail
-        b.pageDevice.verdictDetail.visibility = if (detail.isEmpty()) View.GONE else View.VISIBLE
-
         val d = device
         val unknown = getString(R.string.state_unknown)
-        val model = db.model(d.model)
-        val devRows = b.pageDevice.deviceRows
-        devRows.removeAllViews()
+        setBadge(v.badge, badgeColorFor(v.level))
+        b.pageDevice.verdictTitle.text = displayName(d)
+        b.pageDevice.verdictSummary.text = v.summary
+
         var delay = 0L
         fun row(parent: LinearLayout, labelRes: Int, value: String, mono: Boolean = false) {
             addRow(parent, getString(labelRes), value.ifBlank { unknown }, mono, delay)
             delay += 16
         }
-        row(devRows, R.string.row_product, model?.name ?: d.model)
-        row(devRows, R.string.row_model, d.model)
-        row(devRows, R.string.row_codename, d.codename)
-        row(devRows, R.string.row_soc, d.soc.ifBlank { d.hardware })
-        row(devRows, R.string.row_software, "One UI ${d.oneUiVersion.ifBlank { "?" }} · Android ${d.androidVersion.ifBlank { "?" }}")
-        row(devRows, R.string.row_build, d.build)
-        row(devRows, R.string.row_binary, d.binaryBit?.let { "bit $it" } ?: getString(R.string.state_not_parsed))
-        if (d.csc.isNotBlank()) row(devRows, R.string.row_region, d.csc)
-        row(devRows, R.string.row_security, d.securityPatch)
 
-        val bootRows = b.pageDevice.bootRows
-        bootRows.removeAllViews()
+        val hero = b.pageDevice.heroRows
+        hero.removeAllViews()
         delay = 0
-        row(bootRows, R.string.row_boot_state, getString(if (d.isUnlocked) R.string.state_unlocked else R.string.state_locked))
-        row(bootRows, R.string.row_verified_boot, d.verifiedBootState)
-        row(bootRows, R.string.row_vbmeta, d.vbmetaDeviceState)
-        row(bootRows, R.string.row_ulcnt, "${d.ulcnt.ifBlank { "?" }} / ${d.warrantyBit.ifBlank { "?" }}")
-        row(bootRows, R.string.row_oem_props, "other.locked=${d.otherLocked.ifBlank { "-" }} · oem_unlock_supported=${d.oemUnlockSupported.ifBlank { "-" }}", mono = true)
+        row(hero, R.string.row_product, d.marketName.ifBlank { displayName(d) })
+        row(hero, R.string.row_model, d.rawModel.ifBlank { d.model })
+
+        val software = b.pageDevice.softwareRows
+        software.removeAllViews()
+        delay = 0
+        val softwareText = listOfNotNull(
+            d.oneUiVersion.takeIf { it.isNotBlank() }?.let { "One UI $it" },
+            d.androidVersion.takeIf { it.isNotBlank() }?.let { "Android $it" }
+        ).joinToString(" · ")
+        row(software, R.string.row_software, softwareText)
+        row(software, R.string.row_build, d.build)
+        row(software, R.string.row_binary, d.firmware?.let { getString(R.string.value_binary, it.binaryLabel) } ?: getString(R.string.state_not_parsed))
+        row(software, R.string.row_soc, d.soc)
+
+        val status = b.pageDevice.statusRows
+        status.removeAllViews()
+        delay = 0
+        row(status, R.string.row_boot_state, getString(if (d.isUnlocked) R.string.state_unlocked else R.string.state_locked))
         row(
-            bootRows, R.string.row_persistent,
+            status, R.string.row_oem_unlock,
             when (d.persistentOemByte?.lowercase()) {
                 "01" -> getString(R.string.state_oem_enabled)
                 "00" -> getString(R.string.state_oem_disabled)
                 null -> getString(R.string.state_oem_root)
-                else -> "0x7FFFF = ${d.persistentOemByte}"
+                else -> getString(R.string.state_oem_unknown)
             }
         )
-        row(
-            bootRows, R.string.row_toolsfv,
-            if (d.toolsfvExists) {
-                val size = if (d.toolsfvSizeBytes > 0) humanSize(d.toolsfvSizeBytes) else getString(R.string.state_size_unknown)
-                "${getString(R.string.state_present)} · $size"
-            } else getString(R.string.state_absent)
-        )
-        row(bootRows, R.string.row_ota, getString(if (d.otaPending) R.string.state_ota_present else R.string.state_none))
-        row(bootRows, R.string.row_root, getString(if (d.isRooted) R.string.state_available else R.string.state_unavailable))
-        row(bootRows, R.string.row_battery, if (d.batteryPercent >= 0) "${d.batteryPercent}%" else unknown)
+        row(status, R.string.row_root, getString(if (d.isRooted) R.string.state_root_short_ok else R.string.state_root_short_no))
+        row(status, R.string.row_battery, if (d.batteryPercent >= 0) "${d.batteryPercent}%" else unknown)
     }
 
     private fun addRow(parent: LinearLayout, label: String, value: String, mono: Boolean = false, delay: Long = 0) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, dp(6), 0, dp(6))
+            setPadding(0, dp(5), 0, dp(5))
         }
         val l = TextView(this).apply {
             text = label
@@ -275,7 +269,7 @@ class MainActivity : AppCompatActivity() {
                 setTextAppearance(R.style.OneUnlock_RowValue)
             }
         }
-        val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, if (mono) 1.7f else 1.35f)
+        val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, if (mono) 1.7f else 1.4f)
         lp.gravity = Gravity.END
         row.addView(v, lp)
         row.alpha = 0f
@@ -300,14 +294,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun bindPayloadPage() {
         b.pagePayload.btnPickFile.setOnClickListener { pickPayloadInput() }
-        b.pagePayload.btnUseLast.setOnClickListener {
-            savedPayload = store.current()
-            preflightRaw = null
-            gates = emptyList()
-            renderSavedPayload()
-            renderPreflight()
-            updateWriteButton()
-        }
     }
 
     private fun renderPayloadRequirement() {
@@ -316,10 +302,9 @@ class MainActivity : AppCompatActivity() {
         val profile = expectedProfile()
         if (profile == null) {
             page.payloadRequirement.text = getString(R.string.payload_disabled)
-            page.payloadProfileNote.text = v.title + "\n" + v.summary
+            page.payloadProfileNote.text = v.summary
             page.btnPickFile.isEnabled = false
             page.btnPickFile.alpha = 0.45f
-            page.btnUseLast.visibility = View.GONE
             return
         }
         page.btnPickFile.isEnabled = true
@@ -327,11 +312,11 @@ class MainActivity : AppCompatActivity() {
         if (profile.id == "generic") {
             page.payloadRequirement.text = getString(R.string.payload_universal, device.model.ifBlank { "?" })
             page.payloadProfileNote.text = getString(
-                R.string.payload_universal_note, profile.note, humanSize(profile.maxPartitionBytes.toLong())
+                R.string.payload_universal_cap, humanSize(profile.maxPartitionBytes.toLong())
             )
         } else {
-            page.payloadRequirement.text = getString(R.string.payload_required, profile.displayName)
-            page.payloadProfileNote.text = getString(R.string.payload_pinned_note, profile.note)
+            page.payloadRequirement.text = getString(R.string.payload_required, profile.donorBuild ?: profile.id)
+            page.payloadProfileNote.text = getString(R.string.payload_pinned_hint)
         }
     }
 
@@ -345,7 +330,7 @@ class MainActivity : AppCompatActivity() {
         try {
             startActivityForResult(intent, REQ_PICK)
         } catch (e: Exception) {
-            payloadLog(getString(R.string.payload_error_failed, e.message ?: "no file picker"))
+            showResultSection(getString(R.string.payload_error_title), R.color.verdict_red, getString(R.string.payload_error_failed, e.message ?: "no file picker"))
         }
     }
 
@@ -356,14 +341,13 @@ class MainActivity : AppCompatActivity() {
         val uri: Uri = data?.data ?: return
         val profile = expectedProfile()
         if (profile == null) {
-            payloadLog(getString(R.string.payload_no_builder))
+            showResultSection(getString(R.string.payload_error_title), R.color.verdict_red, getString(R.string.payload_no_builder))
             return
         }
         if (busy) return
         busy = true
         b.pagePayload.btnPickFile.isEnabled = false
         b.pagePayload.btnPickFile.alpha = 0.45f
-        payloadLog(getString(R.string.payload_log_reading))
         scope.launch {
             try {
                 val result = withContext(Dispatchers.IO) {
@@ -381,9 +365,9 @@ class MainActivity : AppCompatActivity() {
                 renderPayloadResult(result, profile, saved)
                 renderPreflight()
             } catch (e: PayloadException) {
-                renderPayloadError(e.message ?: "payload build failed")
+                showResultSection(getString(R.string.payload_error_title), R.color.verdict_red, e.message ?: "payload build failed")
             } catch (e: Exception) {
-                renderPayloadError(getString(R.string.payload_error_failed, e.message ?: e.javaClass.simpleName))
+                showResultSection(getString(R.string.payload_error_title), R.color.verdict_red, getString(R.string.payload_error_failed, e.message ?: e.javaClass.simpleName))
             } finally {
                 busy = false
                 b.pagePayload.btnPickFile.isEnabled = true
@@ -403,50 +387,34 @@ class MainActivity : AppCompatActivity() {
         return out
     }
 
-    private fun showResultCard(title: String, colorRes: Int, body: String) {
+    private fun showResultSection(title: String, colorRes: Int, body: String) {
         val page = b.pagePayload
-        page.payloadResultCard.visibility = View.VISIBLE
+        page.payloadResultSection.visibility = View.VISIBLE
         page.payloadResultTitle.text = title
         page.payloadResultTitle.setTextColor(ContextCompat.getColor(this, colorRes))
         page.payloadResultBody.text = body
-        page.payloadResultCard.alpha = 0f
-        page.payloadResultCard.translationY = dp(10).toFloat()
-        page.payloadResultCard.scaleX = 0.98f
-        page.payloadResultCard.scaleY = 0.98f
-        page.payloadResultCard.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
-            .setDuration(220).setInterpolator(DecelerateInterpolator(1.6f)).start()
+        page.payloadResultSection.alpha = 0f
+        page.payloadResultSection.translationY = dp(8).toFloat()
+        page.payloadResultSection.animate().alpha(1f).translationY(0f)
+            .setDuration(200).setInterpolator(DecelerateInterpolator(1.6f)).start()
+    }
+
+    private fun verifiedText(verifiedExact: Boolean, profileVerified: Boolean): String = when {
+        verifiedExact -> getString(R.string.payload_verified_yes)
+        profileVerified -> getString(R.string.payload_verified_shape)
+        else -> getString(R.string.payload_verified_no)
     }
 
     private fun renderPayloadResult(result: BuildResult, profile: DonorProfile, saved: File) {
-        val diffText = result.diffOffsets.take(40).joinToString(" ") { "0x%x".format(Locale.US, it) } +
-            if (result.diffOffsets.size > 40) " … (${result.diffOffsets.size} bytes)" else ""
-        val verified = when {
-            result.verifiedExact -> getString(R.string.payload_verified_yes)
-            profile.verified -> getString(R.string.payload_verified_shape)
-            else -> getString(R.string.payload_verified_no)
-        }
         val body = buildString {
             append(getString(R.string.payload_field_file) + ": " + result.outputName + "\n")
-            append(getString(R.string.payload_field_size) + ": " + result.size + " bytes  (" + result.size / 4096 + " × 4096)\n")
+            append(getString(R.string.payload_field_size) + ": " + result.size + " bytes\n")
             append(getString(R.string.payload_field_sha) + ": " + result.sha256 + "\n")
-            append(getString(R.string.payload_field_profile) + ": " + profile.displayName + "\n")
-            append(getString(R.string.payload_field_verified) + ": " + verified + "\n")
-            append(getString(R.string.payload_field_volume) + ": 0x" + result.sourceVolumeLength.toString(16) + " → 0x" + result.outputVolumeLength.toString(16) + "\n")
-            append(getString(R.string.payload_field_changed) + ": " + result.diffOffsets.size + " bytes at " + diffText + "\n")
-            append(getString(R.string.payload_field_packed) + ": " + getString(if (result.packedIntact) R.string.payload_packed_intact else R.string.payload_packed_changed) + "\n")
-            append(getString(R.string.payload_field_saved) + ": " + saved.absolutePath)
-            result.warnings.forEach { append("\n" + getString(R.string.payload_field_warn) + ": " + it) }
+            append(getString(R.string.payload_field_verified) + ": " + verifiedText(result.verifiedExact, profile.verified))
         }
         val title = getString(if (result.verifiedExact) R.string.payload_ok_title else R.string.payload_built_title)
-        showResultCard(title, if (result.verifiedExact) R.color.verdict_green else R.color.verdict_blue, body)
-        payloadLog(getString(R.string.payload_log_success))
-        b.pagePayload.btnUseLast.visibility = View.VISIBLE
+        showResultSection(title, if (result.verifiedExact) R.color.verdict_green else R.color.verdict_blue, body)
         updateWriteButton()
-    }
-
-    private fun renderPayloadError(message: String) {
-        showResultCard(getString(R.string.payload_error_title), R.color.verdict_red, message)
-        payloadLog(message.lineSequence().take(3).joinToString("\n"))
     }
 
     private fun payloadMatchesDevice(saved: PayloadStore.SavedPayload): Boolean {
@@ -457,36 +425,24 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderSavedPayload() {
-        val page = b.pagePayload
         val saved = savedPayload
         if (saved == null || !payloadMatchesDevice(saved)) {
-            page.btnUseLast.visibility = View.GONE
+            b.pagePayload.payloadResultSection.visibility = View.GONE
             updateWriteButton()
             return
         }
-        page.btnUseLast.visibility = View.VISIBLE
         val body = buildString {
             append(getString(R.string.payload_field_file) + ": " + saved.file.name + "\n")
-            append(getString(R.string.payload_field_size) + ": " + saved.size + " bytes  (" + saved.size / 4096 + " × 4096)\n")
+            append(getString(R.string.payload_field_size) + ": " + saved.size + " bytes\n")
             append(getString(R.string.payload_field_sha) + ": " + saved.sha256 + "\n")
-            append(getString(R.string.payload_field_profile) + ": " + saved.displayName + "\n")
-            append(getString(R.string.payload_field_verified) + ": " + getString(if (saved.verified) R.string.payload_verified_yes else R.string.payload_verified_no) + "\n")
-            append(getString(R.string.payload_field_saved) + ": " + saved.file.absolutePath)
+            append(getString(R.string.payload_field_verified) + ": " + getString(if (saved.verified) R.string.payload_verified_yes else R.string.payload_verified_no))
         }
         val title = getString(if (saved.verified) R.string.payload_ok_title else R.string.payload_saved_title)
-        showResultCard(title, if (saved.verified) R.color.verdict_green else R.color.verdict_blue, body)
+        showResultSection(title, if (saved.verified) R.color.verdict_green else R.color.verdict_blue, body)
         updateWriteButton()
     }
 
-    private fun payloadLog(text: String) {
-        val log = b.pagePayload.payloadLog
-        log.text = text
-        log.visibility = if (text.isBlank()) View.GONE else View.VISIBLE
-        log.alpha = 0f
-        log.animate().alpha(1f).setDuration(180).start()
-    }
-
-    // ------------------------------------------------------------------ preflight gates
+    // ------------------------------------------------------------------ unlock steps
 
     private fun bindUnlockPage() {
         val page = b.pageUnlock
@@ -496,6 +452,8 @@ class MainActivity : AppCompatActivity() {
             getSharedPreferences("unlock", MODE_PRIVATE).edit().putBoolean("ack", checked).apply()
             recomputeGates()
         }
+        page.btnPrev.setOnClickListener { if (stepIndex > 0) { stepIndex--; renderStep() } }
+        page.btnNext.setOnClickListener { if (stepIndex < STEP_COUNT - 1) { stepIndex++; renderStep() } }
         page.btnPreflight.setOnClickListener { runPreflight() }
         page.btnCheckRoot.setOnClickListener {
             scope.launch {
@@ -510,18 +468,16 @@ class MainActivity : AppCompatActivity() {
                 page.oemStateText.text = getString(R.string.oem_running)
                 val r = withContext(Dispatchers.IO) { UnlockOps.enableOemProps() }
                 page.oemStateText.text = r.output.trim().ifBlank { "no output" }
-                unlockLog("resetprop:\n" + r.output.trim())
                 refreshDevice()
             }
         }
         page.btnOpenDev.setOnClickListener {
             try {
                 startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 try {
                     startActivity(Intent(Settings.ACTION_SETTINGS))
                 } catch (_: Exception) {
-                    unlockLog("Settings: " + e.message)
                 }
             }
         }
@@ -537,7 +493,6 @@ class MainActivity : AppCompatActivity() {
                     else -> getString(R.string.oem_disabled, byte)
                 }
                 page.oemStateText.text = summary + "\n\n" + out
-                unlockLog("OEM:\n" + out)
                 refreshDevice()
             }
         }
@@ -551,7 +506,6 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     getString(R.string.backup_failed) + ":\n" + out
                 }
-                unlockLog("backup:\n" + out)
                 refreshDevice()
             }
         }
@@ -566,14 +520,38 @@ class MainActivity : AppCompatActivity() {
                     append("\nflash.locked=" + info.flashLocked.ifBlank { "?" })
                     append("\nverifiedbootstate=" + info.verifiedBootState.ifBlank { "?" })
                     append("\nvbmeta.device_state=" + info.vbmetaDeviceState.ifBlank { "?" })
-                    append("\nulcnt=" + info.ulcnt.ifBlank { "?" })
-                    append("\nbootloader=" + info.bootloader.ifBlank { "?" })
-                    append("\nwarranty_bit=" + info.warrantyBit.ifBlank { "?" })
                 }
-                unlockLog("verify:\n" + page.verifyText.text)
                 refreshDevice()
             }
         }
+        updateWriteButton()
+    }
+
+    private fun renderStep() {
+        val page = b.pageUnlock
+        val steps = listOf(page.stepPrepare, page.stepBackup, page.stepWrite, page.stepUnlock)
+        val names = listOf(
+            R.string.step_name_prepare, R.string.step_name_backup,
+            R.string.step_name_write, R.string.step_name_unlock
+        )
+        page.stepTitle.text = getString(R.string.step_pager_title, stepIndex + 1, STEP_COUNT, getString(names[stepIndex]))
+        steps.forEachIndexed { i, v ->
+            v.animate().cancel()
+            if (i != stepIndex) {
+                v.visibility = View.GONE
+                v.alpha = 1f
+                v.translationY = 0f
+            }
+        }
+        val active = steps[stepIndex]
+        active.visibility = View.VISIBLE
+        active.alpha = 0f
+        active.translationY = dp(8).toFloat()
+        active.animate().alpha(1f).translationY(0f).setDuration(180)
+            .setInterpolator(DecelerateInterpolator(1.5f)).start()
+        page.btnPrev.isEnabled = stepIndex > 0
+        page.btnPrev.alpha = if (page.btnPrev.isEnabled) 1f else 0.35f
+        page.btnNext.visibility = if (stepIndex < STEP_COUNT - 1) View.VISIBLE else View.INVISIBLE
         updateWriteButton()
     }
 
@@ -598,7 +576,6 @@ class MainActivity : AppCompatActivity() {
             }
             b.pageUnlock.btnPreflight.isEnabled = true
             preflightRaw = parseKv(raw.output)
-            unlockLog("preflight:\n" + raw.output.trim())
             recomputeGates()
         }
     }
@@ -608,15 +585,13 @@ class MainActivity : AppCompatActivity() {
         val profile = profileFor(saved)
         val g = ArrayList<Gate>()
 
-        val deviceOk = v?.canWrite == true
-        g.add(Gate(getString(R.string.gate_device), deviceOk, v?.badge ?: "?"))
+        g.add(Gate(getString(R.string.gate_device), v?.canWrite == true, v?.badge ?: "?"))
 
         val rootOk = raw["UID"] == "0"
         g.add(Gate(getString(R.string.gate_root), rootOk, "uid=" + (raw["UID"] ?: "?")))
 
         val bat = device.batteryPercent
-        val batOk = bat >= 50
-        g.add(Gate(getString(R.string.gate_battery), batOk, if (bat < 0) getString(R.string.state_unknown) else "$bat%"))
+        g.add(Gate(getString(R.string.gate_battery), bat >= 50, if (bat < 0) getString(R.string.state_unknown) else "$bat%"))
 
         val payloadSha = raw["PAYLOAD_SHA"] ?: "missing"
         val payloadSize = raw["PAYLOAD_SIZE"]?.toLongOrNull() ?: 0L
@@ -643,9 +618,9 @@ class MainActivity : AppCompatActivity() {
         val targetSize = raw["TARGET_SIZE"]?.toLongOrNull() ?: 0L
         var targetOk = isBlock && targetSize > 0 && saved != null && targetSize >= saved.size.toLong()
         var targetDetail = "block=$isBlock size=" + (if (targetSize > 0) humanSize(targetSize) else getString(R.string.state_unknown))
-        if (profile?.id == "s24u_byh2" && targetSize != TWO_MIB) {
+        if (profile?.partitionSizeBytes != null && targetSize != profile.partitionSizeBytes) {
             targetOk = false
-            targetDetail = "expected 2 MiB toolsfv partition, got " + humanSize(targetSize)
+            targetDetail = "expected " + humanSize(profile.partitionSizeBytes) + ", got " + humanSize(targetSize)
         }
         g.add(Gate(getString(R.string.gate_target), targetOk, targetDetail))
 
@@ -685,42 +660,36 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderPreflight() {
-        val parent = b.pageUnlock.preflightRows
+        val page = b.pageUnlock
+        val parent = page.preflightRows
         parent.removeAllViews()
         if (preflightRaw == null) {
-            val tv = TextView(this).apply {
-                text = getString(R.string.preflight_not_run)
-                setTextAppearance(R.style.OneUnlock_CardBody)
-                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12.5f)
-            }
-            parent.addView(tv)
+            page.preflightSummary.text = getString(R.string.preflight_not_run)
+            page.preflightSummary.setTextColor(ContextCompat.getColor(this, R.color.oneunlock_text_secondary))
             return
         }
-        gates.forEachIndexed { i, gate ->
+        val total = gates.size
+        val failed = gates.filter { !it.ok }
+        if (failed.isEmpty()) {
+            page.preflightSummary.text = getString(R.string.preflight_all_ok, total)
+            page.preflightSummary.setTextColor(ContextCompat.getColor(this, R.color.verdict_green))
+            return
+        }
+        page.preflightSummary.text = getString(R.string.preflight_fail_count, failed.size, total)
+        page.preflightSummary.setTextColor(ContextCompat.getColor(this, R.color.verdict_red))
+        failed.forEachIndexed { i, gate ->
             val tv = TextView(this).apply {
-                text = (if (gate.ok) "✓  " else "✗  ") + gate.label + "\n      " + gate.detail
-                setTextColor(ContextCompat.getColor(this@MainActivity, if (gate.ok) R.color.verdict_green else R.color.verdict_red))
-                textSize = 12.5f
-                setPadding(0, dp(4), 0, dp(4))
+                text = "✗  " + gate.label + "\n      " + gate.detail
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.verdict_red))
+                textSize = 12f
+                setPadding(0, dp(3), 0, dp(3))
                 alpha = 0f
                 translationX = -dp(8).toFloat()
-                animate().alpha(1f).translationX(0f).setDuration(200).setStartDelay((i * 24).toLong())
+                animate().alpha(1f).translationX(0f).setDuration(180).setStartDelay((i * 24).toLong())
                     .setInterpolator(DecelerateInterpolator()).start()
             }
             parent.addView(tv)
         }
-    }
-
-    private fun renderUnlockBanner() {
-        val v = verdict ?: return
-        val page = b.pageUnlock
-        page.unlockBanner.text = if (v.canWrite) v.badge + " · " + device.model else v.badge
-        page.unlockBannerSub.text = if (v.canWrite) {
-            getString(R.string.unlock_sub)
-        } else {
-            v.title + ". " + v.summary
-        }
-        updateWriteButton()
     }
 
     private fun updateWriteButton() {
@@ -749,7 +718,7 @@ class MainActivity : AppCompatActivity() {
         val saved = savedPayload
         val profile = expectedProfile()
         if (!v.canWrite || saved == null || profile == null || busy || preflightRaw == null || gates.isEmpty() || gates.any { !it.ok }) {
-            unlockLog(getString(R.string.write_blocked_log))
+            pageWriteText(getString(R.string.write_blocked_log))
             return
         }
         val input = EditText(this).apply {
@@ -782,11 +751,15 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
     }
 
+    private fun pageWriteText(text: String) {
+        b.pageUnlock.writeText.text = text
+    }
+
     private fun recheckThenWrite() {
         if (busy) return
         busy = true
         updateWriteButton()
-        b.pageUnlock.writeText.text = getString(R.string.write_recheck)
+        pageWriteText(getString(R.string.write_recheck))
         scope.launch {
             val info = withContext(Dispatchers.IO) { DeviceDetector.detect(this@MainActivity, checkRoot = true) }
             device = info
@@ -799,12 +772,10 @@ class MainActivity : AppCompatActivity() {
             gates = evaluateGates(preflightRaw!!, saved)
             renderPreflight()
             renderDevice()
-            renderUnlockBanner()
             if (gates.isEmpty() || gates.any { !it.ok }) {
                 busy = false
                 updateWriteButton()
-                b.pageUnlock.writeText.text = getString(R.string.write_blocked_recheck)
-                unlockLog("re-check blocked write:\n" + raw.output.trim())
+                pageWriteText(getString(R.string.write_blocked_recheck))
                 return@launch
             }
             if (saved == null) {
@@ -818,30 +789,25 @@ class MainActivity : AppCompatActivity() {
 
     private fun executeWrite(saved: PayloadStore.SavedPayload) {
         val page = b.pageUnlock
-        page.writeText.text = getString(R.string.write_writing)
-        unlockLog("write: starting " + saved.file.name + " (" + saved.size + " bytes)")
+        pageWriteText(getString(R.string.write_writing))
         scope.launch {
             val r = withContext(Dispatchers.IO) {
                 UnlockOps.write(saved.file.absolutePath, saved.sha256, saved.size.toLong(), store.backupDir)
             }
             val out = r.output.trim()
-            unlockLog("write output:\n" + out)
-            page.writeText.text = when {
+            pageWriteText(when {
                 out.contains("WRITE_GOOD") -> getString(R.string.write_good)
                 out.contains("WRITE_NOT_NEEDED") -> getString(R.string.write_not_needed)
                 out.contains("WRITE_STOPPED") -> getString(R.string.write_stopped)
                 out.contains("RESTORED") -> getString(R.string.write_restored)
                 out.contains("RESTORE_FAILED") -> getString(R.string.write_restore_failed)
                 else -> getString(R.string.write_no_end)
-            }
+            })
             busy = false
             preflightRaw = null
             gates = emptyList()
             renderPreflight()
             updateWriteButton()
-            if (out.contains("WRITE_GOOD") || out.contains("WRITE_NOT_NEEDED")) {
-                unlockLog(getString(R.string.write_next_step))
-            }
         }
     }
 
@@ -863,7 +829,6 @@ class MainActivity : AppCompatActivity() {
         scope.launch {
             val r = withContext(Dispatchers.IO) { UnlockOps.restore(store.backupDir) }
             val out = r.output.trim()
-            unlockLog("restore output:\n" + out)
             page.restoreText.text = when {
                 out.contains("RESTORE_GOOD") -> getString(R.string.restore_good)
                 out.contains("NO_BACKUP") -> getString(R.string.restore_no_backup)
@@ -877,104 +842,85 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun unlockLog(line: String) {
-        logLines.addLast(line)
-        while (logLines.size > 25) logLines.removeFirst()
-        val log = b.pageUnlock.unlockLog
-        log.text = logLines.joinToString("\n\n")
-        log.alpha = 0f
-        log.animate().alpha(1f).setDuration(160).start()
-    }
-
     // ------------------------------------------------------------------ guide page
 
-    private fun tierLabel(tier: String): String = when (tier) {
-        "confirmed" -> getString(R.string.tier_confirmed)
-        "candidate_high" -> getString(R.string.tier_candidate_high)
-        "candidate_likely" -> getString(R.string.tier_candidate_likely)
-        "no_donor" -> getString(R.string.tier_no_donor)
-        "not_applicable" -> getString(R.string.tier_not_applicable)
-        "ruled_out" -> getString(R.string.tier_ruled_out)
-        else -> tier.uppercase(Locale.US)
-    }
-
-    private fun tierColor(tier: String): Int = when (tier) {
-        "confirmed" -> R.color.verdict_green
-        "candidate_high", "candidate_likely" -> R.color.verdict_blue
-        "no_donor" -> R.color.verdict_amber
-        else -> R.color.verdict_gray
-    }
-
-    private fun buildGuideMatrix() {
-        val parent = b.pageGuide.guideMatrix
-        parent.removeAllViews()
-        val grouped = LinkedHashMap<String, MutableList<DeviceModel>>()
-        for (m in db.models.values) {
-            val key = m.series + "|" + m.name
-            grouped.getOrPut(key) { ArrayList() }.add(m)
-        }
+    private fun setupGuide() {
         val order = listOf("S23", "S24", "S25", "S26", "Z")
-        val entries = grouped.entries.sortedBy { e ->
-            val series = e.key.substringBefore("|")
-            val idx = order.indexOf(series).let { if (it < 0) 99 else it }
-            idx * 10 + if (e.value.first().name.contains("Ultra")) 3 else if (e.value.first().name.contains("+")) 2 else if (e.value.first().name.contains("Edge")) 4 else 1
+        val models = db.models.values.sortedWith(
+            compareBy<DeviceModel> { m ->
+                val idx = order.indexOf(m.series)
+                if (idx < 0) 99 else idx
+            }.thenBy { it.name }.thenBy { it.code }
+        )
+        guideLabels.clear()
+        guideModels.clear()
+        for (m in models) {
+            val label = "${m.name} · ${m.code}"
+            guideLabels.add(label)
+            guideModels[label] = m
         }
-        val primary = ContextCompat.getColor(this, R.color.oneunlock_text_primary)
-        val secondary = ContextCompat.getColor(this, R.color.oneunlock_text_secondary)
-        for ((key, models) in entries) {
-            val series = key.substringBefore("|")
-            val first = models.first()
-            val codes = models.map { it.code.removePrefix("SM-") }.joinToString(" · ")
-
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.TOP
-                setPadding(0, dp(10), 0, 0)
-            }
-            val left = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            val title = TextView(this).apply {
-                text = first.name
-                textSize = 13.5f
-                setTypeface(typeface, Typeface.BOLD)
-                setTextColor(primary)
-            }
-            val codesView = TextView(this).apply {
-                text = "$codes · $series"
-                textSize = 11f
-                setTextColor(secondary)
-            }
-            val socView = TextView(this).apply {
-                text = first.soc
-                textSize = 11f
-                setTextColor(secondary)
-            }
-            left.addView(title)
-            left.addView(codesView)
-            left.addView(socView)
-            row.addView(left, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-
-            val status = TextView(this).apply {
-                text = tierLabel(first.tier)
-                textSize = 11f
-                setTypeface(typeface, Typeface.BOLD)
-                setTextColor(ContextCompat.getColor(this@MainActivity, tierColor(first.tier)))
-                gravity = Gravity.END
-                setPadding(dp(8), 0, 0, 0)
-            }
-            row.addView(status, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-            parent.addView(row)
-
-            if (first.note.isNotBlank()) {
-                val note = TextView(this).apply {
-                    text = first.note
-                    textSize = 11.5f
-                    setTextColor(secondary)
-                    setLineSpacing(0f, 1.12f)
-                    setPadding(0, dp(3), 0, dp(2))
-                }
-                parent.addView(note)
-            }
+        val adapter = ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, guideLabels)
+        b.pageGuide.guideSearch.setAdapter(adapter)
+        b.pageGuide.guideSearch.setOnItemClickListener { _, _, position, _ ->
+            val label = guideLabels.getOrNull(position) ?: return@setOnItemClickListener
+            b.pageGuide.guideSearch.setText(label)
+            b.pageGuide.guideSearch.setSelection(label.length)
+            renderCompatibility(guideModels[label])
         }
+        b.pageGuide.guideSearch.setOnEditorActionListener { v, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE) {
+                val text = b.pageGuide.guideSearch.text.toString().trim()
+                val match = guideLabels.firstOrNull { it.equals(text, ignoreCase = true) }
+                if (match != null) renderCompatibility(guideModels[match]) else renderUnknown(text)
+                true
+            } else false
+        }
+    }
+
+    private fun showGuideResult(title: String, colorRes: Int, body: String) {
+        val page = b.pageGuide
+        page.guideResult.visibility = View.VISIBLE
+        page.guideResultTitle.text = title
+        page.guideResultTitle.setTextColor(ContextCompat.getColor(this, colorRes))
+        page.guideResultBody.text = body
+        page.guideResult.alpha = 0f
+        page.guideResult.translationY = dp(8).toFloat()
+        page.guideResult.animate().alpha(1f).translationY(0f).setDuration(200)
+            .setInterpolator(DecelerateInterpolator(1.6f)).start()
+    }
+
+    private fun renderUnknown(text: String) {
+        val name = text.ifBlank { getString(R.string.state_unknown) }
+        showGuideResult(
+            getString(R.string.guide_not_listed_title) + " · " + name,
+            R.color.verdict_amber,
+            getString(R.string.guide_not_listed_body, name)
+        )
+    }
+
+    private fun renderCompatibility(model: DeviceModel?) {
+        if (model == null) {
+            renderUnknown(b.pageGuide.guideSearch.text.toString())
+            return
+        }
+        val profile = db.profile(model.profileId)
+        val (labelRes, colorRes, reason) = when {
+            model.vendor != "qualcomm" -> Triple(R.string.tier_not_applicable, R.color.verdict_gray, getString(R.string.guide_reason_not_applicable, model.soc))
+            model.tier == "ruled_out" -> Triple(R.string.tier_ruled_out, R.color.verdict_gray, getString(R.string.guide_reason_ruled_out))
+            model.tier == "no_donor" -> Triple(R.string.tier_no_donor, R.color.verdict_amber, getString(R.string.guide_reason_no_donor))
+            model.tier == "confirmed" -> Triple(R.string.tier_confirmed, R.color.verdict_green, getString(R.string.guide_reason_confirmed))
+            model.tier == "candidate_high" -> Triple(R.string.tier_candidate_high, R.color.verdict_blue, getString(R.string.guide_reason_candidate))
+            model.tier == "candidate_likely" -> Triple(R.string.tier_candidate_likely, R.color.verdict_blue, getString(R.string.guide_reason_candidate))
+            else -> Triple(R.string.state_unknown, R.color.verdict_gray, "")
+        }
+        val body = buildString {
+            append(model.code)
+            append(" · ")
+            append(model.soc)
+            if (reason.isNotBlank()) append("\n").append(reason)
+            if (profile?.donorBuild != null) append("\n").append(getString(R.string.guide_result_donor, profile.donorBuild))
+        }
+        showGuideResult("${model.name} · ${getString(labelRes)}", colorRes, body)
     }
 
     // ------------------------------------------------------------------ helpers
@@ -982,8 +928,8 @@ class MainActivity : AppCompatActivity() {
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()
 
     private fun humanSize(bytes: Long): String = when {
-        bytes >= 1024 * 1024 -> String.format(Locale.US, "%.2f MiB (%d bytes)", bytes / 1048576.0, bytes)
-        bytes >= 1024 -> String.format(Locale.US, "%.1f KiB (%d bytes)", bytes / 1024.0, bytes)
+        bytes >= 1024 * 1024 -> String.format(Locale.US, "%.2f MiB", bytes / 1048576.0)
+        bytes >= 1024 -> String.format(Locale.US, "%.1f KiB", bytes / 1024.0)
         else -> "$bytes bytes"
     }
 }

@@ -6,16 +6,19 @@ It detects the phone, builds the right One UI 7 bootloader payload from the BL p
 
 ## How it works
 
-1. **Detect** — reads model, build, binary bit, SoC, lock state, root, battery and partitions, then matches them against embedded model + offline bootloader-scan data.
-2. **Import & build** — pick your own One UI 7 BL package (`BL_*.tar.md5`, its `.zip`, `abl.elf.lz4` or raw `abl.elf`). Nothing is downloaded automatically. The builder verifies the donor against the pinned SHA-256 where a profile exists, repacks the outer firmware volume, checks the FV shape/checksums/2 MiB fit, and verifies the output against the pinned 741,376-byte hash for the confirmed **SM-S928B** profile. Unknown Qualcomm Samsungs use universal (expert) mode with the same builder and gates.
-3. **Unlock** — root check → `resetprop` OEM switch → partition backup → verified write → Download-mode key sequence → post-unlock verification.
+1. **Detect** — reads everything from the phone at runtime (`ro.product.marketname`, `ro.product.model`, `ro.build.version.incremental`, `ro.build.version.oneui`, `ro.soc.model`, boot props, battery, partitions). Nothing about the device is hardcoded in the UI.
+2. **Parse** — decodes the Samsung PDA build number using the documented format `<model><region:2><update:U|S><binary:1-9A-F><generation><year><month:A-L><revision>` (also handles prefixed incremental strings such as `BP4A.251205.006.S928BXXU5DZDP`). Binary `A`–`F` map to 10–15.
+3. **Import & build** — pick your own One UI 7 BL package (`BL_*.tar.md5`, its `.zip`, `abl.elf.lz4` or raw `abl.elf`). Nothing is downloaded automatically. The builder verifies the donor against the pinned SHA-256 where a profile exists, repacks the outer firmware volume, checks the FV shape/checksums/2 MiB fit, and verifies the output against the pinned 741,376-byte hash for the confirmed **SM-S928B** profile. Unknown Qualcomm Samsungs use universal (expert) mode with the same builder and gates.
+4. **Unlock** — 4-step pager: Prepare (root + OEM switch) → Backup → Write (safety checks) → Unlock & verify.
 
 ## UI
 
 - One UI dark/light theme that follows the phone's system setting automatically.
 - Samsung's system font (`sec`, SamsungOne) on One UI devices, with Roboto fallback elsewhere.
-- "About phone"-style cards: two-column label/value rows, section headers with icon tiles and dotted leaders.
-- Animated page transitions, staggered card entrances, badge and preflight feedback, write-button bounce when it unlocks.
+- "About phone"-style single card on the Device page: device tile, market name, product/model rows, then dotted section headers for Software and Status. No refresh button; data is detected on launch.
+- Guide page is a searchable compatibility dropdown: type a model name or code, pick it, and get the status, chip and donor requirement.
+- Unlock page shows one step at a time with Back/Next and a compact safety summary (only failing checks are listed).
+- Animated page transitions, staggered card/row entrances, badge pulse, write-button bounce.
 - Localized UI (system language): English, Romanian, Russian, Spanish, French, German, Portuguese, Chinese (Simplified).
 - Floating icon bottom navigation (Device · Payload · Unlock · Guide).
 
@@ -44,7 +47,7 @@ Nothing is written until every gate passes, and the gates run again right before
 
 - Device verdict allows writing; root `uid=0`; battery ≥ 50%.
 - Payload on disk matches its saved SHA-256, is bound to this exact model, and is the pinned verified hash for confirmed profiles.
-- `toolsfv` is a block device of the right size (exactly 2 MiB for SM-S928B).
+- `toolsfv` is a block device of the right size (from the profile: 2 MiB).
 - OEM unlocking byte `0x7FFFF` of `persistent` is `01`; `persistent_data_block` does not report false.
 - Backup exists and matches the live `toolsfv` partition hash; no pending OTA.
 - Explicit acknowledgement: data backed up, accounts removed, screen lock None, Auto Blocker off.
@@ -57,7 +60,7 @@ Requires JDK 17+, Android SDK platform 37, and a GitHub token with `read:package
 
 ```bash
 ./build.sh :app:assembleRelease      # app/build/outputs/apk/release/app-release.apk (~3.2 MB, R8)
-./build.sh :app:testDebugUnitTest    # 23 JVM tests
+./build.sh :app:testDebugUnitTest    # 24 JVM tests
 ```
 
 The release APK is signed with the local debug keystore for sideloading; swap in your own keystore before distributing.
@@ -67,9 +70,9 @@ Optional: copy `partitions/abl-oneui7.elf` from keyarr/oems24-audit to `app/src/
 ## Usage
 
 1. Install the APK on the target phone and open it. Grant root when prompted (temporary root must be re-obtained after each restart).
-2. **Device** — confirm the verdict and device details.
+2. **Device** — confirm the verdict and detected details.
 3. **Payload** — import a One UI 7 BL package for your exact model (for SM-S928B, the hardware-tested `S928BXXS4BYH2` package). No online fetching.
-4. **Unlock** — follow steps 1–6: root check, OEM switch (`resetprop` + Developer options), backup, tick acknowledgement, run all safety checks, write, Download-mode unlock, verify.
+4. **Unlock** — use the 4-step pager: Prepare, Backup, Write, Unlock.
 5. Never flash a Samsung `BL` file afterwards, never overwrite `toolsfv`, and never install OTA updates.
 
 ## Credits & license

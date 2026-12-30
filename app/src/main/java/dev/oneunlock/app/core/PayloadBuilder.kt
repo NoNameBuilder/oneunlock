@@ -12,7 +12,6 @@ class PayloadException(message: String) : Exception(message)
 
 data class DonorProfile(
     val id: String,
-    val displayName: String,
     val model: String?,
     val donorBuild: String?,
     val ablSha256: String?,
@@ -25,14 +24,15 @@ data class DonorProfile(
     val outputSha256: String?,
     val freshGuid: String?,
     val verified: Boolean,
-    val note: String,
     val alignBytes: Int = 512,
-    val maxPartitionBytes: Int = 2 * 1024 * 1024
+    val maxPartitionBytes: Int = 2 * 1024 * 1024,
+    val maxSupportedBinary: Int? = null,
+    val easierDowngradeMaxBinary: Int? = null,
+    val partitionSizeBytes: Long? = null
 ) {
     companion object {
         fun generic(): DonorProfile = DonorProfile(
             id = "generic",
-            displayName = "Expert mode · unverified donor",
             model = null,
             donorBuild = null,
             ablSha256 = null,
@@ -44,8 +44,7 @@ data class DonorProfile(
             outputSize = null,
             outputSha256 = null,
             freshGuid = null,
-            verified = false,
-            note = "No known-good hash for this device. The image is checked for FV shape, checksums and 2 MiB fit only."
+            verified = false
         )
     }
 }
@@ -95,7 +94,7 @@ object PayloadBuilder {
         }
         if (profile.ablSize != null && abl.size != profile.ablSize) {
             throw PayloadException(
-                "Wrong abl.elf for ${profile.displayName}.\nExpected ${profile.ablSize} bytes, sha256 ${profile.ablSha256}.\n" +
+                "Wrong abl.elf for ${profile.donorBuild ?: profile.id}.\nExpected ${profile.ablSize} bytes, sha256 ${profile.ablSha256}.\n" +
                     "Got ${abl.size} bytes, sha256 ${sha256Hex(abl)}."
             )
         }
@@ -103,7 +102,7 @@ object PayloadBuilder {
             val got = sha256Hex(abl)
             if (!got.equals(profile.ablSha256, ignoreCase = true)) {
                 throw PayloadException(
-                    "Wrong abl.elf for ${profile.displayName}.\nExpected ${profile.ablSize} bytes, sha256 ${profile.ablSha256}.\n" +
+                    "Wrong abl.elf for ${profile.donorBuild ?: profile.id}.\nExpected ${profile.ablSize} bytes, sha256 ${profile.ablSha256}.\n" +
                         "Got ${abl.size} bytes, sha256 $got."
                 )
             }

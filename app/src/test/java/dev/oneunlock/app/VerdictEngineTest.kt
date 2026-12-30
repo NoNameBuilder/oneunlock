@@ -2,11 +2,13 @@ package dev.oneunlock.app
 
 import dev.oneunlock.app.core.DeviceDb
 import dev.oneunlock.app.core.DeviceInfo
+import dev.oneunlock.app.core.FirmwareParser
 import dev.oneunlock.app.core.VerdictEngine
 import dev.oneunlock.app.core.VerdictLevel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -22,12 +24,10 @@ class VerdictEngineTest {
     private fun locked(model: String, build: String, soc: String = "Snapdragon 8 Gen 3 (SM8650)") = DeviceInfo(
         rawModel = model,
         model = model,
-        codename = "test",
         brand = "samsung",
         manufacturer = "samsung",
         build = build,
         soc = soc,
-        hardware = "qcom",
         flashLocked = "1",
         verifiedBootState = "green",
         vbmetaDeviceState = "locked",
@@ -38,28 +38,69 @@ class VerdictEngineTest {
     )
 
     @Test
-    fun databaseLoadsAllSeries() {
+    fun databaseLoadsProfilesAndModels() {
         assertNotNull(db.model("SM-S928B"))
         assertNotNull(db.model("SM-S911B"))
         assertNotNull(db.model("SM-S931B"))
         assertNotNull(db.model("SM-S948B"))
         assertTrue(db.scannedBuilds.size >= 40)
-        assertNotNull(db.profile("s24u_byh2"))
-        assertNotNull(db.profile("fold6_bygb"))
+        val s24u = db.profile("s24u_byh2")
+        assertNotNull(s24u)
+        assertEquals("SM-S928B", s24u!!.model)
+        assertEquals("S928BXXS4BYH2", s24u.donorBuild)
+        assertEquals("39f35bd87824a86d390f4e885d3895a3f2c97e05b4b441b957d58f3556a21361", s24u.outputSha256)
+        assertEquals(741376, s24u.outputSize)
+        assertEquals(512, s24u.alignBytes)
+        assertEquals(6, s24u.maxSupportedBinary)
+        assertEquals(4, s24u.easierDowngradeMaxBinary)
+        assertEquals(2097152L, s24u.partitionSizeBytes)
         assertEquals("s24u_byh2", db.model("SM-S928B")!!.profileId)
-        assertEquals("39f35bd87824a86d390f4e885d3895a3f2c97e05b4b441b957d58f3556a21361", db.profile("s24u_byh2")!!.outputSha256)
-        assertEquals(741376, db.profile("s24u_byh2")!!.outputSize)
-        assertEquals(512, db.profile("s24u_byh2")!!.alignBytes)
+        assertNotNull(db.profile("fold6_bygb"))
+        assertEquals("F956BXXU2BYGB", db.profile("fold6_bygb")!!.donorBuild)
     }
 
     @Test
-    fun binaryBitParsing() {
+    fun parsesSamsungPdaBuildNumbers() {
+        val a = FirmwareParser.parse("S928BXXU5DZDP", "SM-S928B")!!
+        assertEquals("S928BXXU5DZDP", a.pda)
+        assertEquals("XX", a.region)
+        assertEquals('U', a.updateType)
+        assertEquals(5, a.binary)
+        assertEquals('D', a.majorGeneration)
+        assertEquals(2026, a.yearValue)
+        assertEquals(4, a.monthValue)
+        assertEquals('P', a.revision)
+
+        val b = FirmwareParser.parse("S928BXXS4BYH2", "SM-S928B")!!
+        assertEquals(4, b.binary)
+        assertEquals(2025, b.yearValue)
+        assertEquals(8, b.monthValue)
+        assertEquals('2', b.revision)
+
+        val c = FirmwareParser.parse("S928BXXS6EZL1", "SM-S928B")!!
+        assertEquals(6, c.binary)
+        assertEquals(2026, c.yearValue)
+        assertEquals(12, c.monthValue)
+
+        val us = FirmwareParser.parse("S921U1UES4BYG2", "SM-S921U1")!!
+        assertEquals("UE", us.region)
+        assertEquals(4, us.binary)
+
+        val hex = FirmwareParser.parse("S928BXXSCCZH1", "SM-S928B")!!
+        assertEquals(12, hex.binary)
+        assertEquals("C", hex.binaryLabel)
+
+        val prefixed = FirmwareParser.parse("BP4A.251205.006.S928BXXU5DZDP", "SM-S928B")!!
+        assertEquals("S928BXXU5DZDP", prefixed.pda)
+        assertEquals(5, prefixed.binary)
+
         assertEquals(5, DeviceInfo.parseBinaryBit("S928BXXU5DZDP", "SM-S928B"))
         assertEquals(6, DeviceInfo.parseBinaryBit("S928BXXS6DZG1", "SM-S928B"))
         assertEquals(4, DeviceInfo.parseBinaryBit("S928BXXU4BYH2", "SM-S928B"))
         assertEquals(4, DeviceInfo.parseBinaryBit("S921U1UES4BYG2", "SM-S921U1"))
         assertEquals(8, DeviceInfo.parseBinaryBit("S931BXXS8BZB5", "SM-S931B"))
-        assertEquals(null, DeviceInfo.parseBinaryBit("garbage", "SM-S928B"))
+        assertNull(DeviceInfo.parseBinaryBit("garbage", "SM-S928B"))
+        assertNull(DeviceInfo.parseBinaryBit("S928BXXU5DZDP", "SM-S921B"))
     }
 
     @Test
@@ -75,17 +116,30 @@ class VerdictEngineTest {
     }
 
     @Test
-    fun s24UltraClosedAtBinary7() {
-        val v = VerdictEngine.evaluate(locked("SM-S928B", "S928BXXS7DZAB"), db)
-        assertEquals(VerdictLevel.PATCHED, v.level)
-        assertFalse(v.canWrite)
-        assertFalse(v.canBuildPayload)
+    fun s24UltraClosedOnNewerBinaryAndPatchedBuilds() {
+        val bit7 = VerdictEngine.evaluate(locked("SM-S928B", "S928BXXS7DZAB"), db)
+        assertEquals(VerdictLevel.PATCHED, bit7.level)
+        assertFalse(bit7.canWrite)
+        assertFalse(bit7.canBuildPayload)
+
+        val patched = VerdictEngine.evaluate(locked("SM-S928B", "S928BXXS6EZL1"), db)
+        assertEquals(VerdictLevel.PATCHED, patched.level)
+        assertFalse(patched.canWrite)
     }
 
     @Test
     fun s24UltraBinary4GetsDowngradePath() {
         val v = VerdictEngine.evaluate(locked("SM-S928B", "S928BXXU4BYH2"), db)
         assertEquals(VerdictLevel.DOWNGRADE_PATH, v.level)
+    }
+
+    @Test
+    fun s24UltraUnrecognizedBuildNeedsExpertMode() {
+        val v = VerdictEngine.evaluate(locked("SM-S928B", "garbage"), db)
+        assertEquals(VerdictLevel.CANDIDATE, v.level)
+        assertTrue(v.expertMode)
+        assertTrue(v.canBuildPayload)
+        assertTrue(v.canWrite)
     }
 
     @Test

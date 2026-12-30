@@ -5,25 +5,19 @@ import org.json.JSONObject
 data class DeviceInfo(
     val rawModel: String = "",
     val model: String = "",
-    val codename: String = "",
+    val marketName: String = "",
     val brand: String = "",
     val manufacturer: String = "",
     val build: String = "",
-    val displayId: String = "",
-    val csc: String = "",
     val androidVersion: String = "",
     val oneUiVersion: String = "",
-    val securityPatch: String = "",
     val bootloader: String = "",
     val soc: String = "",
-    val hardware: String = "",
     val flashLocked: String = "",
     val verifiedBootState: String = "",
     val vbmetaDeviceState: String = "",
     val ulcnt: String = "",
     val warrantyBit: String = "",
-    val otherLocked: String = "",
-    val oemUnlockSupported: String = "",
     val batteryPercent: Int = -1,
     val isRooted: Boolean = false,
     val toolsfvExists: Boolean = false,
@@ -40,18 +34,13 @@ data class DeviceInfo(
             verifiedBootState.equals("yellow", true) ||
             verifiedBootState.equals("red", true) ||
             vbmetaDeviceState.equals("unlocked", true)
+    val firmware: FirmwareInfo?
+        get() = FirmwareParser.parse(build, model)
     val binaryBit: Int?
-        get() = parseBinaryBit(build, model)
+        get() = firmware?.binary
 
     companion object {
-        fun parseBinaryBit(build: String, model: String): Int? {
-            val code = model.removePrefix("SM-")
-            if (code.isEmpty() || !build.startsWith(code)) return null
-            val idx = code.length + 3
-            if (idx >= build.length) return null
-            val c = build[idx]
-            return if (c.isDigit()) c.digitToInt() else null
-        }
+        fun parseBinaryBit(build: String, model: String): Int? = FirmwareParser.parse(build, model)?.binary
 
         fun formatOneUi(raw: String): String {
             val v = raw.trim().toIntOrNull() ?: return raw.trim()
@@ -70,31 +59,24 @@ data class DeviceModel(
     val soc: String,
     val vendor: String,
     val tier: String,
-    val profileId: String?,
-    val note: String
+    val profileId: String?
 )
 
 data class ScannedBuild(
     val build: String,
     val model: String,
-    val uefi: String,
-    val abl: String,
-    val result: String,
-    val note: String
+    val result: String
 )
 
 class DeviceDb(
     val version: Int,
-    val updated: String,
-    val sources: List<String>,
     val profiles: Map<String, DonorProfile>,
     val models: Map<String, DeviceModel>,
     val scannedBuilds: Map<String, ScannedBuild>
 ) {
     fun model(code: String): DeviceModel? = models[code]
     fun profile(id: String?): DonorProfile? = if (id == null) null else profiles[id]
-    fun scan(build: String): ScannedBuild? = scannedBuilds[build]
-    fun seriesList(): List<String> = listOf("S23", "S24", "S25", "S26", "Z")
+    fun scan(build: String): ScannedBuild? = scannedBuilds[build.trim().uppercase()]
 
     companion object {
         fun parse(json: String): DeviceDb {
@@ -107,7 +89,6 @@ class DeviceDb(
                 fun optInt(k: String): Int? = if (o.isNull(k)) null else o.getInt(k)
                 val p = DonorProfile(
                     id = o.getString("id"),
-                    displayName = o.getString("displayName"),
                     model = optStr("model"),
                     donorBuild = optStr("donorBuild"),
                     ablSha256 = optStr("ablSha256"),
@@ -120,8 +101,10 @@ class DeviceDb(
                     outputSha256 = optStr("outputSha256"),
                     freshGuid = optStr("freshGuid"),
                     verified = o.optBoolean("verified", false),
-                    note = o.optString("note", ""),
-                    alignBytes = o.optInt("alignBytes", 512)
+                    alignBytes = o.optInt("alignBytes", 512),
+                    maxSupportedBinary = optInt("maxSupportedBinary"),
+                    easierDowngradeMaxBinary = optInt("easierDowngradeMaxBinary"),
+                    partitionSizeBytes = if (o.isNull("partitionSizeBytes")) null else o.getLong("partitionSizeBytes")
                 )
                 profiles[p.id] = p
             }
@@ -136,8 +119,7 @@ class DeviceDb(
                     soc = o.getString("soc"),
                     vendor = o.getString("vendor"),
                     tier = o.getString("tier"),
-                    profileId = if (o.isNull("profileId")) null else o.getString("profileId"),
-                    note = o.optString("note", "")
+                    profileId = if (o.isNull("profileId")) null else o.getString("profileId")
                 )
                 models[m.code] = m
             }
@@ -148,19 +130,11 @@ class DeviceDb(
                 scans[k] = ScannedBuild(
                     build = k,
                     model = o.optString("model", ""),
-                    uefi = o.optString("uefi", ""),
-                    abl = o.optString("abl", ""),
-                    result = o.optString("result", ""),
-                    note = o.optString("note", "")
+                    result = o.optString("result", "")
                 )
             }
-            val sources = ArrayList<String>()
-            val srcArr = root.optJSONArray("sources")
-            if (srcArr != null) for (i in 0 until srcArr.length()) sources.add(srcArr.getString(i))
             return DeviceDb(
-                version = root.optInt("version", 1),
-                updated = root.optString("updated", ""),
-                sources = sources,
+                version = root.optInt("version", 2),
                 profiles = profiles,
                 models = models,
                 scannedBuilds = scans
@@ -178,7 +152,6 @@ data class Verdict(
     val badge: String,
     val title: String,
     val summary: String,
-    val detail: String,
     val profileId: String?,
     val canBuildPayload: Boolean,
     val canWrite: Boolean,
@@ -191,161 +164,139 @@ object VerdictEngine {
         if (!device.isSamsung) {
             return Verdict(
                 VerdictLevel.NOT_SAMSUNG, "NOT SAMSUNG",
-                "This is not a Samsung phone",
-                "The toolsfv boot-chain route only exists on Qualcomm Samsung devices.",
-                "Detected ${device.manufacturer.ifBlank { "unknown" }} ${device.rawModel}.",
+                "Not a Samsung phone",
+                "This unlock only works on Qualcomm Samsung Galaxy phones.",
                 null, false, false, false
             )
         }
         if (device.isUnlocked) {
-            val detail = buildString {
-                append("flash.locked=${device.flashLocked.ifBlank { "?" }}, verifiedbootstate=${device.verifiedBootState.ifBlank { "?" }}, ")
-                append("vbmeta.device_state=${device.vbmetaDeviceState.ifBlank { "?" }}, ulcnt=${device.ulcnt.ifBlank { "?" }}")
-                if (device.bootloader.isNotBlank()) append(", loader=${device.bootloader}")
-            }
             return Verdict(
                 VerdictLevel.UNLOCKED, "UNLOCKED",
-                "Bootloader is already unlocked",
-                "No unlock is needed. Keep the toolsfv partition untouched and never flash a Samsung BL file.",
-                detail, null, false, false, false
+                "Bootloader already unlocked",
+                "No unlock needed. Leave toolsfv untouched and never flash a Samsung BL file.",
+                null, false, false, false
             )
         }
         val model = db.model(device.model)
             ?: return Verdict(
                 VerdictLevel.UNIVERSAL, "UNIVERSAL MODE",
-                "Model ${device.model.ifBlank { "(unknown)" }} is not in the database",
-                "Universal mode: if this Qualcomm Samsung has the toolsfv boot path, you can build a payload from a One UI 7 abl.elf for this exact model and write it at your own risk.",
-                buildString {
-                    append("Model: ${device.model}\nBuild: ${device.build}\nSoC: ${device.soc}\n")
-                    append("No offline scan exists for this model. Confirm the stock bootloader has the QuestLoadDebugToolsFv path before writing.")
-                },
+                device.model.ifBlank { "Unknown model" },
+                "Not in the compatibility database. Universal mode can build from a One UI 7 BL package for this exact model, at your own risk.",
                 null, true, true, true
             )
 
         if (model.vendor != "qualcomm") {
             return Verdict(
                 VerdictLevel.NOT_APPLICABLE, "NOT APPLICABLE",
-                "${model.name} (${model.code}) has no toolsfv path",
-                "This variant uses ${model.soc}. Exynos/MediaTek phones have no Qualcomm QcomBds / toolsfv boot stage, so this method cannot work on it.",
-                model.note, null, false, false, false
+                "${model.name} · not supported",
+                "Uses ${model.soc}. Exynos phones have no Qualcomm toolsfv boot stage.",
+                null, false, false, false
             )
         }
 
         val scan = db.scan(device.build)
+        if (scan?.result == "PATCHED") {
+            return Verdict(
+                VerdictLevel.PATCHED, "PATCHED",
+                "This build is patched",
+                "${device.build} closes CVE-2026-25302. Do not write anything.",
+                null, false, false, false
+            )
+        }
+        if (scan?.result == "NO-LOAD-PATH") {
+            return Verdict(
+                VerdictLevel.RULED_OUT, "RULED OUT",
+                "${model.name} · ruled out",
+                "The stock bootloader of ${device.build} has no toolsfv load path.",
+                null, false, false, false
+            )
+        }
 
-        // Confirmed SM-S928B profile: use the documented binary-version gate.
-        if (model.profileId == "s24u_byh2") {
-            if (scan != null && scan.result == "PATCHED") {
-                return patchedVerdict(device, scan)
-            }
-            val bit = device.binaryBit
-            if (bit != null && bit >= 7) {
+        val profile = db.profile(model.profileId)
+        val bit = device.binaryBit
+        if (profile?.maxSupportedBinary != null) {
+            val bitLabel = device.firmware?.binaryLabel ?: bit?.toString() ?: "?"
+            if (bit != null && bit > profile.maxSupportedBinary) {
                 return Verdict(
-                    VerdictLevel.PATCHED, "CLOSED · BIT $bit",
-                    "Binary $bit: the toolsfv route is closed on this build",
-                    "The s24u-unlock guide marks binary 7 and newer as closed: the stock boot code refuses the non-ELF firmware volume.",
-                    "Build: ${device.build} (binary $bit). Do not write anything; no OTA or downgrade has been shown to reopen it.",
+                    VerdictLevel.PATCHED, "PATCHED",
+                    "Binary $bitLabel is closed",
+                    "Newer bootloader binaries refuse the toolsfv firmware volume.",
                     null, false, false, false
                 )
             }
-            if (bit != null && bit <= 4) {
+            if (bit == null) {
+                return Verdict(
+                    VerdictLevel.CANDIDATE, "UNKNOWN BUILD",
+                    "${model.name} · build not recognized",
+                    "Could not read a binary version from ${device.build.ifBlank { "the build number" }}. Expert mode.",
+                    profile.id, true, true, true
+                )
+            }
+            if (profile.easierDowngradeMaxBinary != null && bit <= profile.easierDowngradeMaxBinary) {
                 return Verdict(
                     VerdictLevel.DOWNGRADE_PATH, "EASIER PATH",
-                    "Binary $bit can still go down to One UI 7",
-                    "You do not need the toolsfv route. Flash a One UI 7 firmware with Odin/odin4 and unlock Samsung's own way (OEM unlocking in Developer options).",
-                    "Build: ${device.build} (binary $bit).\nThe toolsfv method still works in principle, but the normal One UI 7 unlock is simpler.",
-                    model.profileId, true, true, false
+                    "Binary $bitLabel can unlock the normal way",
+                    "Flash a One UI 7 firmware and unlock with OEM unlocking instead.",
+                    profile.id, true, true, false
                 )
             }
             return Verdict(
                 VerdictLevel.SUPPORTED, "CONFIRMED",
-                "${model.name} (${model.code}) · supported",
-                "Confirmed on hardware with the One UI 7 S928BXXS4BYH2 bootloader in toolsfv. Binary ${bit ?: "5/6"} is in the working range.",
-                buildString {
-                    append(model.note)
-                    if (scan != null && scan.note.isNotBlank()) append("\nScan: ${scan.note}")
-                    append("\nDonor required: S928BXXS4BYH2 abl.elf (from Samsung's BL_S928BXXS4BYH2 package).")
-                },
-                model.profileId, true, true, false
+                "${model.name} · supported",
+                "Confirmed on hardware. Donor required: ${profile.donorBuild ?: "One UI 7 ABL"}.",
+                profile.id, true, true, false
             )
         }
 
-        // Other confirmed profiles (Fold 6) and candidate models rely on scan data.
-        if (scan != null) {
-            when (scan.result) {
-                "PATCHED" -> return patchedVerdict(device, scan)
-                "NO-LOAD-PATH" -> return Verdict(
-                    VerdictLevel.RULED_OUT, "RULED OUT",
-                    "No toolsfv load path on ${device.build}",
-                    "The stock uefi.elf of this build has no QuestLoadDebugToolsFv path. This route is closed.",
-                    scan.note.ifBlank { "Offline scan: uefi.elf=${scan.uefi}, abl.elf=${scan.abl}." },
-                    null, false, false, false
-                )
-            }
-        }
-
-        when (model.tier) {
-            "ruled_out" -> return Verdict(
+        return when (model.tier) {
+            "ruled_out" -> Verdict(
                 VerdictLevel.RULED_OUT, "RULED OUT",
-                "${model.name} (${model.code}) cannot use this route",
-                "Offline scans of the S23 family's stock bootloader return NO-LOAD-PATH: there is no toolsfv debug-FV load path to abuse.",
-                model.note, null, false, false, false
+                "${model.name} · ruled out",
+                "The stock bootloader has no toolsfv load path.",
+                null, false, false, false
             )
-            "no_donor" -> return Verdict(
+            "no_donor" -> Verdict(
                 VerdictLevel.NO_DONOR, "NO DONOR LOADER",
-                "${model.name} (${model.code}) has no One UI 7 bootloader",
-                "The S26 series shipped on One UI 8.5. The method needs an older Samsung bootloader that still has the unlock screen; none ever existed for this model.",
-                model.note, null, false, false, false
+                "${model.name} · no One UI 7 bootloader",
+                "Shipped on One UI 8.5, so no older bootloader with the unlock screen exists.",
+                null, false, false, false
             )
             "confirmed" -> {
-                if (scan != null && scan.result == "UNPATCHED") {
-                    val profile = db.profile(model.profileId)
+                if (scan?.result == "UNPATCHED") {
                     return Verdict(
                         VerdictLevel.SUPPORTED, "CONFIRMED",
-                        "${model.name} (${model.code}) · supported",
-                        "Confirmed on hardware. This build is UNPATCHED with the debug-FV load path present.",
-                        buildString {
-                            append(model.note)
-                            if (scan.note.isNotBlank()) append("\nScan: ${scan.note}")
-                            if (profile != null) append("\nDonor required: ${profile.donorBuild ?: "One UI 7 ABL"} (${profile.displayName}).")
-                        },
+                        "${model.name} · supported",
+                        "Confirmed on hardware. Donor required: ${profile?.donorBuild ?: "One UI 7 ABL"}.",
                         model.profileId, true, true, false
                     )
                 }
-                return Verdict(
+                Verdict(
                     VerdictLevel.CANDIDATE, "UNVERIFIED BUILD",
-                    "${model.name} (${model.code}) · build not in scan table",
-                    "This model is confirmed on hardware on other builds, but ${device.build.ifBlank { "your build" }} has not been scanned. Expert mode only.",
-                    model.note, model.profileId, true, true, true
+                    "${model.name} · build not scanned",
+                    "Confirmed on other builds; ${device.build.ifBlank { "your build" }} has not been scanned. Expert mode.",
+                    model.profileId, true, true, true
                 )
             }
             "candidate_high", "candidate_likely" -> {
                 val label = if (model.tier == "candidate_high") "HIGH CONFIDENCE CANDIDATE" else "LIKELY CANDIDATE"
-                val scanText = if (scan != null && scan.result == "UNPATCHED")
-                    "Your exact build ${device.build} scanned UNPATCHED with the debug-FV path present."
-                else
-                    "Your build ${device.build.ifBlank { "(unknown)" }} has not been scanned; older builds of this model are UNPATCHED, late-2026 builds are PATCHED."
-                return Verdict(
+                val summary = if (scan?.result == "UNPATCHED") {
+                    "Your build ${device.build} scanned UNPATCHED. Expert mode."
+                } else {
+                    "Older builds scanned UNPATCHED; newer builds may be patched. Expert mode."
+                }
+                Verdict(
                     VerdictLevel.CANDIDATE, label,
-                    "${model.name} (${model.code}) · not confirmed on hardware",
-                    "$scanText Expert mode lets you build and write a payload from a One UI 7 ABL for this exact model, at your own risk.",
-                    model.note, null, true, true, true
+                    "${model.name} · not confirmed on hardware",
+                    summary,
+                    null, true, true, true
                 )
             }
+            else -> Verdict(
+                VerdictLevel.UNKNOWN, "UNSUPPORTED",
+                "${model.name} · unsupported",
+                "No route is known for this model.",
+                null, false, false, false
+            )
         }
-        return Verdict(
-            VerdictLevel.UNKNOWN, "UNSUPPORTED",
-            "${model.name} (${model.code}) is not supported",
-            "No route is known for this model and firmware.",
-            model.note, null, false, false, false
-        )
     }
-
-    private fun patchedVerdict(device: DeviceInfo, scan: ScannedBuild): Verdict = Verdict(
-        VerdictLevel.PATCHED, "PATCHED",
-        "${device.build} is patched",
-        "This build's boot code refuses the non-ELF toolsfv firmware volume (CVE-2026-25302 is closed). Do not write anything.",
-        scan.note.ifBlank { "Offline scan: uefi.elf=${scan.uefi}, abl.elf=${scan.abl}." },
-        null, false, false, false
-    )
 }

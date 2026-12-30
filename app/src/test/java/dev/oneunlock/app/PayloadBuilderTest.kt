@@ -30,7 +30,6 @@ class PayloadBuilderTest {
 
     private fun bydaProfile() = DonorProfile(
         id = "byda_test",
-        displayName = "Test BYDA profile",
         model = "SM-S928B",
         donorBuild = "S928BXXU4BYDA",
         ablSha256 = bydaSha,
@@ -43,7 +42,6 @@ class PayloadBuilderTest {
         outputSha256 = "70810cab22b47d43f49b3047026f6178651bbbe262b6f1173e2ada18d31a57c0",
         freshGuid = freshGuid,
         verified = true,
-        note = "test"
     )
 
     @Test
@@ -68,7 +66,6 @@ class PayloadBuilderTest {
     fun bydaWith4096AlignmentMatchesOems24AuditPinnedHash() {
         val profile = DonorProfile(
             id = "s24u_byda",
-            displayName = "Galaxy S24 Ultra · One UI 7 S928BXXU4BYDA",
             model = "SM-S928B",
             donorBuild = "S928BXXU4BYDA",
             ablSha256 = bydaSha,
@@ -81,7 +78,6 @@ class PayloadBuilderTest {
             outputSha256 = "85aed2f2d4b8ccf977e23f0666c87516e384862e824ff3ad946ba2ea61cea49f",
             freshGuid = "f4685549-03e1-5a1c-af1c-56354101d731",
             verified = true,
-            note = "",
             alignBytes = 4096
         )
         val result = PayloadBuilder.buildAbl(byda(), profile)
@@ -141,7 +137,6 @@ class PayloadBuilderTest {
     fun rejectsWrongAblForPinnedProfile() {
         val s24u = DonorProfile(
             id = "s24u_byh2",
-            displayName = "Galaxy S24 Ultra · One UI 7 S928BXXS4BYH2",
             model = "SM-S928B",
             donorBuild = "S928BXXS4BYH2",
             ablSha256 = "b9084659255cd7a3fc5f2fe423fd49984e43ae9c5d87254998f53fc9bbe04428",
@@ -154,7 +149,6 @@ class PayloadBuilderTest {
             outputSha256 = "39f35bd87824a86d390f4e885d3895a3f2c97e05b4b441b957d58f3556a21361",
             freshGuid = freshGuid,
             verified = true,
-            note = ""
         )
         try {
             PayloadBuilder.buildAbl(byda(), s24u)
