@@ -143,8 +143,7 @@ class DeviceDb(
                     alignBytes = o.optInt("alignBytes", 512),
                     maxSupportedBinary = optInt("maxSupportedBinary"),
                     easierDowngradeMaxBinary = optInt("easierDowngradeMaxBinary"),
-                    partitionSizeBytes = if (o.isNull("partitionSizeBytes")) null else o.getLong("partitionSizeBytes"),
-                    allowCrossModelDonor = o.optBoolean("allowCrossModelDonor", false)
+                    partitionSizeBytes = if (o.isNull("partitionSizeBytes")) null else o.getLong("partitionSizeBytes")
                 )
                 if (profiles.put(p.id, p) != null) throw PayloadException("Duplicate donor profile: ${p.id}")
             }
@@ -384,12 +383,6 @@ object VerdictEngine {
         }
 
         return when (model.tier) {
-            "experimental" -> Verdict(
-                VerdictLevel.CANDIDATE, "EXPERIMENTAL",
-                "${model.name} · experimental",
-                "Shipped on One UI 8 with no One UI 7 bootloader. Expert mode only — cross-model donor use is at your own risk; not independently verified.",
-                null, true, true, true
-            )
             "confirmed" -> {
                 if (scan?.result == "UNPATCHED") {
                     return Verdict(

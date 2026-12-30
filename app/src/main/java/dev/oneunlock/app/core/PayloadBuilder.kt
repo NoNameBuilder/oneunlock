@@ -28,11 +28,10 @@ data class DonorProfile(
     val maxPartitionBytes: Int = 2 * 1024 * 1024,
     val maxSupportedBinary: Int? = null,
     val easierDowngradeMaxBinary: Int? = null,
-    val partitionSizeBytes: Long? = null,
-    val allowCrossModelDonor: Boolean = false
+    val partitionSizeBytes: Long? = null
 ) {
     companion object {
-        fun generic(model: String? = null, allowCrossModelDonor: Boolean = false): DonorProfile = DonorProfile(
+        fun generic(model: String? = null): DonorProfile = DonorProfile(
             id = "generic",
             model = model,
             donorBuild = null,
@@ -45,8 +44,7 @@ data class DonorProfile(
             outputSize = null,
             outputSha256 = null,
             freshGuid = null,
-            verified = false,
-            allowCrossModelDonor = allowCrossModelDonor
+            verified = false
         )
     }
 }
@@ -131,11 +129,10 @@ object PayloadBuilder {
                 continue
             }
             if (Regex("^[A-Z]\\d{3,4}").containsMatchIn(token) && !token.startsWith(expectedCode)) {
-                if (profile.allowCrossModelDonor) continue
                 throw PayloadException("This BL package is $token, which is not for $expectedModel. Nothing was built or written.")
             }
         }
-        if (tokens.isEmpty() && !profile.allowCrossModelDonor) {
+        if (tokens.isEmpty()) {
             throw PayloadException("Could not read a BL model/build from the file name. Pick the original BL_*.tar.md5 (or BL_*.tar.md5.zip) for $expectedModel. Nothing was built or written.")
         }
     }

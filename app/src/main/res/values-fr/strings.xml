@@ -79,7 +79,6 @@
     <string name="payload_disabled">La création de charge est désactivée pour cet appareil.</string>
     <string name="payload_error_failed">Échec de création de la charge : %1$s</string>
     <string name="payload_error_title">Charge non créée</string>
-    <string name="payload_experimental">Expérimental : importez un ancien donneur Snapdragon One UI 7 (paquet BL ou abl.elf brut). L’utilisation d’un donneur d’un autre modèle est à vos risques ; non vérifié indépendamment.</string>
     <string name="payload_field_file">fichier</string>
     <string name="payload_field_sha">sha256</string>
     <string name="payload_field_size">taille</string>

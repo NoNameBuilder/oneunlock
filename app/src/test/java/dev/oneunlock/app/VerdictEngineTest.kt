@@ -421,15 +421,13 @@ class VerdictEngineTest {
     }
 
     @Test
-    fun fold7AndFlip7SnapdragonAreExperimentalExpertMode() {
+    fun fold7AndFlip7HaveNoDonorLoader() {
         for (m in listOf("SM-F966B", "SM-F966U", "SM-F966U1", "SM-F966W", "SM-F9660", "SM-F966N", "SM-F766B", "SM-F766U", "SM-F766U1", "SM-F766W", "SM-F7660", "SM-F766N")) {
             val v = VerdictEngine.evaluate(locked(m, "X", "Snapdragon 8 Elite (SM8750)"), db)
-            assertEquals("$m expected EXPERIMENTAL candidate", VerdictLevel.CANDIDATE, v.level)
-            assertEquals("EXPERIMENTAL", v.badge)
-            assertTrue(v.canBuildPayload)
-            assertTrue(v.canWrite)
-            assertTrue(v.expertMode)
-            assertTrue(v.summary.contains("not independently verified"))
+            assertEquals("$m expected NO_DONOR", VerdictLevel.NO_DONOR, v.level)
+            assertEquals("NO DONOR LOADER", v.badge)
+            assertFalse(v.canBuildPayload)
+            assertFalse(v.canWrite)
         }
     }
 }

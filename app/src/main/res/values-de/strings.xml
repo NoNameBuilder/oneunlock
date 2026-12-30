@@ -79,7 +79,6 @@
     <string name="payload_disabled">Das Erstellen der Nutzlast ist für dieses Gerät deaktiviert.</string>
     <string name="payload_error_failed">Erstellen der Nutzlast fehlgeschlagen: %1$s</string>
     <string name="payload_error_title">Nutzlast nicht erstellt</string>
-    <string name="payload_experimental">Experimentell: Importiere einen älteren One-UI-7-Snapdragon-Donor (BL-Paket oder rohe abl.elf). Ein Donor eines anderen Modells erfolgt auf eigenes Risiko; nicht unabhängig bestätigt.</string>
     <string name="payload_field_file">Datei</string>
     <string name="payload_field_sha">sha256</string>
     <string name="payload_field_size">Größe</string>

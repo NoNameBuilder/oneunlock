@@ -362,28 +362,6 @@ class PayloadBuilderTest {
     }
 
     @Test
-    fun experimentalProfileAllowsForeignDonorName() {
-        val f = File.createTempFile("BL_F956BXXU2BYGB_", ".tar.md5")
-        try {
-            f.writeBytes(byteArrayOf(1, 2, 3, 4))
-            try {
-                PayloadBuilder.buildFile(f, DonorProfile.generic("SM-F966B"))
-                fail("expected foreign donor rejection")
-            } catch (e: PayloadException) {
-                assertTrue(e.message!!.contains("not for SM-F966B"))
-            }
-            try {
-                PayloadBuilder.buildFile(f, DonorProfile.generic("SM-F966B", allowCrossModelDonor = true))
-                fail("expected non-ELF PayloadException")
-            } catch (e: PayloadException) {
-                assertFalse(e.message!!.contains("not for SM-F966B"))
-            }
-        } finally {
-            f.delete()
-        }
-    }
-
-    @Test
     fun rejectsUnnamedGenericBlPackage() {
         val f = File.createTempFile("firmware_", ".tar.md5")
         try {
@@ -395,10 +373,10 @@ class PayloadBuilderTest {
                 assertTrue(e.message!!.contains("Could not read a BL model/build"))
             }
             try {
-                PayloadBuilder.buildFile(f, DonorProfile.generic("SM-F966B", allowCrossModelDonor = true))
-                fail("expected non-ELF PayloadException")
+                PayloadBuilder.buildFile(f, DonorProfile.generic("SM-F966B"))
+                fail("expected missing BL model/build name to fail")
             } catch (e: PayloadException) {
-                assertFalse(e.message!!.contains("Could not read a BL model/build"))
+                assertTrue(e.message!!.contains("Could not read a BL model/build"))
             }
         } finally {
             f.delete()

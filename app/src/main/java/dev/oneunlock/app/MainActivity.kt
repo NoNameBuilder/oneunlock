@@ -315,12 +315,10 @@ class MainActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------------ payload page
 
-    private fun isExperimentalModel(): Boolean = db.model(device.model)?.tier == "experimental"
-
     private fun expectedProfile(): DonorProfile? {
         val v = verdict ?: return null
         if (!v.canBuildPayload) return null
-        return db.profile(v.profileId) ?: DonorProfile.generic(device.model, allowCrossModelDonor = isExperimentalModel())
+        return db.profile(v.profileId) ?: DonorProfile.generic(device.model)
     }
 
     private fun applicablePatchProfiles(): List<PatchProfile> {
@@ -338,7 +336,7 @@ class MainActivity : AppCompatActivity() {
         db.profile(saved.profileId)?.let { return it }
         db.patchProfile(saved.profileId)?.let { return it.toDonorProfile() }
         return if (saved.profileId == "generic") {
-            DonorProfile.generic(device.model, allowCrossModelDonor = isExperimentalModel())
+            DonorProfile.generic(device.model)
         } else null
     }
 
@@ -364,11 +362,7 @@ class MainActivity : AppCompatActivity() {
             page.payloadRequirement.text = getString(R.string.payload_patch_required, patches.first().sourceBuild)
             page.payloadProfileNote.text = getString(R.string.payload_patch_hint)
         } else if (profile.id == "generic") {
-            page.payloadRequirement.text = if (isExperimentalModel()) {
-                getString(R.string.payload_experimental)
-            } else {
-                getString(R.string.payload_universal, device.model.ifBlank { "?" })
-            }
+            page.payloadRequirement.text = getString(R.string.payload_universal, device.model.ifBlank { "?" })
             page.payloadProfileNote.text = getString(
                 R.string.payload_universal_cap, humanSize(profile.maxPartitionBytes.toLong())
             )

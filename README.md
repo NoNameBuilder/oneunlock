@@ -29,12 +29,14 @@ After unlock, **Re-lock bootloader** appears on the final step: it restores the 
 | S25 / S25+ / S25 Ultra / S25 Edge (Snapdragon) | Likely candidate on older UNPATCHED builds; late builds patched. |
 | S23 FE `SM-S711U/U1/W` | Likely candidate, unscanned. |
 | S23, S22, S21, Fold/Flip 3–5 (Snapdragon) | Ruled out — no `QuestLoadDebugToolsFv` load path. |
-| Z Fold 7 / Z Flip 7 (Snapdragon 8 Elite) | Experimental — shipped on One UI 8 with no One UI 7 bootloader. Expert mode, cross-model donor at your own risk; not independently verified. |
+| Z Fold 7 / Z Flip 7 (Snapdragon 8 Elite) | No donor loader — shipped on One UI 8 with no One UI 7 bootloader. |
 | S26 series Snapdragon | No donor loader — shipped on One UI 8.5. |
 | Exynos / MediaTek models (incl. FE, S24/S24+/S26 Exynos) | Not applicable — no Qualcomm `toolsfv` stage. |
 | Unknown Qualcomm Samsung with `toolsfv` | Universal mode — build from a One UI 7 ABL for the exact model. |
 
 Builds patched for CVE-2026-25302 are refused outright, as are December 2026+ security patches and builds dated December 2026 or later. The verdict uses the device's actual security patch (`ro.build.version.security_patch`, with system/vendor/boot and `Build.VERSION.SECURITY_PATCH` fallbacks) and build date — One UI 9 alone is **not** treated as December 2026. The detected patch is shown on the Device page and in diagnostics.
+
+Cross-model donor flashing is not supported: Qualcomm secure boot binds the bootloader to the device, so every BL package must match the detected model. There is no experimental cross-device mode.
 
 ### Patched loader (experimental)
 
@@ -54,7 +56,7 @@ Requires JDK 17+, Android SDK platform 37, and a GitHub token with `read:package
 
 ```bash
 ./build.sh :app:assembleRelease      # app/build/outputs/apk/release/app-release.apk (~3.2 MB, R8)
-./build.sh :app:testDebugUnitTest    # 78 JVM tests
+./build.sh :app:testDebugUnitTest    # 77 JVM tests
 ./build.sh :app:lintRelease
 ```
 
