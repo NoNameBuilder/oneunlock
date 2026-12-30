@@ -364,7 +364,7 @@ class VerdictEngineTest {
         for (patch in listOf("2026-12-01", "2026-12-05", "2027-01-01", "2027-06-05")) {
             val v = VerdictEngine.evaluate(locked("SM-S928B", "S928BXXU5DZDP").copy(securityPatch = patch), db)
             assertEquals("patch $patch", VerdictLevel.PATCHED, v.level)
-            assertEquals("December 2026 patch or newer", v.title)
+            assertEquals("December 2026 security patch or newer", v.title)
             assertFalse("patch $patch", v.canWrite)
             assertFalse("patch $patch", v.canBuildPayload)
         }
@@ -378,16 +378,26 @@ class VerdictEngineTest {
     }
 
     @Test
-    fun oneUi9IsRefusedOutright() {
-        val known = VerdictEngine.evaluate(locked("SM-S928B", "S928BXXU5DZDP").copy(oneUiVersion = "9.0"), db)
-        assertEquals(VerdictLevel.PATCHED, known.level)
-        assertEquals("December 2026 patch or newer", known.title)
-        assertFalse(known.canWrite)
-        val unknown = VerdictEngine.evaluate(locked("SM-X999", "X999BXXU1AZA1").copy(oneUiVersion = "9.0"), db)
-        assertEquals(VerdictLevel.PATCHED, unknown.level)
-        assertFalse(unknown.canWrite)
+    fun oneUi9AloneIsNotTreatedAsDecember2026() {
+        val sep = VerdictEngine.evaluate(
+            locked("SM-S928B", "S928BXXS6DZI1").copy(oneUiVersion = "9.0", securityPatch = "2026-09-05"), db
+        )
+        assertEquals(VerdictLevel.SUPPORTED, sep.level)
+        assertTrue(sep.canWrite)
+        val unknown = VerdictEngine.evaluate(
+            locked("SM-X999", "X999BXXU1AZA1").copy(oneUiVersion = "9.0", securityPatch = "2026-09-05"), db
+        )
+        assertEquals(VerdictLevel.UNIVERSAL, unknown.level)
+        assertTrue(unknown.canWrite)
+        val decPatch = VerdictEngine.evaluate(
+            locked("SM-S928B", "S928BXXU5DZDP").copy(oneUiVersion = "9.0", securityPatch = "2026-12-05"), db
+        )
+        assertEquals(VerdictLevel.PATCHED, decPatch.level)
+        assertEquals("December 2026 security patch or newer", decPatch.title)
+        assertFalse(decPatch.canWrite)
         val decBuild = VerdictEngine.evaluate(locked("SM-S928B", "S928BXXU5DZL1"), db)
         assertEquals(VerdictLevel.PATCHED, decBuild.level)
+        assertEquals("December 2026 build or newer", decBuild.title)
         assertFalse(decBuild.canWrite)
     }
 

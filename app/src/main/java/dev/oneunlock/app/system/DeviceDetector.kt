@@ -4,10 +4,30 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
+import android.os.Build
 import dev.oneunlock.app.core.DeviceInfo
 import java.io.File
 
 object DeviceDetector {
+
+    private val PATCH_KEYS = listOf(
+        "ro.build.version.security_patch",
+        "ro.system.build.version.security_patch",
+        "ro.vendor.build.security_patch",
+        "ro.boot.security_patch"
+    )
+    private val PATCH_DATE = Regex("^\\d{4}-\\d{2}-\\d{2}$")
+
+    internal fun validPatchDate(value: String?): String? {
+        val v = value?.trim().orEmpty()
+        return v.takeIf { PATCH_DATE.matches(it) }
+    }
+
+    internal fun resolveSecurityPatch(props: Map<String, String>, buildPatch: String? = null): String {
+        for (key in PATCH_KEYS) validPatchDate(props[key])?.let { return it }
+        validPatchDate(buildPatch)?.let { return it }
+        return props["ro.build.version.security_patch"]?.trim().orEmpty()
+    }
 
     fun readProps(): Map<String, String> {
         val map = HashMap<String, String>()
@@ -97,6 +117,11 @@ object DeviceDetector {
             "ro.product.vendor.marketname",
             "ro.product.system.marketname"
         ).firstNotNullOfOrNull { props[it]?.takeIf { v -> v.isNotBlank() } }.orEmpty()
+        val buildSecurityPatch = try {
+            Build.VERSION.SECURITY_PATCH
+        } catch (_: Throwable) {
+            null
+        }
 
         return DeviceInfo(
             rawModel = rawModel,
@@ -107,7 +132,8 @@ object DeviceDetector {
             build = build,
             androidVersion = props["ro.build.version.release"].orEmpty(),
             oneUiVersion = DeviceInfo.formatOneUi(oneUiRaw),
-            securityPatch = props["ro.build.version.security_patch"].orEmpty(),
+            securityPatch = resolveSecurityPatch(props, buildSecurityPatch),
+            securityPatchVendor = validPatchDate(props["ro.vendor.build.security_patch"]).orEmpty(),
             bootloader = props["ro.boot.bootloader"].orEmpty(),
             soc = props["ro.soc.model"].orEmpty()
                 .ifBlank { props["ro.board.platform"].orEmpty() }

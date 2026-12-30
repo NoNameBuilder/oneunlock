@@ -34,7 +34,7 @@ After unlock, **Re-lock bootloader** appears on the final step: it restores the 
 | Exynos / MediaTek models (incl. FE, S24/S24+/S26 Exynos) | Not applicable — no Qualcomm `toolsfv` stage. |
 | Unknown Qualcomm Samsung with `toolsfv` | Universal mode — build from a One UI 7 ABL for the exact model. |
 
-Builds patched for CVE-2026-25302 are refused outright, as are December 2026+ security patches, builds dated December 2026 or later, and One UI 9+.
+Builds patched for CVE-2026-25302 are refused outright, as are December 2026+ security patches and builds dated December 2026 or later. The verdict uses the device's actual security patch (`ro.build.version.security_patch`, with system/vendor/boot and `Build.VERSION.SECURITY_PATCH` fallbacks) and build date — One UI 9 alone is **not** treated as December 2026. The detected patch is shown on the Device page and in diagnostics.
 
 ### Patched loader (experimental)
 
@@ -54,7 +54,7 @@ Requires JDK 17+, Android SDK platform 37, and a GitHub token with `read:package
 
 ```bash
 ./build.sh :app:assembleRelease      # app/build/outputs/apk/release/app-release.apk (~3.2 MB, R8)
-./build.sh :app:testDebugUnitTest    # 73 JVM tests
+./build.sh :app:testDebugUnitTest    # 76 JVM tests
 ./build.sh :app:lintRelease
 ```
 

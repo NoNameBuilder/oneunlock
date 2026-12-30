@@ -131,6 +131,7 @@
     <string name="row_oem_unlock">OEM 解锁</string>
     <string name="row_product">产品名称</string>
     <string name="row_root">Root</string>
+    <string name="row_security_patch">安全补丁</string>
     <string name="row_soc">处理器</string>
     <string name="row_software">软件</string>
     <string name="section_device">设备</string>

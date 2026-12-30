@@ -131,6 +131,7 @@
     <string name="row_oem_unlock">Desbloqueo OEM</string>
     <string name="row_product">Nombre del producto</string>
     <string name="row_root">Root</string>
+    <string name="row_security_patch">Parche de seguridad</string>
     <string name="row_soc">SoC</string>
     <string name="row_software">Software</string>
     <string name="section_device">Dispositivo</string>

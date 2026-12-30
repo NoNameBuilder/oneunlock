@@ -131,6 +131,7 @@
     <string name="row_oem_unlock">Разблокировка OEM</string>
     <string name="row_product">Название модели</string>
     <string name="row_root">Root</string>
+    <string name="row_security_patch">Патч безопасности</string>
     <string name="row_soc">SoC</string>
     <string name="row_software">ПО</string>
     <string name="section_device">Устройство</string>

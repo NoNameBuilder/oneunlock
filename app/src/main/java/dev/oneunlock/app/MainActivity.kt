@@ -254,6 +254,9 @@ class MainActivity : AppCompatActivity() {
         ).joinToString(" · ")
         row(software, R.string.row_software, softwareText)
         row(software, R.string.row_build, d.build)
+        val sp = d.securityPatch.ifBlank { unknown }
+        val spVendor = d.securityPatchVendor.takeIf { it.isNotBlank() && it != d.securityPatch }
+        row(software, R.string.row_security_patch, if (spVendor != null) "$sp · vendor $spVendor" else sp)
         row(software, R.string.row_binary, d.firmware?.let { getString(R.string.value_binary, it.binaryLabel) } ?: getString(R.string.state_not_parsed))
         row(software, R.string.row_soc, d.soc)
 
@@ -1142,6 +1145,7 @@ class MainActivity : AppCompatActivity() {
             appendLine("android=${d.androidVersion}")
             appendLine("oneUi=${d.oneUiVersion}")
             appendLine("securityPatch=${d.securityPatch}")
+            appendLine("securityPatchVendor=${d.securityPatchVendor}")
             appendLine("bootloader=${d.bootloader}")
             appendLine("soc=${d.soc}")
             appendLine("flashLocked=${d.flashLocked}")

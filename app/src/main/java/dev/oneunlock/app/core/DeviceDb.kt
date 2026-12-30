@@ -12,6 +12,7 @@ data class DeviceInfo(
     val androidVersion: String = "",
     val oneUiVersion: String = "",
     val securityPatch: String = "",
+    val securityPatchVendor: String = "",
     val bootloader: String = "",
     val soc: String = "",
     val flashLocked: String = "",
@@ -302,18 +303,19 @@ object VerdictEngine {
 
         val fw = device.firmware
         val buildTooNew = fw != null && (fw.yearValue > 2026 || (fw.yearValue == 2026 && fw.monthValue >= 12))
-        val oneUiMajor = device.oneUiVersion.substringBefore('.').trim().toIntOrNull()
-        val oneUiTooNew = oneUiMajor != null && oneUiMajor >= 9
-        if (isDecember2026OrNewer(device.securityPatch) || buildTooNew || oneUiTooNew) {
-            val why = when {
-                isDecember2026OrNewer(device.securityPatch) -> "Security patch ${device.securityPatch}"
-                buildTooNew -> "Build ${device.build}"
-                else -> "One UI ${device.oneUiVersion}"
+        val patchTooNew = isDecember2026OrNewer(device.securityPatch)
+        if (patchTooNew || buildTooNew) {
+            val title = if (patchTooNew) "December 2026 security patch or newer" else "December 2026 build or newer"
+            val why = if (patchTooNew) {
+                "Security patch ${device.securityPatch.ifBlank { "(unknown)" }}"
+            } else {
+                "Build ${device.build.ifBlank { "(unknown)" }}"
             }
+            val dateNote = if (patchTooNew) "is from December 2026 or newer" else "is dated December 2026 or newer"
             return Verdict(
                 VerdictLevel.PATCHED, "PATCHED",
-                "December 2026 patch or newer",
-                "$why is from December 2026 or newer and closes CVE-2026-25302. Refusing to build or write anything.",
+                title,
+                "$why $dateNote and closes CVE-2026-25302. Refusing to build or write anything.",
                 null, false, false, false
             )
         }

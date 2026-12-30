@@ -131,6 +131,7 @@
     <string name="row_oem_unlock">Déverrouillage OEM</string>
     <string name="row_product">Nom produit</string>
     <string name="row_root">Root</string>
+    <string name="row_security_patch">Correctif de sécurité</string>
     <string name="row_soc">SoC</string>
     <string name="row_software">Logiciel</string>
     <string name="section_device">Appareil</string>
