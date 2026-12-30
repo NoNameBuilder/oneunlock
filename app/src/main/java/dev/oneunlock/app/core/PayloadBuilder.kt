@@ -27,8 +27,6 @@ data class DonorProfile(
     val verified: Boolean,
     val note: String,
     val alignBytes: Int = 512,
-    val donorUrl: String? = null,
-    val donorUrlFallback: String? = null,
     val maxPartitionBytes: Int = 2 * 1024 * 1024
 ) {
     companion object {

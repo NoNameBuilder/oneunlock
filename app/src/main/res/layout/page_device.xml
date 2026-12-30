@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/oneunlock_bg"
     android:fillViewport="true"
     android:overScrollMode="always"
     android:scrollbars="vertical">
 
     <LinearLayout
+        android:id="@+id/devicePageRoot"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
@@ -17,30 +18,33 @@
         <dev.oneuiproject.oneui.widget.RoundedLinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="?android:colorBackground"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_card"
             android:orientation="vertical"
-            android:paddingHorizontal="22dp"
-            android:paddingVertical="20dp">
+            android:paddingHorizontal="18dp"
+            android:paddingVertical="16dp">
 
             <TextView
                 android:id="@+id/verdictBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_badge"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="5dp"
-                android:text="CHECKING"
+                android:fontFamily="sec"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="3dp"
+                android:text="@string/checking_badge"
                 android:textColor="@color/badge_text"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/verdictTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:text="Checking device…"
-                android:textColor="?android:attr/textColorPrimary"
+                android:layout_marginTop="8dp"
+                android:fontFamily="sec"
+                android:text="@string/checking_device"
+                android:textColor="@color/oneunlock_text_primary"
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
@@ -48,39 +52,118 @@
                 android:id="@+id/verdictSummary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="4dp"
                 style="@style/OneUnlock.CardBody"
-                android:textColor="?android:attr/textColorPrimary" />
+                android:textColor="@color/oneunlock_text_secondary" />
 
             <TextView
                 android:id="@+id/verdictDetail"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                style="@style/OneUnlock.CardBody" />
+                android:layout_marginTop="6dp"
+                style="@style/OneUnlock.CardBody"
+                android:textSize="12sp" />
         </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
-        <dev.oneuiproject.oneui.widget.Separator
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Device" />
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:paddingHorizontal="18dp"
+            android:paddingVertical="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:background="@drawable/bg_icon_tile"
+                    android:backgroundTint="@color/verdict_blue"
+                    android:importantForAccessibility="no"
+                    android:padding="5dp"
+                    android:src="@drawable/ic_sec_device" />
+
+                <TextView
+                    style="@style/OneUnlock.SectionTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/section_device" />
+
+                <dev.oneunlock.app.widget.DottedLeaderView
+                    android:layout_width="0dp"
+                    android:layout_height="4dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/deviceRows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical" />
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
         <dev.oneuiproject.oneui.widget.RoundedLinearLayout
-            android:id="@+id/deviceRows"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="?android:colorBackground"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_card"
             android:orientation="vertical"
-            android:paddingHorizontal="22dp"
-            android:paddingVertical="12dp" />
+            android:paddingHorizontal="18dp"
+            android:paddingVertical="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:background="@drawable/bg_icon_tile"
+                    android:backgroundTint="@color/verdict_green"
+                    android:importantForAccessibility="no"
+                    android:padding="5dp"
+                    android:src="@drawable/ic_sec_boot" />
+
+                <TextView
+                    style="@style/OneUnlock.SectionTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/section_bootloader" />
+
+                <dev.oneunlock.app.widget.DottedLeaderView
+                    android:layout_width="0dp"
+                    android:layout_height="4dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/bootRows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical" />
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
         <Button
             android:id="@+id/btnRefresh"
-            style="@style/OneUI.ContainedButton"
+            style="@style/OneUnlock.ButtonTransparent"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="12dp"
-            android:layout_marginTop="16dp"
-            android:text="Refresh device check" />
+            android:layout_marginHorizontal="8dp"
+            android:layout_marginTop="10dp"
+            android:text="@string/btn_refresh" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

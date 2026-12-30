@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="oneunlock_bg">#FF000000</color>
+    <color name="oneunlock_card">#FF1B1B1B</color>
+    <color name="oneunlock_tile">#FF2C2C2E</color>
+    <color name="oneunlock_text_primary">#FFFFFFFF</color>
+    <color name="oneunlock_text_secondary">#FFA6A6AC</color>
+    <color name="oneunlock_dotted">#FF5E5E63</color>
+    <color name="oneunlock_divider">#FF2A2A2C</color>
+    <color name="oneunlock_accent">#FF4C8DFF</color>
+
+    <color name="verdict_green">#FF34C77B</color>
+    <color name="verdict_blue">#FF5B9BFF</color>
+    <color name="verdict_amber">#FFF2A33B</color>
+    <color name="verdict_red">#FFFF6B6B</color>
+    <color name="verdict_gray">#FF9AA0A6</color>
+    <color name="verdict_purple">#FFB388FF</color>
+    <color name="badge_text">#FFFFFFFF</color>
+    <color name="badge_green">#FF1E8E4E</color>
+    <color name="badge_blue">#FF2B6FE3</color>
+    <color name="badge_amber">#FFC77A00</color>
+    <color name="badge_red">#FFD64545</color>
+    <color name="badge_gray">#FF5F6368</color>
+    <color name="oneunlock_primary_color">#FF2B6FE3</color>
+    <color name="oneunlock_primary_text_color">#FFFFFFFF</color>
+</resources>

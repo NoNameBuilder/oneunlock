@@ -9,26 +9,6 @@
   ],
   "profiles": [
     {
-      "id": "s24u_byda",
-      "displayName": "Galaxy S24 Ultra · One UI 7 S928BXXU4BYDA",
-      "model": "SM-S928B",
-      "donorBuild": "S928BXXU4BYDA",
-      "ablSha256": "1d466d64d9952629b4570770294b1f52bb53cd8faacdba76cd4e91a168bade2f",
-      "ablSize": 2441528,
-      "volOffset": 4096,
-      "volLength": 2433024,
-      "volSha256": "5e999a1495996e6a3c64faa3be7f3b1ebd670fbd7b651327395fef1750882a34",
-      "outputName": "toolsfv-byda.bin",
-      "outputSize": 741376,
-      "outputSha256": "85aed2f2d4b8ccf977e23f0666c87516e384862e824ff3ad946ba2ea61cea49f",
-      "freshGuid": "f4685549-03e1-5a1c-af1c-56354101d731",
-      "alignBytes": 4096,
-      "verified": true,
-      "donorUrl": "https://raw.githubusercontent.com/keyarr/oems24-audit/main/partitions/abl-oneui7.elf",
-      "donorUrlFallback": "https://cdn.jsdelivr.net/gh/keyarr/oems24-audit@main/partitions/abl-oneui7.elf",
-      "note": "One-tap donor: Samsung's own One UI 7 BYDA abl.elf, tracked in keyarr/oems24-audit. Downloaded file is verified against the pinned ABL SHA-256 and the output against the pinned 741,376-byte toolsfv hash (matches oems24-audit toolsfv-byda.bin)."
-    },
-    {
       "id": "s24u_byh2",
       "displayName": "Galaxy S24 Ultra · One UI 7 S928BXXS4BYH2",
       "model": "SM-S928B",
@@ -352,8 +332,7 @@
       "vendor": "qualcomm",
       "tier": "confirmed",
       "profileId": "s24u_byh2",
-      "note": "Confirmed on hardware (S928BXXU5DZDP, binary 5). Guide target: binary 5 or 6 with One UI 7 S928BXXS4BYH2 ABL in toolsfv.",
-      "autoProfileId": "s24u_byda"
+      "note": "Confirmed on hardware (S928BXXU5DZDP, binary 5). Guide target: binary 5 or 6 with One UI 7 S928BXXS4BYH2 ABL in toolsfv."
     },
     {
       "code": "SM-S928U",
@@ -813,8 +792,7 @@
       "vendor": "qualcomm",
       "tier": "confirmed",
       "profileId": "fold6_bygb",
-      "note": "Confirmed on hardware by getyahrootback (F956BXXS4DZI1, One UI 8.5) with One UI 7 F956BXXU2BYGB ABL in toolsfv.",
-      "autoProfileId": null
+      "note": "Confirmed on hardware by getyahrootback (F956BXXS4DZI1, One UI 8.5) with One UI 7 F956BXXU2BYGB ABL in toolsfv."
     },
     {
       "code": "SM-S711B",

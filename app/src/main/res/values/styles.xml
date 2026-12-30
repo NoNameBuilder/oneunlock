@@ -1,33 +1,84 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="OneUnlock.CardTitle" parent="">
-        <item name="android:textSize">17sp</item>
+    <style name="AppTheme" parent="@style/OneUITheme">
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:windowBackground">@color/oneunlock_bg</item>
+        <item name="android:colorBackground">@color/oneunlock_bg</item>
+    </style>
+
+    <style name="OneUnlock.SectionTitle" parent="">
+        <item name="android:textSize">15sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textColor">@color/oneunlock_text_primary</item>
+    </style>
+
+    <style name="OneUnlock.StepTitle" parent="">
+        <item name="android:textSize">13.5sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textColor">@color/oneunlock_text_primary</item>
+    </style>
+
+    <style name="OneUnlock.CardTitle" parent="">
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textColor">@color/oneunlock_text_primary</item>
     </style>
 
     <style name="OneUnlock.CardBody" parent="">
-        <item name="android:textSize">14sp</item>
-        <item name="android:textColor">?android:attr/textColorSecondary</item>
-        <item name="android:lineSpacingMultiplier">1.15</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textColor">@color/oneunlock_text_secondary</item>
+        <item name="android:lineSpacingMultiplier">1.14</item>
     </style>
 
     <style name="OneUnlock.RowLabel" parent="">
-        <item name="android:textSize">13sp</item>
-        <item name="android:textColor">?android:attr/textColorSecondary</item>
+        <item name="android:textSize">13.5sp</item>
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textColor">@color/oneunlock_text_secondary</item>
     </style>
 
     <style name="OneUnlock.RowValue" parent="">
-        <item name="android:textSize">14sp</item>
-        <item name="android:textColor">?android:attr/textColorPrimary</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">13.5sp</item>
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textColor">@color/oneunlock_text_primary</item>
         <item name="android:gravity">end</item>
     </style>
 
     <style name="OneUnlock.Mono" parent="">
         <item name="android:fontFamily">monospace</item>
-        <item name="android:textSize">12sp</item>
-        <item name="android:textColor">?android:attr/textColorSecondary</item>
-        <item name="android:lineSpacingMultiplier">1.1</item>
+        <item name="android:textSize">10.5sp</item>
+        <item name="android:textColor">@color/oneunlock_text_secondary</item>
+        <item name="android:lineSpacingMultiplier">1.12</item>
+    </style>
+
+    <style name="OneUnlock.ButtonTheme" parent="@style/OneUI.ContainedButtonTheme">
+        <item name="android:textSize">13.5sp</item>
+    </style>
+
+    <style name="OneUnlock.ButtonColoredTheme" parent="@style/OneUI.ContainedPrimaryColorButtonTheme">
+        <item name="android:textSize">13.5sp</item>
+    </style>
+
+    <style name="OneUnlock.ButtonTransparentTheme" parent="@style/OneUI.ContainedTransparentButtonTheme">
+        <item name="android:textSize">13.5sp</item>
+    </style>
+
+    <style name="OneUnlock.Button" parent="@style/OneUI.ContainedButton">
+        <item name="android:minHeight">40dp</item>
+        <item name="android:paddingHorizontal">14dp</item>
+        <item name="android:fontFamily">sec</item>
+        <item name="android:theme">@style/OneUnlock.ButtonTheme</item>
+    </style>
+
+    <style name="OneUnlock.ButtonColored" parent="@style/OneUnlock.Button">
+        <item name="android:theme">@style/OneUnlock.ButtonColoredTheme</item>
+    </style>
+
+    <style name="OneUnlock.ButtonTransparent" parent="@style/OneUnlock.Button">
+        <item name="android:theme">@style/OneUnlock.ButtonTransparentTheme</item>
     </style>
 </resources>

@@ -71,6 +71,7 @@ object DeviceDetector {
             manufacturer = manufacturer,
             build = build,
             displayId = props["ro.build.display.id"].orEmpty(),
+            csc = (props["ro.csc.sales_code"].orEmpty().ifBlank { props["persist.sys.omc_sales_code"].orEmpty() }).trim().uppercase(),
             androidVersion = props["ro.build.version.release"].orEmpty(),
             oneUiVersion = DeviceInfo.formatOneUi(oneUiRaw),
             securityPatch = props["ro.build.version.security_patch"].orEmpty(),

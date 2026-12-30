@@ -10,6 +10,7 @@ data class DeviceInfo(
     val manufacturer: String = "",
     val build: String = "",
     val displayId: String = "",
+    val csc: String = "",
     val androidVersion: String = "",
     val oneUiVersion: String = "",
     val securityPatch: String = "",
@@ -70,8 +71,7 @@ data class DeviceModel(
     val vendor: String,
     val tier: String,
     val profileId: String?,
-    val note: String,
-    val autoProfileId: String? = null
+    val note: String
 )
 
 data class ScannedBuild(
@@ -121,9 +121,7 @@ class DeviceDb(
                     freshGuid = optStr("freshGuid"),
                     verified = o.optBoolean("verified", false),
                     note = o.optString("note", ""),
-                    alignBytes = o.optInt("alignBytes", 512),
-                    donorUrl = if (o.isNull("donorUrl")) null else o.getString("donorUrl"),
-                    donorUrlFallback = if (o.isNull("donorUrlFallback")) null else o.getString("donorUrlFallback")
+                    alignBytes = o.optInt("alignBytes", 512)
                 )
                 profiles[p.id] = p
             }
@@ -139,8 +137,7 @@ class DeviceDb(
                     vendor = o.getString("vendor"),
                     tier = o.getString("tier"),
                     profileId = if (o.isNull("profileId")) null else o.getString("profileId"),
-                    note = o.optString("note", ""),
-                    autoProfileId = if (o.isNull("autoProfileId")) null else o.getString("autoProfileId")
+                    note = o.optString("note", "")
                 )
                 models[m.code] = m
             }

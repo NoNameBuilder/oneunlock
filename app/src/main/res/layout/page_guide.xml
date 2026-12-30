@@ -2,11 +2,13 @@
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/oneunlock_bg"
     android:fillViewport="true"
     android:overScrollMode="always"
     android:scrollbars="vertical">
 
     <LinearLayout
+        android:id="@+id/guidePageRoot"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
@@ -16,77 +18,184 @@
         <dev.oneuiproject.oneui.widget.RoundedLinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="?android:colorBackground"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_card"
             android:orientation="vertical"
-            android:paddingHorizontal="22dp"
-            android:paddingVertical="20dp">
-
-            <TextView
+            android:paddingHorizontal="18dp"
+            android:paddingVertical="16dp">
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                style="@style/OneUnlock.CardTitle"
-                android:text="Before you start" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:background="@drawable/bg_icon_tile"
+                    android:backgroundTint="@color/verdict_amber"
+                    android:importantForAccessibility="no"
+                    android:padding="5dp"
+                    android:src="@drawable/ic_sec_warn" />
+
+                <TextView
+                    style="@style/OneUnlock.SectionTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/section_before" />
+
+                <dev.oneunlock.app.widget.DottedLeaderView
+                    android:layout_width="0dp"
+                    android:layout_height="4dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1" />
+            </LinearLayout>
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
                 style="@style/OneUnlock.CardBody"
-                android:text="• Unlocking erases all data. Back up first.\n• The Knox warranty bit trips for good; Samsung Pay, Secure Folder and some banking apps stop working.\n• Do NOT install OTA updates afterwards: late-2026 builds (EZL1, DZJ1, EZK1) close CVE-2026-25302 and the stock loader re-locks with a wipe.\n• Never flash a Samsung BL file in Download mode and never overwrite toolsfv once unlocked. The unlock survives only while the old loader stays in toolsfv.\n• Only unlock a phone you own." />
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:textSize="12.5sp"
+                android:text="@string/guide_bullets" />
         </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
-        <dev.oneuiproject.oneui.widget.Separator
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="S23–S26 support matrix" />
-
-        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
-            android:id="@+id/guideMatrix"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="?android:colorBackground"
-            android:orientation="vertical"
-            android:paddingHorizontal="22dp"
-            android:paddingVertical="14dp" />
-
-        <dev.oneuiproject.oneui.widget.Separator
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="How it works &amp; universal mode" />
-
         <dev.oneuiproject.oneui.widget.RoundedLinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="?android:colorBackground"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_card"
             android:orientation="vertical"
-            android:paddingHorizontal="22dp"
-            android:paddingVertical="20dp">
-
-            <TextView
+            android:paddingHorizontal="18dp"
+            android:paddingVertical="16dp">
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                style="@style/OneUnlock.CardBody"
-                android:text="At every start the Qualcomm boot code opens the toolsfv partition (PIT id 42, quest.fv, 2 MiB) before loading abl. It checks the shape of the firmware volume, never its signature, and runs a bootloader found there in place of the phone's own.\n\nThe app takes Samsung's One UI 7 abl.elf, trims the outer firmware volume to the size its packed content needs, gives the packed file a fresh GUID, fixes the header checksums and pads with 0xFF. The LZMA payload and LinuxLoader stay byte-for-byte Samsung's.\n\nUniversal mode works the same way for any Qualcomm Samsung: choose a One UI 7 abl.elf built for your exact model, and the builder verifies the FV shape, checksums and 2 MiB fit before offering the write. Only the S24 Ultra S928B profile has a pinned, hardware-verified output hash." />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:background="@drawable/bg_icon_tile"
+                    android:backgroundTint="@color/verdict_blue"
+                    android:importantForAccessibility="no"
+                    android:padding="5dp"
+                    android:src="@drawable/ic_sec_device" />
+
+                <TextView
+                    style="@style/OneUnlock.SectionTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/section_models" />
+
+                <dev.oneunlock.app.widget.DottedLeaderView
+                    android:layout_width="0dp"
+                    android:layout_height="4dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/guideMatrix"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="vertical" />
         </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
-        <dev.oneuiproject.oneui.widget.Separator
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Sources &amp; credits" />
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:paddingHorizontal="18dp"
+            android:paddingVertical="16dp">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:background="@drawable/bg_icon_tile"
+                    android:backgroundTint="@color/verdict_green"
+                    android:importantForAccessibility="no"
+                    android:padding="5dp"
+                    android:src="@drawable/ic_sec_guide" />
+
+                <TextView
+                    style="@style/OneUnlock.SectionTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/section_how" />
+
+                <dev.oneunlock.app.widget.DottedLeaderView
+                    android:layout_width="0dp"
+                    android:layout_height="4dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/OneUnlock.CardBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:textSize="12.5sp"
+                android:text="@string/guide_how" />
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
         <dev.oneuiproject.oneui.widget.RoundedLinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="?android:colorBackground"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_card"
             android:orientation="vertical"
-            android:paddingHorizontal="22dp"
-            android:paddingVertical="20dp">
-
-            <TextView
+            android:paddingHorizontal="18dp"
+            android:paddingVertical="16dp">
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:background="@drawable/bg_icon_tile"
+                    android:backgroundTint="@color/verdict_gray"
+                    android:importantForAccessibility="no"
+                    android:padding="5dp"
+                    android:src="@drawable/ic_sec_result" />
+
+                <TextView
+                    style="@style/OneUnlock.SectionTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/section_credits" />
+
+                <dev.oneunlock.app.widget.DottedLeaderView
+                    android:layout_width="0dp"
+                    android:layout_height="4dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1" />
+            </LinearLayout>
+
+            <TextView
                 style="@style/OneUnlock.CardBody"
-                android:text="• Unlock method &amp; make-file.py: rabaimor/s24u-unlock\n• Audit &amp; toolsfv repacker: keyarr/oems24-audit (issue #10)\n• Fold 6 confirmation &amp; offline bootloader scans: getyahrootback.com / plomens\n• One UI design system: tribalfs/oneui-design\n• CVE-2026-25302 (Qualcomm QcomBds debug-FV load path)" />
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:textSize="12sp"
+                android:text="@string/guide_credits" />
         </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

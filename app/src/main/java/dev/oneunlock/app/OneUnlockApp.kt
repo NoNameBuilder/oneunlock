@@ -1,0 +1,11 @@
+package dev.oneunlock.app
+
+import android.app.Application
+import androidx.appcompat.app.AppCompatDelegate
+
+class OneUnlockApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+    }
+}
