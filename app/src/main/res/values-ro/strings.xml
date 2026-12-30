@@ -24,8 +24,11 @@
     <string name="gate_ack_confirmed">confirmat de tine</string>
     <string name="gate_ack_todo">bifează caseta din pasul 4</string>
     <string name="gate_backup">Copia toolsfv corespunde partiției active</string>
+    <string name="gate_backup2">A doua copie de rezervă corespunde partiției active</string>
     <string name="gate_battery">Baterie cel puțin 50%</string>
+    <string name="gate_charge">Încărcare sau baterie cel puțin 75%</string>
     <string name="gate_device">Dispozitivul permite scrierea în toolsfv</string>
+    <string name="gate_distinct">toolsfv este separat de partițiile bootloaderului</string>
     <string name="gate_locked">Bootloaderul este încă blocat</string>
     <string name="gate_no_backup">încă fără copie</string>
     <string name="gate_no_payload">niciun payload construit pentru acest dispozitiv</string>
@@ -33,7 +36,11 @@
     <string name="gate_ota">Fără pachet OTA în așteptare</string>
     <string name="gate_payload">Payload verificat pe disc</string>
     <string name="gate_root">Shell root (uid=0)</string>
+    <string name="gate_space">Spațiu liber suficient pentru copii</string>
+    <string name="gate_structure">Structura payload-ului validă (antet FV/FFS, sumă, GUID)</string>
     <string name="gate_target">toolsfv e bloc de dimensiunea potrivită</string>
+    <string name="gate_temp">Temperatura bateriei în limită (≤ 45 °C)</string>
+    <string name="gate_tools">Uneltele root necesare sunt disponibile</string>
     <string name="not_backed_up">fără copie</string>
     <string name="not_checked">neverificat</string>
     <string name="nothing_written">nimic scris</string>

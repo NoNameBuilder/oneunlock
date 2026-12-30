@@ -25,8 +25,11 @@
     <string name="gate_ack_confirmed">confirmed by you</string>
     <string name="gate_ack_todo">tick the checkbox in step 4</string>
     <string name="gate_backup">toolsfv backup matches the live partition</string>
+    <string name="gate_backup2">Second backup copy matches the live partition</string>
     <string name="gate_battery">Battery at least 50%</string>
+    <string name="gate_charge">Charging or battery at least 75%</string>
     <string name="gate_device">Device allows toolsfv write</string>
+    <string name="gate_distinct">toolsfv is separate from bootloader partitions</string>
     <string name="gate_locked">Bootloader is still locked</string>
     <string name="gate_no_backup">no backup yet</string>
     <string name="gate_no_payload">no payload built for this device</string>
@@ -34,7 +37,11 @@
     <string name="gate_ota">No pending OTA package</string>
     <string name="gate_payload">Payload verified on disk</string>
     <string name="gate_root">Root shell (uid=0)</string>
+    <string name="gate_space">Enough free storage for backups</string>
+    <string name="gate_structure">Payload structure valid (FV/FFS header, checksum, GUID)</string>
     <string name="gate_target">toolsfv is a block device of the right size</string>
+    <string name="gate_temp">Battery temperature safe (≤ 45 °C)</string>
+    <string name="gate_tools">Required root tools available</string>
     <string name="not_backed_up">not backed up</string>
     <string name="not_checked">not checked</string>
     <string name="nothing_written">nothing written</string>

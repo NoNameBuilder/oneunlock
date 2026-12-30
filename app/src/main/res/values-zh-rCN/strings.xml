@@ -24,8 +24,11 @@
     <string name="gate_ack_confirmed">已由你确认</string>
     <string name="gate_ack_todo">请勾选步骤 4 中的复选框</string>
     <string name="gate_backup">toolsfv 备份与当前分区一致</string>
+    <string name="gate_backup2">第二份备份与当前分区一致</string>
     <string name="gate_battery">电量至少 50%</string>
+    <string name="gate_charge">正在充电或电量至少 75%</string>
     <string name="gate_device">设备允许写入 toolsfv</string>
+    <string name="gate_distinct">toolsfv 与引导程序分区相互独立</string>
     <string name="gate_locked">引导程序仍处于锁定状态</string>
     <string name="gate_no_backup">尚无备份</string>
     <string name="gate_no_payload">尚未为此设备构建负载</string>
@@ -33,7 +36,11 @@
     <string name="gate_ota">无待处理 OTA 包</string>
     <string name="gate_payload">负载已通过磁盘校验</string>
     <string name="gate_root">Root shell (uid=0)</string>
+    <string name="gate_space">有足够空间保存备份</string>
+    <string name="gate_structure">负载结构有效（FV/FFS 头、校验和、GUID）</string>
     <string name="gate_target">toolsfv 是大小正确的块设备</string>
+    <string name="gate_temp">电池温度安全（≤ 45 °C）</string>
+    <string name="gate_tools">所需 root 工具可用</string>
     <string name="not_backed_up">未备份</string>
     <string name="not_checked">未检查</string>
     <string name="nothing_written">未写入任何内容</string>

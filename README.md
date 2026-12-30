@@ -45,14 +45,15 @@ PATCHED builds (`EZL1`, `DZJ1`, `EZK1`, …) are blocked outright.
 
 Nothing is written until every gate passes, and the gates run again right before the write:
 
-- Device verdict allows writing; root `uid=0`; battery ≥ 50%.
-- Payload on disk matches its saved SHA-256, is bound to this exact model, and is the pinned verified hash for confirmed profiles.
-- `toolsfv` is a block device of the right size (from the profile: 2 MiB).
+- Device verdict allows writing; root `uid=0`; required root tools present (`dd`, `blockdev`, `sha256sum`, `od`, `sync`, `readlink`, `stat`, `df`).
+- Battery ≥ 50%, battery temperature ≤ 45 °C, and charging or battery ≥ 75%.
+- Payload on disk matches its saved SHA-256, is bound to this exact model, is the pinned verified hash for confirmed profiles, and passes a structural check (FV signature/length/block count/header checksum, FFS header checksum, FFS GUID for pinned profiles, 0xFF padding, 512-byte alignment, fits the partition).
+- `toolsfv` is a block device of the right size (from the profile: 2 MiB) and its major:minor differs from `abl`, `boot`, `system`, `super`, `vendor_boot` and `init_boot`.
 - OEM unlocking byte `0x7FFFF` of `persistent` is `01`; `persistent_data_block` does not report false.
-- Backup exists and matches the live `toolsfv` partition hash; no pending OTA.
+- Primary backup (`files/backup/toolsfv-orig.bin`) and a second copy in `/data/local/tmp/oneunlock-toolsfv-orig.bin` both match the live `toolsfv` partition hash; at least 64 MiB (or 2× the partition) free storage; no pending OTA.
 - Explicit acknowledgement: data backed up, accounts removed, screen lock None, Auto Blocker off.
-- Typing `WRITE` triggers a fresh re-check, then the write script: refuses stale backup or changed payload, is idempotent, hashes the untouched tail before/after, reads back the written prefix, and auto-restores + verifies on any mismatch.
-- Restore writes the backup back and verifies its SHA-256.
+- Typing `WRITE` triggers a fresh re-check, then the write script re-verifies root, battery ≥ 50%, target block sanity/conflict, payload SHA, backup freshness (falls back to the secondary backup if the primary is missing/corrupt), is idempotent, keeps the screen on, hashes the untouched tail before/after, reads back the written prefix, and auto-restores + verifies on any mismatch.
+- Restore picks whichever backup copy is present, verifies target sanity, writes it back and verifies its SHA-256.
 
 ## Build
 

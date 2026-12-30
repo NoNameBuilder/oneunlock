@@ -24,8 +24,11 @@
     <string name="gate_ack_confirmed">von dir bestätigt</string>
     <string name="gate_ack_todo">Haken in Schritt 4 setzen</string>
     <string name="gate_backup">toolsfv-Sicherung entspricht der aktiven Partition</string>
+    <string name="gate_backup2">Zweite Sicherung entspricht der aktiven Partition</string>
     <string name="gate_battery">Akku mindestens 50 %</string>
+    <string name="gate_charge">Lädt oder Akku mindestens 75 %</string>
     <string name="gate_device">Gerät erlaubt Schreiben in toolsfv</string>
+    <string name="gate_distinct">toolsfv ist getrennt von Bootloader-Partitionen</string>
     <string name="gate_locked">Bootloader ist noch gesperrt</string>
     <string name="gate_no_backup">noch keine Sicherung</string>
     <string name="gate_no_payload">keine Nutzlast für dieses Gerät erstellt</string>
@@ -33,7 +36,11 @@
     <string name="gate_ota">Kein ausstehendes OTA-Paket</string>
     <string name="gate_payload">Nutzlast auf dem Speicher geprüft</string>
     <string name="gate_root">Root-Shell (uid=0)</string>
+    <string name="gate_space">Genug freier Speicher für Sicherungen</string>
+    <string name="gate_structure">Nutzlast-Struktur gültig (FV/FFS-Header, Prüfsumme, GUID)</string>
     <string name="gate_target">toolsfv ist ein Blockgerät der richtigen Größe</string>
+    <string name="gate_temp">Akkutemperatur sicher (≤ 45 °C)</string>
+    <string name="gate_tools">Benötigte Root-Tools verfügbar</string>
     <string name="not_backed_up">nicht gesichert</string>
     <string name="not_checked">nicht geprüft</string>
     <string name="nothing_written">nichts geschrieben</string>

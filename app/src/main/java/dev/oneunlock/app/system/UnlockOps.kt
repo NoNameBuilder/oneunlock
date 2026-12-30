@@ -3,6 +3,7 @@ package dev.oneunlock.app.system
 object UnlockOps {
     private const val TOOLSFV = "/dev/block/by-name/toolsfv"
     private const val PERSISTENT = "/dev/block/by-name/persistent"
+    private const val SECONDARY = "/data/local/tmp/oneunlock-toolsfv-orig.bin"
 
     fun enableOemProps(): RootShell.Result = RootShell.run(
         "resetprop ro.boot.other.locked 0; resetprop -n ro.oem_unlock_supported 1; " +
@@ -19,11 +20,12 @@ object UnlockOps {
     )
 
     fun backup(backupDir: String): RootShell.Result = RootShell.run(
-        "set -e; mkdir -p '$backupDir'; " +
+        "set -e; mkdir -p '$backupDir'; SEC=$SECONDARY; " +
             "dd if=$TOOLSFV of='$backupDir/toolsfv-orig.bin' bs=4096 2>/dev/null; " +
             "dd if=$PERSISTENT of='$backupDir/persistent-orig.bin' bs=4096 2>/dev/null; " +
-            "sync; echo BACKUP_FILES:; ls -l '$backupDir'; echo BACKUP_SHAS:; " +
-            "sha256sum '$backupDir/toolsfv-orig.bin' '$backupDir/persistent-orig.bin'",
+            "cp '$backupDir/toolsfv-orig.bin' \"\$SEC\" 2>/dev/null || dd if=$TOOLSFV of=\"\$SEC\" bs=4096 2>/dev/null; " +
+            "sync; echo BACKUP_FILES:; ls -l '$backupDir' \"\$SEC\"; echo BACKUP_SHAS:; " +
+            "sha256sum '$backupDir/toolsfv-orig.bin' '$backupDir/persistent-orig.bin' \"\$SEC\"",
         60
     )
 
@@ -33,16 +35,50 @@ object UnlockOps {
             PERS=$PERSISTENT
             B='$backupDir'
             P='$payloadPath'
+            SEC=$SECONDARY
             echo UID=${'$'}(id -u)
             if [ -b "${'$'}D" ]; then echo TARGET_BLOCK=1; else echo TARGET_BLOCK=0; fi
             echo TARGET_SIZE=${'$'}(blockdev --getsize64 "${'$'}D" 2>/dev/null || echo 0)
+            REAL=${'$'}(readlink -f "${'$'}D" 2>/dev/null || echo "${'$'}D")
+            echo TARGET_REAL=${'$'}REAL
+            TM=${'$'}(stat -c '%t:%T' "${'$'}REAL" 2>/dev/null || echo x)
+            echo TARGET_MAJMIN=${'$'}TM
+            DIST=1
+            case "${'$'}REAL" in /dev/block/*) ;; *) DIST=0 ;; esac
+            for N in abl boot system super vendor_boot init_boot; do
+              R=${'$'}(readlink -f "/dev/block/by-name/${'$'}N" 2>/dev/null || echo "")
+              if [ -n "${'$'}R" ] && [ -e "${'$'}R" ]; then
+                MM=${'$'}(stat -c '%t:%T' "${'$'}R" 2>/dev/null || echo y)
+                if [ "${'$'}MM" = "${'$'}TM" ]; then DIST=0; echo CONFLICT_PART=${'$'}N; fi
+              fi
+            done
+            echo TARGET_DISTINCT=${'$'}DIST
             echo TOOLSFV_SHA=${'$'}(dd if="${'$'}D" bs=4096 2>/dev/null | sha256sum | cut -d' ' -f1)
+            MISS=""
+            for T in dd blockdev sha256sum od sync readlink stat cut tr wc awk df; do
+              command -v "${'$'}T" >/dev/null 2>&1 || MISS="${'$'}MISS ${'$'}T"
+            done
+            if [ -z "${'$'}MISS" ]; then echo TOOLS_OK=1; else echo TOOLS_OK=0; fi
+            echo TOOLS_MISSING=${'$'}MISS
+            FREE=${'$'}(df -Pk "${'$'}B" 2>/dev/null | awk 'NR==2 {print ${'$'}4}')
+            [ -n "${'$'}FREE" ] || FREE=${'$'}(df -Pk /data 2>/dev/null | awk 'NR==2 {print ${'$'}4}')
+            echo DF_FREE_KB=${'$'}{FREE:-0}
+            echo BAT_CAP=${'$'}(cat /sys/class/power_supply/battery/capacity 2>/dev/null || echo -1)
+            echo BAT_STATUS=${'$'}(cat /sys/class/power_supply/battery/status 2>/dev/null || echo unknown)
+            echo BAT_TEMP=${'$'}(cat /sys/class/power_supply/battery/temp 2>/dev/null || echo -1)
             if [ -f "${'$'}B/toolsfv-orig.bin" ]; then
               echo BACKUP_SHA=${'$'}(sha256sum "${'$'}B/toolsfv-orig.bin" | cut -d' ' -f1)
               echo BACKUP_SIZE=${'$'}(stat -c %s "${'$'}B/toolsfv-orig.bin" 2>/dev/null || wc -c < "${'$'}B/toolsfv-orig.bin")
             else
               echo BACKUP_SHA=missing
               echo BACKUP_SIZE=0
+            fi
+            if [ -f "${'$'}SEC" ]; then
+              echo BACKUP2_SHA=${'$'}(sha256sum "${'$'}SEC" | cut -d' ' -f1)
+              echo BACKUP2_SIZE=${'$'}(stat -c %s "${'$'}SEC" 2>/dev/null || wc -c < "${'$'}SEC")
+            else
+              echo BACKUP2_SHA=missing
+              echo BACKUP2_SIZE=0
             fi
             echo PERSISTENT_BYTE=${'$'}(dd if="${'$'}PERS" bs=1 skip=524287 count=1 2>/dev/null | od -An -tx1 | tr -d ' \n')
             echo PDB=${'$'}(cmd persistent_data_block status 2>&1 | tr '\n' ';' | head -c 240)
@@ -70,9 +106,22 @@ object UnlockOps {
             P='$payloadPath'
             EXPECTED='$expectedSha'
             BYTES=$payloadBytes
+            SEC=$SECONDARY
             BLOCKS=${'$'}(( (BYTES + 4095) / 4096 ))
             if [ "${'$'}(id -u)" != "0" ]; then echo WRITE_STOPPED_NO_ROOT; exit 2; fi
             if [ ! -b "${'$'}D" ]; then echo WRITE_STOPPED_NOT_BLOCK_DEVICE; exit 2; fi
+            CAP=${'$'}(cat /sys/class/power_supply/battery/capacity 2>/dev/null || echo -1)
+            if [ "${'$'}CAP" -ge 0 ] && [ "${'$'}CAP" -lt 50 ]; then echo WRITE_STOPPED_LOW_BATTERY; exit 2; fi
+            REAL=${'$'}(readlink -f "${'$'}D" 2>/dev/null || echo "${'$'}D")
+            case "${'$'}REAL" in /dev/block/*) ;; *) echo WRITE_STOPPED_BAD_TARGET; exit 2 ;; esac
+            TM=${'$'}(stat -c '%t:%T' "${'$'}REAL" 2>/dev/null || echo x)
+            for N in abl boot system super vendor_boot init_boot; do
+              R=${'$'}(readlink -f "/dev/block/by-name/${'$'}N" 2>/dev/null || echo "")
+              if [ -n "${'$'}R" ] && [ -e "${'$'}R" ]; then
+                MM=${'$'}(stat -c '%t:%T' "${'$'}R" 2>/dev/null || echo y)
+                if [ "${'$'}MM" = "${'$'}TM" ]; then echo WRITE_STOPPED_TARGET_CONFLICT; exit 2; fi
+              fi
+            done
             SIZE=${'$'}(blockdev --getsize64 "${'$'}D" 2>/dev/null || echo 0)
             echo TARGET_SIZE=${'$'}SIZE
             if [ "${'$'}SIZE" -lt "${'$'}BYTES" ]; then echo WRITE_STOPPED_PARTITION_TOO_SMALL; exit 2; fi
@@ -80,17 +129,26 @@ object UnlockOps {
             PSHA=${'$'}(sha256sum "${'$'}P" | cut -d' ' -f1)
             echo PAYLOAD_SHA=${'$'}PSHA
             if [ "${'$'}PSHA" != "${'$'}EXPECTED" ]; then echo WRITE_STOPPED_PAYLOAD_CHANGED; exit 2; fi
-            if [ ! -f "${'$'}B/toolsfv-orig.bin" ]; then echo WRITE_STOPPED_NO_BACKUP; exit 2; fi
-            ORIG=${'$'}(sha256sum "${'$'}B/toolsfv-orig.bin" | cut -d' ' -f1)
             CUR=${'$'}(dd if="${'$'}D" bs=4096 2>/dev/null | sha256sum | cut -d' ' -f1)
             CURPRE=${'$'}(dd if="${'$'}D" bs=4096 count=${'$'}BLOCKS 2>/dev/null | head -c "${'$'}BYTES" | sha256sum | cut -d' ' -f1)
-            echo BACKUP_SHA=${'$'}ORIG
             echo CURRENT_SHA=${'$'}CUR
             echo CURRENT_PREFIX_SHA=${'$'}CURPRE
             if [ "${'$'}CURPRE" = "${'$'}EXPECTED" ]; then echo WRITE_NOT_NEEDED; exit 0; fi
-            if [ "${'$'}CUR" != "${'$'}ORIG" ]; then echo WRITE_STOPPED_BACKUP_STALE; exit 2; fi
+            BK=""
+            ORIG=""
+            for C in "${'$'}B/toolsfv-orig.bin" "${'$'}SEC"; do
+              if [ -f "${'$'}C" ]; then
+                S=${'$'}(sha256sum "${'$'}C" | cut -d' ' -f1)
+                if [ "${'$'}S" = "${'$'}CUR" ]; then BK="${'$'}C"; ORIG="${'$'}S"; break; fi
+              fi
+            done
+            if [ -z "${'$'}BK" ]; then echo WRITE_STOPPED_BACKUP_STALE; exit 2; fi
+            echo BACKUP_SHA=${'$'}ORIG
+            echo BACKUP_FILE=${'$'}BK
             TAIL_BEFORE=${'$'}(dd if="${'$'}D" bs=4096 skip=${'$'}BLOCKS 2>/dev/null | sha256sum | cut -d' ' -f1)
             echo TAIL_BEFORE=${'$'}TAIL_BEFORE
+            svc power stayon true >/dev/null 2>&1
+            sync
             echo WRITE_BEGUN
             dd if="${'$'}P" of="${'$'}D" bs=4096 count=${'$'}BLOCKS conv=notrunc,fsync 2>&1
             RC=${'$'}?
@@ -104,15 +162,16 @@ object UnlockOps {
               echo WRITE_GOOD
             else
               echo WRITE_DIFFERS
-              dd if="${'$'}B/toolsfv-orig.bin" of="${'$'}D" bs=4096 conv=fsync 2>&1
+              dd if="${'$'}BK" of="${'$'}D" bs=4096 conv=fsync 2>&1
               RRC=${'$'}?
               sync
-              BYTES_ORIG=${'$'}(stat -c %s "${'$'}B/toolsfv-orig.bin" 2>/dev/null || wc -c < "${'$'}B/toolsfv-orig.bin")
+              BYTES_ORIG=${'$'}(stat -c %s "${'$'}BK" 2>/dev/null || wc -c < "${'$'}BK")
               REST=${'$'}(dd if="${'$'}D" bs=4096 count=${'$'}(( (BYTES_ORIG + 4095) / 4096 )) 2>/dev/null | sha256sum | cut -d' ' -f1)
               echo RESTORE_DD_RC=${'$'}RRC
               echo RESTORE_SHA=${'$'}REST
               if [ "${'$'}RRC" = "0" ] && [ "${'$'}REST" = "${'$'}ORIG" ]; then echo RESTORED; else echo RESTORE_FAILED; fi
             fi
+            svc power stayon false >/dev/null 2>&1
         """.trimIndent()
         return RootShell.run(script, 180)
     }
@@ -121,13 +180,27 @@ object UnlockOps {
         val script = """
             D=$TOOLSFV
             B='$backupDir'
-            if [ ! -f "${'$'}B/toolsfv-orig.bin" ]; then echo NO_BACKUP; exit 1; fi
+            SEC=$SECONDARY
+            BK=""
+            if [ -f "${'$'}B/toolsfv-orig.bin" ]; then BK="${'$'}B/toolsfv-orig.bin"; elif [ -f "${'$'}SEC" ]; then BK="${'$'}SEC"; fi
+            if [ -z "${'$'}BK" ]; then echo NO_BACKUP; exit 1; fi
             if [ ! -b "${'$'}D" ]; then echo RESTORE_FAILED_NOT_BLOCK; exit 2; fi
-            ORIG=${'$'}(sha256sum "${'$'}B/toolsfv-orig.bin" | cut -d' ' -f1)
-            dd if="${'$'}B/toolsfv-orig.bin" of="${'$'}D" bs=4096 conv=fsync 2>&1
+            REAL=${'$'}(readlink -f "${'$'}D" 2>/dev/null || echo "${'$'}D")
+            case "${'$'}REAL" in /dev/block/*) ;; *) echo RESTORE_FAILED_BAD_TARGET; exit 2 ;; esac
+            TM=${'$'}(stat -c '%t:%T' "${'$'}REAL" 2>/dev/null || echo x)
+            for N in abl boot system super vendor_boot init_boot; do
+              R=${'$'}(readlink -f "/dev/block/by-name/${'$'}N" 2>/dev/null || echo "")
+              if [ -n "${'$'}R" ] && [ -e "${'$'}R" ]; then
+                MM=${'$'}(stat -c '%t:%T' "${'$'}R" 2>/dev/null || echo y)
+                if [ "${'$'}MM" = "${'$'}TM" ]; then echo RESTORE_FAILED_TARGET_CONFLICT; exit 2; fi
+              fi
+            done
+            ORIG=${'$'}(sha256sum "${'$'}BK" | cut -d' ' -f1)
+            echo BACKUP_FILE=${'$'}BK
+            dd if="${'$'}BK" of="${'$'}D" bs=4096 conv=fsync 2>&1
             RC=${'$'}?
             sync
-            BYTES=${'$'}(stat -c %s "${'$'}B/toolsfv-orig.bin" 2>/dev/null || wc -c < "${'$'}B/toolsfv-orig.bin")
+            BYTES=${'$'}(stat -c %s "${'$'}BK" 2>/dev/null || wc -c < "${'$'}BK")
             REST=${'$'}(dd if="${'$'}D" bs=4096 count=${'$'}(( (BYTES + 4095) / 4096 )) 2>/dev/null | sha256sum | cut -d' ' -f1)
             echo DD_RC=${'$'}RC
             echo RESTORE_SHA=${'$'}REST

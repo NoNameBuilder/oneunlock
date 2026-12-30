@@ -19,6 +19,8 @@ data class DeviceInfo(
     val ulcnt: String = "",
     val warrantyBit: String = "",
     val batteryPercent: Int = -1,
+    val batteryTempC: Int = -1,
+    val charging: Boolean = false,
     val isRooted: Boolean = false,
     val toolsfvExists: Boolean = false,
     val toolsfvPath: String = "/dev/block/by-name/toolsfv",

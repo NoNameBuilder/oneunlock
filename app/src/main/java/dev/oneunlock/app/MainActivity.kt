@@ -23,6 +23,7 @@ import dev.oneunlock.app.core.DeviceInfo
 import dev.oneunlock.app.core.DonorProfile
 import dev.oneunlock.app.core.PayloadBuilder
 import dev.oneunlock.app.core.PayloadException
+import dev.oneunlock.app.core.PayloadValidator
 import dev.oneunlock.app.core.Verdict
 import dev.oneunlock.app.core.VerdictEngine
 import dev.oneunlock.app.core.VerdictLevel
@@ -553,7 +554,7 @@ class MainActivity : AppCompatActivity() {
             val i = line.indexOf('=')
             if (i > 0) {
                 val key = line.substring(0, i).trim()
-                if (key.matches(Regex("[A-Z_]+"))) map[key] = line.substring(i + 1).trim()
+                if (key.matches(Regex("[A-Z0-9_]+"))) map[key] = line.substring(i + 1).trim()
             }
         }
         return map
@@ -582,8 +583,23 @@ class MainActivity : AppCompatActivity() {
         val rootOk = raw["UID"] == "0"
         g.add(Gate(getString(R.string.gate_root), rootOk, "uid=" + (raw["UID"] ?: "?")))
 
+        val toolsOk = raw["TOOLS_OK"] == "1"
+        val missingTools = raw["TOOLS_MISSING"].orEmpty().trim()
+        g.add(Gate(getString(R.string.gate_tools), toolsOk, if (toolsOk) "dd, blockdev, sha256sum, od, sync, readlink, stat, df" else "missing: $missingTools"))
+
         val bat = device.batteryPercent
         g.add(Gate(getString(R.string.gate_battery), bat >= 50, if (bat < 0) getString(R.string.state_unknown) else "$bat%"))
+
+        val tempRaw = raw["BAT_TEMP"]?.toIntOrNull() ?: -1
+        val tempC = if (tempRaw > 0) tempRaw / 10f else device.batteryTempC.toFloat()
+        val tempOk = tempC < 0f || tempC <= 45f
+        g.add(Gate(getString(R.string.gate_temp), tempOk, if (tempC < 0f) getString(R.string.state_unknown) else String.format(Locale.US, "%.1f °C", tempC)))
+
+        val statusRaw = raw["BAT_STATUS"].orEmpty().lowercase(Locale.US)
+        val capRaw = raw["BAT_CAP"]?.toIntOrNull()?.takeIf { it >= 0 } ?: device.batteryPercent
+        val isCharging = statusRaw.contains("charging") || statusRaw.contains("full") || device.charging
+        val chargeOk = isCharging || capRaw >= 75
+        g.add(Gate(getString(R.string.gate_charge), chargeOk, "status=" + statusRaw.ifBlank { "?" } + " · " + (if (capRaw >= 0) "$capRaw%" else getString(R.string.state_unknown))))
 
         val payloadSha = raw["PAYLOAD_SHA"] ?: "missing"
         val payloadSize = raw["PAYLOAD_SIZE"]?.toLongOrNull() ?: 0L
@@ -606,6 +622,15 @@ class MainActivity : AppCompatActivity() {
         }
         g.add(Gate(getString(R.string.gate_payload), payloadOk, payloadDetail))
 
+        var structOk = false
+        var structDetail = getString(R.string.gate_no_payload)
+        if (saved != null && profile != null && payloadMatchesDevice(saved)) {
+            val vr = PayloadValidator.validate(saved.file, profile, saved.size)
+            structOk = vr.ok
+            structDetail = vr.reason
+        }
+        g.add(Gate(getString(R.string.gate_structure), structOk, structDetail))
+
         val isBlock = raw["TARGET_BLOCK"] == "1"
         val targetSize = raw["TARGET_SIZE"]?.toLongOrNull() ?: 0L
         var targetOk = isBlock && targetSize > 0 && saved != null && targetSize >= saved.size.toLong()
@@ -615,6 +640,11 @@ class MainActivity : AppCompatActivity() {
             targetDetail = "expected " + humanSize(profile.partitionSizeBytes) + ", got " + humanSize(targetSize)
         }
         g.add(Gate(getString(R.string.gate_target), targetOk, targetDetail))
+
+        val distinctOk = raw["TARGET_DISTINCT"] == "1"
+        val conflict = raw["CONFLICT_PART"]
+        val distinctDetail = "real=" + (raw["TARGET_REAL"] ?: "?") + " majmin=" + (raw["TARGET_MAJMIN"] ?: "?") + if (conflict != null) " conflict=$conflict" else ""
+        g.add(Gate(getString(R.string.gate_distinct), distinctOk, distinctDetail))
 
         val byte = raw["PERSISTENT_BYTE"]?.lowercase()
         val pdb = raw["PDB"] ?: ""
@@ -631,6 +661,19 @@ class MainActivity : AppCompatActivity() {
             if (backupSha != curSha) "backup does not match current toolsfv" else
                 if (backupSize != targetSize) "backup size differs from partition" else "sha256 " + backupSha.take(16) + "… matches current toolsfv"
         g.add(Gate(getString(R.string.gate_backup), backupOk, backupDetail))
+
+        val backup2Sha = raw["BACKUP2_SHA"] ?: "missing"
+        val backup2Size = raw["BACKUP2_SIZE"]?.toLongOrNull() ?: 0L
+        val backup2Ok = backup2Sha != "missing" && backup2Sha == curSha && backup2Size == targetSize && backup2Size > 0
+        val backup2Detail = if (backup2Sha == "missing") "no secondary backup" else
+            if (backup2Sha != curSha) "secondary backup does not match live toolsfv" else
+                if (backup2Size != targetSize) "secondary backup size differs from partition" else "sha256 " + backup2Sha.take(16) + "… matches current toolsfv"
+        g.add(Gate(getString(R.string.gate_backup2), backup2Ok, backup2Detail))
+
+        val freeKb = raw["DF_FREE_KB"]?.toLongOrNull() ?: 0L
+        val freeBytes = freeKb * 1024L
+        val needBytes = maxOf(64L * 1024 * 1024, targetSize * 2)
+        g.add(Gate(getString(R.string.gate_space), freeBytes >= needBytes, "free=" + humanSize(freeBytes) + " · need=" + humanSize(needBytes)))
 
         val otaCount = raw["OTA_COUNT"]?.toIntOrNull() ?: -1
         g.add(Gate(getString(R.string.gate_ota), otaCount == 0, if (otaCount < 0) "?" else "$otaCount /data/ota_package"))

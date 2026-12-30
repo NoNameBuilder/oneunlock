@@ -1,6 +1,8 @@
 package dev.oneunlock.app.system
 
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.BatteryManager
 import dev.oneunlock.app.core.DeviceInfo
 import java.io.File
@@ -32,6 +34,18 @@ object DeviceDetector {
         val oneUiRaw = props["ro.build.version.oneui"] ?: props["ro.build.version.sem"] ?: props["ro.build.version.oneui.int"] ?: ""
         val battery = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
         val batteryPct = battery?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+        var batteryTempC = -1
+        var charging = false
+        try {
+            val sticky = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            if (sticky != null) {
+                val rawTemp = sticky.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
+                if (rawTemp != Int.MIN_VALUE) batteryTempC = Math.round(rawTemp / 10f)
+                val status = sticky.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+                charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+            }
+        } catch (_: Exception) {
+        }
 
         val toolsfvFile = File("/dev/block/by-name/toolsfv")
         var toolsfvExists = false
@@ -90,6 +104,8 @@ object DeviceDetector {
             ulcnt = props["ro.boot.ulcnt"].orEmpty(),
             warrantyBit = props["ro.boot.warranty_bit"].orEmpty(),
             batteryPercent = batteryPct,
+            batteryTempC = batteryTempC,
+            charging = charging,
             isRooted = rooted,
             toolsfvExists = toolsfvExists,
             toolsfvSizeBytes = toolsfvSize,

@@ -24,8 +24,11 @@
     <string name="gate_ack_confirmed">confirmé par vous</string>
     <string name="gate_ack_todo">cochez la case à l’étape 4</string>
     <string name="gate_backup">La sauvegarde toolsfv correspond à la partition active</string>
+    <string name="gate_backup2">La seconde sauvegarde correspond à la partition active</string>
     <string name="gate_battery">Batterie au moins 50 %</string>
+    <string name="gate_charge">En charge ou batterie au moins 75 %</string>
     <string name="gate_device">L’appareil autorise l’écriture dans toolsfv</string>
+    <string name="gate_distinct">toolsfv est distinct des partitions du bootloader</string>
     <string name="gate_locked">Le bootloader est toujours verrouillé</string>
     <string name="gate_no_backup">pas encore de sauvegarde</string>
     <string name="gate_no_payload">aucune charge créée pour cet appareil</string>
@@ -33,7 +36,11 @@
     <string name="gate_ota">Aucun paquet OTA en attente</string>
     <string name="gate_payload">Charge vérifiée sur le disque</string>
     <string name="gate_root">Shell root (uid=0)</string>
+    <string name="gate_space">Assez d’espace libre pour les sauvegardes</string>
+    <string name="gate_structure">Structure de charge valide (en-tête FV/FFS, somme, GUID)</string>
     <string name="gate_target">toolsfv est un périphérique bloc de bonne taille</string>
+    <string name="gate_temp">Température de la batterie sûre (≤ 45 °C)</string>
+    <string name="gate_tools">Outils root requis disponibles</string>
     <string name="not_backed_up">non sauvegardé</string>
     <string name="not_checked">non vérifié</string>
     <string name="nothing_written">rien d’écrit</string>

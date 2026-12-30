@@ -3,6 +3,7 @@ package dev.oneunlock.app
 import dev.oneunlock.app.core.DonorProfile
 import dev.oneunlock.app.core.PayloadBuilder
 import dev.oneunlock.app.core.PayloadException
+import dev.oneunlock.app.core.PayloadValidator
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -12,6 +13,7 @@ import org.junit.Assert.fail
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
+import java.io.File
 
 class PayloadBuilderTest {
 
@@ -249,4 +251,37 @@ class PayloadBuilderTest {
         out.write(ByteArray(1024))
         return out.toByteArray()
     }
+    @Test
+    fun validatorAcceptsBuiltPayloadAndRejectsTampering() {
+        val profile = bydaProfile()
+        val result = PayloadBuilder.buildAbl(byda(), profile)
+        val f = File.createTempFile("oneunlock-payload", ".bin")
+        try {
+            f.writeBytes(result.output)
+            val ok = PayloadValidator.validate(f, profile, result.size)
+            assertTrue(ok.reason, ok.ok)
+            assertArrayEquals(PayloadValidator.guidToBytes(freshGuid), result.output.copyOfRange(0x48, 0x58))
+
+            val wrongGuid = profile.copy(freshGuid = "00000000-0000-0000-0000-000000000000")
+            assertFalse(PayloadValidator.validate(f, wrongGuid, result.size).ok)
+
+            assertFalse(PayloadValidator.validate(f, profile, result.size + 512).ok)
+
+            val badTail = result.output.copyOf()
+            badTail[badTail.size - 1] = 0
+            f.writeBytes(badTail)
+            assertFalse(PayloadValidator.validate(f, profile, result.size).ok)
+
+            val badHeader = result.output.copyOf()
+            badHeader[0x28] = 0
+            f.writeBytes(badHeader)
+            assertFalse(PayloadValidator.validate(f, profile, result.size).ok)
+
+            f.writeBytes(result.output.copyOfRange(0, 64))
+            assertFalse(PayloadValidator.validate(f, profile, result.size).ok)
+        } finally {
+            f.delete()
+        }
+    }
+
 }
