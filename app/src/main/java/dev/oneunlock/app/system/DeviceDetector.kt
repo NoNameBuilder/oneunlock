@@ -26,14 +26,19 @@ object DeviceDetector {
 
     fun detect(context: Context, checkRoot: Boolean = true): DeviceInfo {
         val props = readProps()
-        val rawModel = props["ro.product.model"].orEmpty()
+        val rawModel = listOf(
+            "ro.product.model",
+            "ro.product.vendor.model",
+            "ro.product.odm.model",
+            "ro.product.system.model"
+        ).firstNotNullOfOrNull { props[it]?.takeIf { v -> v.isNotBlank() } }.orEmpty()
         val model = rawModel.substringBefore("/").trim().uppercase()
         val brand = props["ro.product.brand"].orEmpty()
         val manufacturer = props["ro.product.manufacturer"].orEmpty()
         val build = props["ro.build.version.incremental"].orEmpty()
         val oneUiRaw = props["ro.build.version.oneui"] ?: props["ro.build.version.sem"] ?: props["ro.build.version.oneui.int"] ?: ""
         val battery = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
-        val batteryPct = try {
+        var batteryPct = try {
             battery?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
         } catch (_: Exception) {
             -1
@@ -47,6 +52,11 @@ object DeviceDetector {
                 if (rawTemp != Int.MIN_VALUE) batteryTempC = Math.round(rawTemp / 10f)
                 val status = sticky.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
                 charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+                if (batteryPct !in 0..100) {
+                    val level = sticky.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+                    val scale = sticky.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+                    if (level >= 0 && scale > 0) batteryPct = (level * 100 / scale)
+                }
             }
         } catch (_: Exception) {
         }
@@ -97,6 +107,7 @@ object DeviceDetector {
             build = build,
             androidVersion = props["ro.build.version.release"].orEmpty(),
             oneUiVersion = DeviceInfo.formatOneUi(oneUiRaw),
+            securityPatch = props["ro.build.version.security_patch"].orEmpty(),
             bootloader = props["ro.boot.bootloader"].orEmpty(),
             soc = props["ro.soc.model"].orEmpty()
                 .ifBlank { props["ro.board.platform"].orEmpty() }
@@ -114,7 +125,11 @@ object DeviceDetector {
             toolsfvExists = toolsfvExists,
             toolsfvSizeBytes = toolsfvSize,
             persistentOemByte = persistentByte,
-            otaPending = otaPending
+            otaPending = otaPending,
+            buildTags = props["ro.build.tags"].orEmpty(),
+            buildType = props["ro.build.type"].orEmpty(),
+            fingerprint = props["ro.build.fingerprint"].orEmpty(),
+            verityMode = props["ro.boot.veritymode"].orEmpty()
         )
     }
 }

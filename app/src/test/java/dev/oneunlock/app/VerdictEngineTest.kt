@@ -55,8 +55,13 @@ class VerdictEngineTest {
         assertEquals(4, s24u.easierDowngradeMaxBinary)
         assertEquals(2097152L, s24u.partitionSizeBytes)
         assertEquals("s24u_byh2", db.model("SM-S928B")!!.profileId)
-        assertNotNull(db.profile("fold6_bygb"))
-        assertEquals("F956BXXU2BYGB", db.profile("fold6_bygb")!!.donorBuild)
+        val fold6 = db.profile("fold6_bygb")!!
+        assertEquals("F956BXXU2BYGB", fold6.donorBuild)
+        assertEquals(827392, fold6.outputSize)
+        assertEquals("dd9cb9ee1a3ded58a32494c98f6732a7c9df56c9eaca7e02129c0c163b3845ee", fold6.outputSha256)
+        assertEquals("b0a7749d-2f7c-5220-a49d-247febebb820", fold6.freshGuid)
+        assertEquals(4096, fold6.alignBytes)
+        assertEquals(2433024, fold6.volLength)
     }
 
     @Test
@@ -237,5 +242,161 @@ class VerdictEngineTest {
         val patched = VerdictEngine.evaluate(locked("SM-F956B", "F956BXXS4EZL1"), db)
         assertEquals(VerdictLevel.PATCHED, patched.level)
         assertFalse(patched.canWrite)
+    }
+
+    @Test
+    fun parsesBinaryLettersAboveF() {
+        val old = FirmwareParser.parse("G998U1UESJHZB1", "SM-G998U1")!!
+        assertEquals(19, old.binary)
+        assertEquals("J", old.binaryLabel)
+        assertEquals(2026, old.yearValue)
+        assertEquals(2, old.monthValue)
+        val flip3 = FirmwareParser.parse("F711BXXSJJZH3", "SM-F711B")!!
+        assertEquals(19, flip3.binary)
+        assertEquals("J", flip3.binaryLabel)
+    }
+
+    @Test
+    fun unknownModelStillHonorsPatchedAndNoLoadPathScans() {
+        val patched = VerdictEngine.evaluate(locked("SM-X999", "S908U1UESAGZK7", "Snapdragon 8 Gen 1 (SM8450)"), db)
+        assertEquals(VerdictLevel.PATCHED, patched.level)
+        assertFalse(patched.canWrite)
+        val noLoad = VerdictEngine.evaluate(locked("SM-X999", "G998U1UESJHZB1", "Snapdragon 888 (SM8350)"), db)
+        assertEquals(VerdictLevel.RULED_OUT, noLoad.level)
+        assertFalse(noLoad.canWrite)
+    }
+
+    @Test
+    fun prefixedBuildFindsScanThroughParsedPda() {
+        val v = VerdictEngine.evaluate(locked("SM-S928B", "BP4A.251205.006.S928BXXS6EZL1"), db)
+        assertEquals(VerdictLevel.PATCHED, v.level)
+        assertFalse(v.canWrite)
+    }
+
+    @Test
+    fun runtimeExynosAndMediaTekAreBlockedEvenForUnknownModels() {
+        val exynos = VerdictEngine.evaluate(locked("SM-G991B", "G991BXXU5FVB1", "s5e9925"), db)
+        assertEquals(VerdictLevel.NOT_APPLICABLE, exynos.level)
+        assertFalse(exynos.canWrite)
+        val mtk = VerdictEngine.evaluate(locked("SM-A546B", "A546BXXU7CXA1", "MT6989"), db)
+        assertEquals(VerdictLevel.NOT_APPLICABLE, mtk.level)
+        assertFalse(mtk.canWrite)
+    }
+
+    @Test
+    fun exynosModelReportingQualcommIsNotMislabeled() {
+        val v = VerdictEngine.evaluate(locked("SM-S921B", "S921BXXU6DZA1", "SM8650"), db)
+        assertEquals(VerdictLevel.NOT_APPLICABLE, v.level)
+        assertTrue(v.summary.contains("reports a Qualcomm SoC"))
+        assertFalse(v.canWrite)
+    }
+
+    @Test
+    fun fold6VariantsAndFlip6UseCandidateTier() {
+        val fold6u = VerdictEngine.evaluate(locked("SM-F956U", "F956USQS4DZH5"), db)
+        assertEquals(VerdictLevel.PATCHED, fold6u.level)
+        val unscanned = VerdictEngine.evaluate(locked("SM-F956U", "F956U1UEU4DZA1"), db)
+        assertEquals(VerdictLevel.CANDIDATE, unscanned.level)
+        assertTrue(unscanned.expertMode)
+        assertTrue(unscanned.canWrite)
+
+        val flip6 = VerdictEngine.evaluate(locked("SM-F741B", "F741BXXS4DZI1"), db)
+        assertEquals(VerdictLevel.CANDIDATE, flip6.level)
+        assertEquals("HIGH CONFIDENCE CANDIDATE", flip6.badge)
+        val flip6Patched = VerdictEngine.evaluate(locked("SM-F741B", "F741BXXS4EZJ1"), db)
+        assertEquals(VerdictLevel.PATCHED, flip6Patched.level)
+        assertFalse(flip6Patched.canWrite)
+    }
+
+    @Test
+    fun olderFoldablesAndS22AreRuledOut() {
+        for ((m, b) in listOf(
+            "SM-F946B" to "F946BXXS7GZG1",
+            "SM-F731B" to "F731BXXS7GZH2",
+            "SM-F936B" to "F936BXXSCIZH3",
+            "SM-F721B" to "F721BXXSCIZK4",
+            "SM-S901U1" to "S901U1UESAGZH3",
+            "SM-S906U1" to "S906U1UESAGZH3",
+            "SM-S908U1" to "S908U1UESAGZK7",
+            "SM-G996U1" to "G996U1UESJHZB1",
+            "SM-G998U1" to "G998U1UESJHZB1"
+        )) {
+            val v = VerdictEngine.evaluate(locked(m, b, "Snapdragon 8 Gen 2 (SM8550)"), db)
+            assertTrue("$m $b expected blocked, got ${v.level}", v.level == VerdictLevel.RULED_OUT || v.level == VerdictLevel.PATCHED)
+            assertFalse(v.canWrite)
+        }
+    }
+
+    @Test
+    fun s24S25S26AdditionalVariantsHaveCorrectVendor() {
+        for (m in listOf("SM-S921N", "SM-S926N", "SM-S721N", "SM-S7210", "SM-S731N", "SM-S7310", "SM-S942N", "SM-S942E", "SM-S946N", "SM-S946E")) {
+            val v = VerdictEngine.evaluate(locked(m, "X", "s5e9945"), db)
+            assertEquals(m, VerdictLevel.NOT_APPLICABLE, v.level)
+            assertFalse(v.canWrite)
+        }
+        val s26UltraE = VerdictEngine.evaluate(locked("SM-S948E", "S948EXXS1AZC7", "SM8850"), db)
+        assertEquals(VerdictLevel.NO_DONOR, s26UltraE.level)
+        assertFalse(s26UltraE.canWrite)
+    }
+
+    @Test
+    fun yellowOrRedVerifiedBootStateIsNotTreatedAsUnlocked() {
+        val yellow = locked("SM-S928B", "S928BXXU5DZDP").copy(verifiedBootState = "yellow")
+        assertFalse(yellow.isUnlocked)
+        val red = locked("SM-S928B", "S928BXXU5DZDP").copy(verifiedBootState = "red")
+        assertFalse(red.isUnlocked)
+        val orange = locked("SM-S928B", "S928BXXU5DZDP").copy(verifiedBootState = "orange")
+        assertTrue(orange.isUnlocked)
+        val vbmeta = locked("SM-S928B", "S928BXXU5DZDP").copy(vbmetaDeviceState = "unlocked")
+        assertTrue(vbmeta.isUnlocked)
+    }
+
+    @Test
+    fun formatsOneUiVersion() {
+        assertEquals("8.5", DeviceInfo.formatOneUi("80500"))
+        assertEquals("7.0", DeviceInfo.formatOneUi("70000"))
+        assertEquals("6.1", DeviceInfo.formatOneUi("60100"))
+        assertEquals("8.5", DeviceInfo.formatOneUi("8.5"))
+    }
+
+    @Test
+    fun december2026SecurityPatchIsRefusedOutright() {
+        for (patch in listOf("2026-12-01", "2026-12-05", "2027-01-01", "2027-06-05")) {
+            val v = VerdictEngine.evaluate(locked("SM-S928B", "S928BXXU5DZDP").copy(securityPatch = patch), db)
+            assertEquals("patch $patch", VerdictLevel.PATCHED, v.level)
+            assertEquals("December 2026 patch or newer", v.title)
+            assertFalse("patch $patch", v.canWrite)
+            assertFalse("patch $patch", v.canBuildPayload)
+        }
+        val nov = VerdictEngine.evaluate(locked("SM-S928B", "S928BXXU5DZDP").copy(securityPatch = "2026-11-01"), db)
+        assertEquals(VerdictLevel.SUPPORTED, nov.level)
+        assertTrue(nov.canWrite)
+        val old = VerdictEngine.evaluate(locked("SM-S928B", "S928BXXU5DZDP").copy(securityPatch = "2026-04-05"), db)
+        assertEquals(VerdictLevel.SUPPORTED, old.level)
+        val missing = VerdictEngine.evaluate(locked("SM-S928B", "S928BXXU5DZDP").copy(securityPatch = ""), db)
+        assertEquals(VerdictLevel.SUPPORTED, missing.level)
+    }
+
+    @Test
+    fun oneUi9IsRefusedOutright() {
+        val known = VerdictEngine.evaluate(locked("SM-S928B", "S928BXXU5DZDP").copy(oneUiVersion = "9.0"), db)
+        assertEquals(VerdictLevel.PATCHED, known.level)
+        assertEquals("December 2026 patch or newer", known.title)
+        assertFalse(known.canWrite)
+        val unknown = VerdictEngine.evaluate(locked("SM-X999", "X999BXXU1AZA1").copy(oneUiVersion = "9.0"), db)
+        assertEquals(VerdictLevel.PATCHED, unknown.level)
+        assertFalse(unknown.canWrite)
+        val decBuild = VerdictEngine.evaluate(locked("SM-S928B", "S928BXXU5DZL1"), db)
+        assertEquals(VerdictLevel.PATCHED, decBuild.level)
+        assertFalse(decBuild.canWrite)
+    }
+
+    @Test
+    fun fold7AndFlip7SnapdragonHaveNoDonor() {
+        for (m in listOf("SM-F966B", "SM-F966U", "SM-F966U1", "SM-F966W", "SM-F9660", "SM-F966N", "SM-F766B", "SM-F766U", "SM-F766U1", "SM-F766W", "SM-F7660", "SM-F766N")) {
+            val v = VerdictEngine.evaluate(locked(m, "X", "Snapdragon 8 Elite (SM8750)"), db)
+            assertEquals("$m expected NO_DONOR", VerdictLevel.NO_DONOR, v.level)
+            assertFalse(v.canWrite)
+        }
     }
 }

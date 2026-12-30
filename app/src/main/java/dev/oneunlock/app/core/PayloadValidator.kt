@@ -66,11 +66,9 @@ object PayloadValidator {
         if (fvSum != 0) return Result(false, "FV header checksum invalid")
 
         profile.freshGuid?.let { g ->
-            val expected = guidToBytes(g)
-            if (expected != null) {
-                val actual = head.copyOfRange(FFS_HEADER_OFFSET, FFS_HEADER_OFFSET + 16)
-                if (!actual.contentEquals(expected)) return Result(false, "FFS GUID does not match profile")
-            }
+            val expected = guidToBytes(g) ?: return Result(false, "profile GUID is invalid")
+            val actual = head.copyOfRange(FFS_HEADER_OFFSET, FFS_HEADER_OFFSET + 16)
+            if (!actual.contentEquals(expected)) return Result(false, "FFS GUID does not match profile")
         }
 
         val fsize = (head[FFS_HEADER_OFFSET + 20].toInt() and 0xff) or
@@ -86,25 +84,20 @@ object PayloadValidator {
         if (ffsSum != 0) return Result(false, "FFS header checksum invalid")
         if (packedEnd >= len) return Result(false, "no padding after packed file")
 
-        val sampleLen = minOf(len - packedEnd, 4096L).toInt()
-        val sample = ByteArray(sampleLen)
-        file.inputStream().use { ins ->
-            ins.skip(packedEnd)
-            var off = 0
-            while (off < sampleLen) {
-                val r = ins.read(sample, off, sampleLen - off)
-                if (r <= 0) break
-                off += r
+        RandomAccessFile(file, "r").use { raf ->
+            raf.seek(packedEnd)
+            val buf = ByteArray(64 * 1024)
+            var left = len - packedEnd
+            while (left > 0) {
+                val want = minOf(buf.size.toLong(), left).toInt()
+                val r = raf.read(buf, 0, want)
+                if (r <= 0) return Result(false, "padding after packed file is truncated")
+                for (i in 0 until r) {
+                    if (buf[i] != 0xff.toByte()) return Result(false, "padding after packed file is not 0xFF")
+                }
+                left -= r
             }
         }
-        if (sample.any { it != 0xff.toByte() }) return Result(false, "padding after packed file is not 0xFF")
-        val tailStart = maxOf(packedEnd, len - BLOCK)
-        val tail = ByteArray((len - tailStart).toInt())
-        RandomAccessFile(file, "r").use { raf ->
-            raf.seek(tailStart)
-            raf.readFully(tail)
-        }
-        if (tail.any { it != 0xff.toByte() }) return Result(false, "tail of payload is not 0xFF padding")
         return Result(true, "FV/FFS header, checksum, GUID and 0xFF padding valid")
     }
 }

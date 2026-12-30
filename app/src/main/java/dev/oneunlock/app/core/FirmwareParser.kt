@@ -18,10 +18,10 @@ data class FirmwareInfo(
 }
 
 object FirmwareParser {
-    private const val BINARY_CHARS = "0123456789ABCDEF"
+    private const val BINARY_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
     private const val MONTHS = "ABCDEFGHIJKL"
 
-    // Samsung PDA format: <model><region:2><update:U|S><binary:1-9A-F><generation><year><month:A-L><revision>
+    // Samsung PDA format: <model><region:2><update:U|S><binary:1-9A-Z><generation><year><month:A-L><revision>
     fun parse(build: String, model: String): FirmwareInfo? {
         val code = model.removePrefix("SM-").trim().uppercase()
         if (code.isEmpty()) return null

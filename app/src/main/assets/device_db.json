@@ -26,694 +26,29 @@
       "ablSha256": null,
       "ablSize": null,
       "volOffset": 4096,
-      "volLength": null,
+      "volLength": 2433024,
       "volSha256": null,
       "outputName": "toolsfv-bygb-fold6.bin",
       "outputSize": 827392,
-      "outputSha256": null,
-      "freshGuid": null,
+      "outputSha256": "dd9cb9ee1a3ded58a32494c98f6732a7c9df56c9eaca7e02129c0c163b3845ee",
+      "freshGuid": "b0a7749d-2f7c-5220-a49d-247febebb820",
       "verified": true,
-      "partitionSizeBytes": 2097152
+      "partitionSizeBytes": 2097152,
+      "alignBytes": 4096
     }
   ],
   "models": [
     {
-      "code": "SM-S911B",
-      "name": "Galaxy S23",
-      "series": "S23",
-      "soc": "Snapdragon 8 Gen 2 (SM8550)",
-      "vendor": "qualcomm",
-      "tier": "ruled_out",
-      "profileId": null
-    },
-    {
-      "code": "SM-S911U",
-      "name": "Galaxy S23",
-      "series": "S23",
-      "soc": "Snapdragon 8 Gen 2 (SM8550)",
-      "vendor": "qualcomm",
-      "tier": "ruled_out",
-      "profileId": null
-    },
-    {
-      "code": "SM-S911U1",
-      "name": "Galaxy S23",
-      "series": "S23",
-      "soc": "Snapdragon 8 Gen 2 (SM8550)",
-      "vendor": "qualcomm",
-      "tier": "ruled_out",
-      "profileId": null
-    },
-    {
-      "code": "SM-S911W",
-      "name": "Galaxy S23",
-      "series": "S23",
-      "soc": "Snapdragon 8 Gen 2 (SM8550)",
-      "vendor": "qualcomm",
-      "tier": "ruled_out",
-      "profileId": null
-    },
-    {
-      "code": "SM-S9110",
-      "name": "Galaxy S23",
-      "series": "S23",
-      "soc": "Snapdragon 8 Gen 2 (SM8550)",
-      "vendor": "qualcomm",
-      "tier": "ruled_out",
-      "profileId": null
-    },
-    {
-      "code": "SM-S911N",
-      "name": "Galaxy S23",
-      "series": "S23",
-      "soc": "Snapdragon 8 Gen 2 (SM8550)",
-      "vendor": "qualcomm",
-      "tier": "ruled_out",
-      "profileId": null
-    },
-    {
-      "code": "SM-S916B",
-      "name": "Galaxy S23+",
-      "series": "S23",
-      "soc": "Snapdragon 8 Gen 2 (SM8550)",
-      "vendor": "qualcomm",
-      "tier": "ruled_out",
-      "profileId": null
-    },
-    {
-      "code": "SM-S916U",
-      "name": "Galaxy S23+",
-      "series": "S23",
-      "soc": "Snapdragon 8 Gen 2 (SM8550)",
-      "vendor": "qualcomm",
-      "tier": "ruled_out",
-      "profileId": null
-    },
-    {
-      "code": "SM-S916U1",
-      "name": "Galaxy S23+",
-      "series": "S23",
-      "soc": "Snapdragon 8 Gen 2 (SM8550)",
-      "vendor": "qualcomm",
-      "tier": "ruled_out",
-      "profileId": null
-    },
-    {
-      "code": "SM-S916W",
-      "name": "Galaxy S23+",
-      "series": "S23",
-      "soc": "Snapdragon 8 Gen 2 (SM8550)",
-      "vendor": "qualcomm",
-      "tier": "ruled_out",
-      "profileId": null
-    },
-    {
-      "code": "SM-S9160",
-      "name": "Galaxy S23+",
-      "series": "S23",
-      "soc": "Snapdragon 8 Gen 2 (SM8550)",
-      "vendor": "qualcomm",
-      "tier": "ruled_out",
-      "profileId": null
-    },
-    {
-      "code": "SM-S916N",
-      "name": "Galaxy S23+",
-      "series": "S23",
-      "soc": "Snapdragon 8 Gen 2 (SM8550)",
-      "vendor": "qualcomm",
-      "tier": "ruled_out",
-      "profileId": null
-    },
-    {
-      "code": "SM-S918B",
-      "name": "Galaxy S23 Ultra",
-      "series": "S23",
-      "soc": "Snapdragon 8 Gen 2 (SM8550)",
-      "vendor": "qualcomm",
-      "tier": "ruled_out",
-      "profileId": null
-    },
-    {
-      "code": "SM-S918U",
-      "name": "Galaxy S23 Ultra",
-      "series": "S23",
-      "soc": "Snapdragon 8 Gen 2 (SM8550)",
-      "vendor": "qualcomm",
-      "tier": "ruled_out",
-      "profileId": null
-    },
-    {
-      "code": "SM-S918U1",
-      "name": "Galaxy S23 Ultra",
-      "series": "S23",
-      "soc": "Snapdragon 8 Gen 2 (SM8550)",
-      "vendor": "qualcomm",
-      "tier": "ruled_out",
-      "profileId": null
-    },
-    {
-      "code": "SM-S918W",
-      "name": "Galaxy S23 Ultra",
-      "series": "S23",
-      "soc": "Snapdragon 8 Gen 2 (SM8550)",
-      "vendor": "qualcomm",
-      "tier": "ruled_out",
-      "profileId": null
-    },
-    {
-      "code": "SM-S9180",
-      "name": "Galaxy S23 Ultra",
-      "series": "S23",
-      "soc": "Snapdragon 8 Gen 2 (SM8550)",
-      "vendor": "qualcomm",
-      "tier": "ruled_out",
-      "profileId": null
-    },
-    {
-      "code": "SM-S918N",
-      "name": "Galaxy S23 Ultra",
-      "series": "S23",
-      "soc": "Snapdragon 8 Gen 2 (SM8550)",
-      "vendor": "qualcomm",
-      "tier": "ruled_out",
-      "profileId": null
-    },
-    {
-      "code": "SM-S921B",
-      "name": "Galaxy S24",
-      "series": "S24",
-      "soc": "Exynos 2400",
-      "vendor": "exynos",
-      "tier": "not_applicable",
-      "profileId": null
-    },
-    {
-      "code": "SM-S921U",
-      "name": "Galaxy S24",
-      "series": "S24",
-      "soc": "Snapdragon 8 Gen 3 (SM8650)",
-      "vendor": "qualcomm",
-      "tier": "candidate_high",
-      "profileId": null
-    },
-    {
-      "code": "SM-S921U1",
-      "name": "Galaxy S24",
-      "series": "S24",
-      "soc": "Snapdragon 8 Gen 3 (SM8650)",
-      "vendor": "qualcomm",
-      "tier": "candidate_high",
-      "profileId": null
-    },
-    {
-      "code": "SM-S921W",
-      "name": "Galaxy S24",
-      "series": "S24",
-      "soc": "Snapdragon 8 Gen 3 (SM8650)",
-      "vendor": "qualcomm",
-      "tier": "candidate_high",
-      "profileId": null
-    },
-    {
-      "code": "SM-S9210",
-      "name": "Galaxy S24",
-      "series": "S24",
-      "soc": "Snapdragon 8 Gen 3 (SM8650)",
-      "vendor": "qualcomm",
-      "tier": "candidate_high",
-      "profileId": null
-    },
-    {
-      "code": "SM-S926B",
-      "name": "Galaxy S24+",
-      "series": "S24",
-      "soc": "Exynos 2400",
-      "vendor": "exynos",
-      "tier": "not_applicable",
-      "profileId": null
-    },
-    {
-      "code": "SM-S926U",
-      "name": "Galaxy S24+",
-      "series": "S24",
-      "soc": "Snapdragon 8 Gen 3 (SM8650)",
-      "vendor": "qualcomm",
-      "tier": "candidate_high",
-      "profileId": null
-    },
-    {
-      "code": "SM-S926U1",
-      "name": "Galaxy S24+",
-      "series": "S24",
-      "soc": "Snapdragon 8 Gen 3 (SM8650)",
-      "vendor": "qualcomm",
-      "tier": "candidate_high",
-      "profileId": null
-    },
-    {
-      "code": "SM-S926W",
-      "name": "Galaxy S24+",
-      "series": "S24",
-      "soc": "Snapdragon 8 Gen 3 (SM8650)",
-      "vendor": "qualcomm",
-      "tier": "candidate_high",
-      "profileId": null
-    },
-    {
-      "code": "SM-S9260",
-      "name": "Galaxy S24+",
-      "series": "S24",
-      "soc": "Snapdragon 8 Gen 3 (SM8650)",
-      "vendor": "qualcomm",
-      "tier": "candidate_high",
-      "profileId": null
-    },
-    {
-      "code": "SM-S928B",
-      "name": "Galaxy S24 Ultra",
-      "series": "S24",
-      "soc": "Snapdragon 8 Gen 3 (SM8650)",
-      "vendor": "qualcomm",
-      "tier": "confirmed",
-      "profileId": "s24u_byh2"
-    },
-    {
-      "code": "SM-S928U",
-      "name": "Galaxy S24 Ultra",
-      "series": "S24",
-      "soc": "Snapdragon 8 Gen 3 (SM8650)",
-      "vendor": "qualcomm",
-      "tier": "candidate_high",
-      "profileId": null
-    },
-    {
-      "code": "SM-S928U1",
-      "name": "Galaxy S24 Ultra",
-      "series": "S24",
-      "soc": "Snapdragon 8 Gen 3 (SM8650)",
-      "vendor": "qualcomm",
-      "tier": "candidate_high",
-      "profileId": null
-    },
-    {
-      "code": "SM-S928W",
-      "name": "Galaxy S24 Ultra",
-      "series": "S24",
-      "soc": "Snapdragon 8 Gen 3 (SM8650)",
-      "vendor": "qualcomm",
-      "tier": "candidate_high",
-      "profileId": null
-    },
-    {
-      "code": "SM-S9280",
-      "name": "Galaxy S24 Ultra",
-      "series": "S24",
-      "soc": "Snapdragon 8 Gen 3 (SM8650)",
-      "vendor": "qualcomm",
-      "tier": "candidate_high",
-      "profileId": null
-    },
-    {
-      "code": "SM-S928N",
-      "name": "Galaxy S24 Ultra",
-      "series": "S24",
-      "soc": "Snapdragon 8 Gen 3 (SM8650)",
-      "vendor": "qualcomm",
-      "tier": "candidate_high",
-      "profileId": null
-    },
-    {
-      "code": "SM-S931B",
-      "name": "Galaxy S25",
-      "series": "S25",
-      "soc": "Snapdragon 8 Elite (SM8750)",
-      "vendor": "qualcomm",
-      "tier": "candidate_likely",
-      "profileId": null
-    },
-    {
-      "code": "SM-S931U",
-      "name": "Galaxy S25",
-      "series": "S25",
-      "soc": "Snapdragon 8 Elite (SM8750)",
-      "vendor": "qualcomm",
-      "tier": "candidate_likely",
-      "profileId": null
-    },
-    {
-      "code": "SM-S931U1",
-      "name": "Galaxy S25",
-      "series": "S25",
-      "soc": "Snapdragon 8 Elite (SM8750)",
-      "vendor": "qualcomm",
-      "tier": "candidate_likely",
-      "profileId": null
-    },
-    {
-      "code": "SM-S931W",
-      "name": "Galaxy S25",
-      "series": "S25",
-      "soc": "Snapdragon 8 Elite (SM8750)",
-      "vendor": "qualcomm",
-      "tier": "candidate_likely",
-      "profileId": null
-    },
-    {
-      "code": "SM-S9310",
-      "name": "Galaxy S25",
-      "series": "S25",
-      "soc": "Snapdragon 8 Elite (SM8750)",
-      "vendor": "qualcomm",
-      "tier": "candidate_likely",
-      "profileId": null
-    },
-    {
-      "code": "SM-S931N",
-      "name": "Galaxy S25",
-      "series": "S25",
-      "soc": "Snapdragon 8 Elite (SM8750)",
-      "vendor": "qualcomm",
-      "tier": "candidate_likely",
-      "profileId": null
-    },
-    {
-      "code": "SM-S936B",
-      "name": "Galaxy S25+",
-      "series": "S25",
-      "soc": "Snapdragon 8 Elite (SM8750)",
-      "vendor": "qualcomm",
-      "tier": "candidate_likely",
-      "profileId": null
-    },
-    {
-      "code": "SM-S936U",
-      "name": "Galaxy S25+",
-      "series": "S25",
-      "soc": "Snapdragon 8 Elite (SM8750)",
-      "vendor": "qualcomm",
-      "tier": "candidate_likely",
-      "profileId": null
-    },
-    {
-      "code": "SM-S936U1",
-      "name": "Galaxy S25+",
-      "series": "S25",
-      "soc": "Snapdragon 8 Elite (SM8750)",
-      "vendor": "qualcomm",
-      "tier": "candidate_likely",
-      "profileId": null
-    },
-    {
-      "code": "SM-S936W",
-      "name": "Galaxy S25+",
-      "series": "S25",
-      "soc": "Snapdragon 8 Elite (SM8750)",
-      "vendor": "qualcomm",
-      "tier": "candidate_likely",
-      "profileId": null
-    },
-    {
-      "code": "SM-S9360",
-      "name": "Galaxy S25+",
-      "series": "S25",
-      "soc": "Snapdragon 8 Elite (SM8750)",
-      "vendor": "qualcomm",
-      "tier": "candidate_likely",
-      "profileId": null
-    },
-    {
-      "code": "SM-S936N",
-      "name": "Galaxy S25+",
-      "series": "S25",
-      "soc": "Snapdragon 8 Elite (SM8750)",
-      "vendor": "qualcomm",
-      "tier": "candidate_likely",
-      "profileId": null
-    },
-    {
-      "code": "SM-S938B",
-      "name": "Galaxy S25 Ultra",
-      "series": "S25",
-      "soc": "Snapdragon 8 Elite (SM8750)",
-      "vendor": "qualcomm",
-      "tier": "candidate_likely",
-      "profileId": null
-    },
-    {
-      "code": "SM-S938U",
-      "name": "Galaxy S25 Ultra",
-      "series": "S25",
-      "soc": "Snapdragon 8 Elite (SM8750)",
-      "vendor": "qualcomm",
-      "tier": "candidate_likely",
-      "profileId": null
-    },
-    {
-      "code": "SM-S938U1",
-      "name": "Galaxy S25 Ultra",
-      "series": "S25",
-      "soc": "Snapdragon 8 Elite (SM8750)",
-      "vendor": "qualcomm",
-      "tier": "candidate_likely",
-      "profileId": null
-    },
-    {
-      "code": "SM-S938W",
-      "name": "Galaxy S25 Ultra",
-      "series": "S25",
-      "soc": "Snapdragon 8 Elite (SM8750)",
-      "vendor": "qualcomm",
-      "tier": "candidate_likely",
-      "profileId": null
-    },
-    {
-      "code": "SM-S9380",
-      "name": "Galaxy S25 Ultra",
-      "series": "S25",
-      "soc": "Snapdragon 8 Elite (SM8750)",
-      "vendor": "qualcomm",
-      "tier": "candidate_likely",
-      "profileId": null
-    },
-    {
-      "code": "SM-S938N",
-      "name": "Galaxy S25 Ultra",
-      "series": "S25",
-      "soc": "Snapdragon 8 Elite (SM8750)",
-      "vendor": "qualcomm",
-      "tier": "candidate_likely",
-      "profileId": null
-    },
-    {
-      "code": "SM-S937B",
-      "name": "Galaxy S25 Edge",
-      "series": "S25",
-      "soc": "Snapdragon 8 Elite (SM8750)",
-      "vendor": "qualcomm",
-      "tier": "candidate_likely",
-      "profileId": null
-    },
-    {
-      "code": "SM-S937U",
-      "name": "Galaxy S25 Edge",
-      "series": "S25",
-      "soc": "Snapdragon 8 Elite (SM8750)",
-      "vendor": "qualcomm",
-      "tier": "candidate_likely",
-      "profileId": null
-    },
-    {
-      "code": "SM-S937U1",
-      "name": "Galaxy S25 Edge",
-      "series": "S25",
-      "soc": "Snapdragon 8 Elite (SM8750)",
-      "vendor": "qualcomm",
-      "tier": "candidate_likely",
-      "profileId": null
-    },
-    {
-      "code": "SM-S937W",
-      "name": "Galaxy S25 Edge",
-      "series": "S25",
-      "soc": "Snapdragon 8 Elite (SM8750)",
-      "vendor": "qualcomm",
-      "tier": "candidate_likely",
-      "profileId": null
-    },
-    {
-      "code": "SM-S9370",
-      "name": "Galaxy S25 Edge",
-      "series": "S25",
-      "soc": "Snapdragon 8 Elite (SM8750)",
-      "vendor": "qualcomm",
-      "tier": "candidate_likely",
-      "profileId": null
-    },
-    {
-      "code": "SM-S937N",
-      "name": "Galaxy S25 Edge",
-      "series": "S25",
-      "soc": "Snapdragon 8 Elite (SM8750)",
-      "vendor": "qualcomm",
-      "tier": "candidate_likely",
-      "profileId": null
-    },
-    {
-      "code": "SM-S942B",
-      "name": "Galaxy S26",
-      "series": "S26",
-      "soc": "Exynos 2600",
-      "vendor": "exynos",
-      "tier": "not_applicable",
-      "profileId": null
-    },
-    {
-      "code": "SM-S942U",
-      "name": "Galaxy S26",
-      "series": "S26",
-      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
-      "vendor": "qualcomm",
-      "tier": "no_donor",
-      "profileId": null
-    },
-    {
-      "code": "SM-S942U1",
-      "name": "Galaxy S26",
-      "series": "S26",
-      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
-      "vendor": "qualcomm",
-      "tier": "no_donor",
-      "profileId": null
-    },
-    {
-      "code": "SM-S942W",
-      "name": "Galaxy S26",
-      "series": "S26",
-      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
-      "vendor": "qualcomm",
-      "tier": "no_donor",
-      "profileId": null
-    },
-    {
-      "code": "SM-S9420",
-      "name": "Galaxy S26",
-      "series": "S26",
-      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
-      "vendor": "qualcomm",
-      "tier": "no_donor",
-      "profileId": null
-    },
-    {
-      "code": "SM-S946B",
-      "name": "Galaxy S26+",
-      "series": "S26",
-      "soc": "Exynos 2600",
-      "vendor": "exynos",
-      "tier": "not_applicable",
-      "profileId": null
-    },
-    {
-      "code": "SM-S946U",
-      "name": "Galaxy S26+",
-      "series": "S26",
-      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
-      "vendor": "qualcomm",
-      "tier": "no_donor",
-      "profileId": null
-    },
-    {
-      "code": "SM-S946U1",
-      "name": "Galaxy S26+",
-      "series": "S26",
-      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
-      "vendor": "qualcomm",
-      "tier": "no_donor",
-      "profileId": null
-    },
-    {
-      "code": "SM-S946W",
-      "name": "Galaxy S26+",
-      "series": "S26",
-      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
-      "vendor": "qualcomm",
-      "tier": "no_donor",
-      "profileId": null
-    },
-    {
-      "code": "SM-S9460",
-      "name": "Galaxy S26+",
-      "series": "S26",
-      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
-      "vendor": "qualcomm",
-      "tier": "no_donor",
-      "profileId": null
-    },
-    {
-      "code": "SM-S948B",
-      "name": "Galaxy S26 Ultra",
-      "series": "S26",
-      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
-      "vendor": "qualcomm",
-      "tier": "no_donor",
-      "profileId": null
-    },
-    {
-      "code": "SM-S948U",
-      "name": "Galaxy S26 Ultra",
-      "series": "S26",
-      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
-      "vendor": "qualcomm",
-      "tier": "no_donor",
-      "profileId": null
-    },
-    {
-      "code": "SM-S948U1",
-      "name": "Galaxy S26 Ultra",
-      "series": "S26",
-      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
-      "vendor": "qualcomm",
-      "tier": "no_donor",
-      "profileId": null
-    },
-    {
-      "code": "SM-S948W",
-      "name": "Galaxy S26 Ultra",
-      "series": "S26",
-      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
-      "vendor": "qualcomm",
-      "tier": "no_donor",
-      "profileId": null
-    },
-    {
-      "code": "SM-S9480",
-      "name": "Galaxy S26 Ultra",
-      "series": "S26",
-      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
-      "vendor": "qualcomm",
-      "tier": "no_donor",
-      "profileId": null
-    },
-    {
-      "code": "SM-S948N",
-      "name": "Galaxy S26 Ultra",
-      "series": "S26",
-      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
-      "vendor": "qualcomm",
-      "tier": "no_donor",
-      "profileId": null
-    },
-    {
-      "code": "SM-F956B",
-      "name": "Galaxy Z Fold 6",
-      "series": "Z",
-      "soc": "Snapdragon 8 Gen 3 (SM8650)",
-      "vendor": "qualcomm",
-      "tier": "confirmed",
-      "profileId": "fold6_bygb"
-    },
-    {
       "code": "SM-S711B",
+      "name": "Galaxy S23 FE",
+      "series": "S23",
+      "soc": "Exynos 2200",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null
+    },
+    {
+      "code": "SM-S711N",
       "name": "Galaxy S23 FE",
       "series": "S23",
       "soc": "Exynos 2200",
@@ -749,7 +84,187 @@
       "profileId": null
     },
     {
+      "code": "SM-S9110",
+      "name": "Galaxy S23",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S911B",
+      "name": "Galaxy S23",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S911N",
+      "name": "Galaxy S23",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S911U",
+      "name": "Galaxy S23",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S911U1",
+      "name": "Galaxy S23",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S911W",
+      "name": "Galaxy S23",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S9160",
+      "name": "Galaxy S23+",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S916B",
+      "name": "Galaxy S23+",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S916N",
+      "name": "Galaxy S23+",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S916U",
+      "name": "Galaxy S23+",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S916U1",
+      "name": "Galaxy S23+",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S916W",
+      "name": "Galaxy S23+",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S9180",
+      "name": "Galaxy S23 Ultra",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S918B",
+      "name": "Galaxy S23 Ultra",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S918N",
+      "name": "Galaxy S23 Ultra",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S918U",
+      "name": "Galaxy S23 Ultra",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S918U1",
+      "name": "Galaxy S23 Ultra",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S918W",
+      "name": "Galaxy S23 Ultra",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S7210",
+      "name": "Galaxy S24 FE",
+      "series": "S24",
+      "soc": "Exynos 2400e",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null
+    },
+    {
       "code": "SM-S721B",
+      "name": "Galaxy S24 FE",
+      "series": "S24",
+      "soc": "Exynos 2400e",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null
+    },
+    {
+      "code": "SM-S721N",
       "name": "Galaxy S24 FE",
       "series": "S24",
       "soc": "Exynos 2400e",
@@ -785,7 +300,187 @@
       "profileId": null
     },
     {
+      "code": "SM-S9210",
+      "name": "Galaxy S24",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null
+    },
+    {
+      "code": "SM-S921B",
+      "name": "Galaxy S24",
+      "series": "S24",
+      "soc": "Exynos 2400",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null
+    },
+    {
+      "code": "SM-S921N",
+      "name": "Galaxy S24",
+      "series": "S24",
+      "soc": "Exynos 2400",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null
+    },
+    {
+      "code": "SM-S921U",
+      "name": "Galaxy S24",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null
+    },
+    {
+      "code": "SM-S921U1",
+      "name": "Galaxy S24",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null
+    },
+    {
+      "code": "SM-S921W",
+      "name": "Galaxy S24",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null
+    },
+    {
+      "code": "SM-S9260",
+      "name": "Galaxy S24+",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null
+    },
+    {
+      "code": "SM-S926B",
+      "name": "Galaxy S24+",
+      "series": "S24",
+      "soc": "Exynos 2400",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null
+    },
+    {
+      "code": "SM-S926N",
+      "name": "Galaxy S24+",
+      "series": "S24",
+      "soc": "Exynos 2400",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null
+    },
+    {
+      "code": "SM-S926U",
+      "name": "Galaxy S24+",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null
+    },
+    {
+      "code": "SM-S926U1",
+      "name": "Galaxy S24+",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null
+    },
+    {
+      "code": "SM-S926W",
+      "name": "Galaxy S24+",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null
+    },
+    {
+      "code": "SM-S9280",
+      "name": "Galaxy S24 Ultra",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null
+    },
+    {
+      "code": "SM-S928B",
+      "name": "Galaxy S24 Ultra",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "confirmed",
+      "profileId": "s24u_byh2"
+    },
+    {
+      "code": "SM-S928N",
+      "name": "Galaxy S24 Ultra",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null
+    },
+    {
+      "code": "SM-S928U",
+      "name": "Galaxy S24 Ultra",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null
+    },
+    {
+      "code": "SM-S928U1",
+      "name": "Galaxy S24 Ultra",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null
+    },
+    {
+      "code": "SM-S928W",
+      "name": "Galaxy S24 Ultra",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null
+    },
+    {
+      "code": "SM-S7310",
+      "name": "Galaxy S25 FE",
+      "series": "S25",
+      "soc": "Exynos 2400",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null
+    },
+    {
       "code": "SM-S731B",
+      "name": "Galaxy S25 FE",
+      "series": "S25",
+      "soc": "Exynos 2400",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null
+    },
+    {
+      "code": "SM-S731N",
       "name": "Galaxy S25 FE",
       "series": "S25",
       "soc": "Exynos 2400",
@@ -819,92 +514,1194 @@
       "vendor": "exynos",
       "tier": "not_applicable",
       "profileId": null
+    },
+    {
+      "code": "SM-S9310",
+      "name": "Galaxy S25",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null
+    },
+    {
+      "code": "SM-S931B",
+      "name": "Galaxy S25",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null
+    },
+    {
+      "code": "SM-S931N",
+      "name": "Galaxy S25",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null
+    },
+    {
+      "code": "SM-S931U",
+      "name": "Galaxy S25",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null
+    },
+    {
+      "code": "SM-S931U1",
+      "name": "Galaxy S25",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null
+    },
+    {
+      "code": "SM-S931W",
+      "name": "Galaxy S25",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null
+    },
+    {
+      "code": "SM-S9360",
+      "name": "Galaxy S25+",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null
+    },
+    {
+      "code": "SM-S936B",
+      "name": "Galaxy S25+",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null
+    },
+    {
+      "code": "SM-S936N",
+      "name": "Galaxy S25+",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null
+    },
+    {
+      "code": "SM-S936U",
+      "name": "Galaxy S25+",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null
+    },
+    {
+      "code": "SM-S936U1",
+      "name": "Galaxy S25+",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null
+    },
+    {
+      "code": "SM-S936W",
+      "name": "Galaxy S25+",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null
+    },
+    {
+      "code": "SM-S9370",
+      "name": "Galaxy S25 Edge",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null
+    },
+    {
+      "code": "SM-S937B",
+      "name": "Galaxy S25 Edge",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null
+    },
+    {
+      "code": "SM-S937N",
+      "name": "Galaxy S25 Edge",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null
+    },
+    {
+      "code": "SM-S937U",
+      "name": "Galaxy S25 Edge",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null
+    },
+    {
+      "code": "SM-S937U1",
+      "name": "Galaxy S25 Edge",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null
+    },
+    {
+      "code": "SM-S937W",
+      "name": "Galaxy S25 Edge",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null
+    },
+    {
+      "code": "SM-S9380",
+      "name": "Galaxy S25 Ultra",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null
+    },
+    {
+      "code": "SM-S938B",
+      "name": "Galaxy S25 Ultra",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null
+    },
+    {
+      "code": "SM-S938N",
+      "name": "Galaxy S25 Ultra",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null
+    },
+    {
+      "code": "SM-S938U",
+      "name": "Galaxy S25 Ultra",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null
+    },
+    {
+      "code": "SM-S938U1",
+      "name": "Galaxy S25 Ultra",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null
+    },
+    {
+      "code": "SM-S938W",
+      "name": "Galaxy S25 Ultra",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null
+    },
+    {
+      "code": "SM-S9420",
+      "name": "Galaxy S26",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-S942B",
+      "name": "Galaxy S26",
+      "series": "S26",
+      "soc": "Exynos 2600",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null
+    },
+    {
+      "code": "SM-S942E",
+      "name": "Galaxy S26",
+      "series": "S26",
+      "soc": "Exynos 2600",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null
+    },
+    {
+      "code": "SM-S942N",
+      "name": "Galaxy S26",
+      "series": "S26",
+      "soc": "Exynos 2600",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null
+    },
+    {
+      "code": "SM-S942U",
+      "name": "Galaxy S26",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-S942U1",
+      "name": "Galaxy S26",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-S942W",
+      "name": "Galaxy S26",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-S9460",
+      "name": "Galaxy S26+",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-S946B",
+      "name": "Galaxy S26+",
+      "series": "S26",
+      "soc": "Exynos 2600",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null
+    },
+    {
+      "code": "SM-S946E",
+      "name": "Galaxy S26+",
+      "series": "S26",
+      "soc": "Exynos 2600",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null
+    },
+    {
+      "code": "SM-S946N",
+      "name": "Galaxy S26+",
+      "series": "S26",
+      "soc": "Exynos 2600",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null
+    },
+    {
+      "code": "SM-S946U",
+      "name": "Galaxy S26+",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-S946U1",
+      "name": "Galaxy S26+",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-S946W",
+      "name": "Galaxy S26+",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-S9480",
+      "name": "Galaxy S26 Ultra",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-S948B",
+      "name": "Galaxy S26 Ultra",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-S948E",
+      "name": "Galaxy S26 Ultra",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-S948N",
+      "name": "Galaxy S26 Ultra",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-S948U",
+      "name": "Galaxy S26 Ultra",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-S948U1",
+      "name": "Galaxy S26 Ultra",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-S948W",
+      "name": "Galaxy S26 Ultra",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-S901B",
+      "name": "Galaxy S22",
+      "series": "S22",
+      "soc": "Exynos 2200",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null
+    },
+    {
+      "code": "SM-S901E",
+      "name": "Galaxy S22",
+      "series": "S22",
+      "soc": "Snapdragon 8 Gen 1 (SM8450)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S901U",
+      "name": "Galaxy S22",
+      "series": "S22",
+      "soc": "Snapdragon 8 Gen 1 (SM8450)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S901U1",
+      "name": "Galaxy S22",
+      "series": "S22",
+      "soc": "Snapdragon 8 Gen 1 (SM8450)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S901W",
+      "name": "Galaxy S22",
+      "series": "S22",
+      "soc": "Snapdragon 8 Gen 1 (SM8450)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S906B",
+      "name": "Galaxy S22+",
+      "series": "S22",
+      "soc": "Exynos 2200",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null
+    },
+    {
+      "code": "SM-S906E",
+      "name": "Galaxy S22+",
+      "series": "S22",
+      "soc": "Snapdragon 8 Gen 1 (SM8450)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S906U",
+      "name": "Galaxy S22+",
+      "series": "S22",
+      "soc": "Snapdragon 8 Gen 1 (SM8450)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S906U1",
+      "name": "Galaxy S22+",
+      "series": "S22",
+      "soc": "Snapdragon 8 Gen 1 (SM8450)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S906W",
+      "name": "Galaxy S22+",
+      "series": "S22",
+      "soc": "Snapdragon 8 Gen 1 (SM8450)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S908B",
+      "name": "Galaxy S22 Ultra",
+      "series": "S22",
+      "soc": "Exynos 2200",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null
+    },
+    {
+      "code": "SM-S908E",
+      "name": "Galaxy S22 Ultra",
+      "series": "S22",
+      "soc": "Snapdragon 8 Gen 1 (SM8450)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S908U",
+      "name": "Galaxy S22 Ultra",
+      "series": "S22",
+      "soc": "Snapdragon 8 Gen 1 (SM8450)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S908U1",
+      "name": "Galaxy S22 Ultra",
+      "series": "S22",
+      "soc": "Snapdragon 8 Gen 1 (SM8450)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-S908W",
+      "name": "Galaxy S22 Ultra",
+      "series": "S22",
+      "soc": "Snapdragon 8 Gen 1 (SM8450)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-G9960",
+      "name": "Galaxy S21+",
+      "series": "S21",
+      "soc": "Snapdragon 888 (SM8350)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-G996B",
+      "name": "Galaxy S21+",
+      "series": "S21",
+      "soc": "Exynos 2100",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null
+    },
+    {
+      "code": "SM-G996U",
+      "name": "Galaxy S21+",
+      "series": "S21",
+      "soc": "Snapdragon 888 (SM8350)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-G996U1",
+      "name": "Galaxy S21+",
+      "series": "S21",
+      "soc": "Snapdragon 888 (SM8350)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-G996W",
+      "name": "Galaxy S21+",
+      "series": "S21",
+      "soc": "Snapdragon 888 (SM8350)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-G9980",
+      "name": "Galaxy S21 Ultra",
+      "series": "S21",
+      "soc": "Snapdragon 888 (SM8350)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-G998B",
+      "name": "Galaxy S21 Ultra",
+      "series": "S21",
+      "soc": "Exynos 2100",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null
+    },
+    {
+      "code": "SM-G998U",
+      "name": "Galaxy S21 Ultra",
+      "series": "S21",
+      "soc": "Snapdragon 888 (SM8350)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-G998U1",
+      "name": "Galaxy S21 Ultra",
+      "series": "S21",
+      "soc": "Snapdragon 888 (SM8350)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-G998W",
+      "name": "Galaxy S21 Ultra",
+      "series": "S21",
+      "soc": "Snapdragon 888 (SM8350)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F7110",
+      "name": "Galaxy Z Flip 3",
+      "series": "Z",
+      "soc": "Snapdragon 888 (SM8350)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F711B",
+      "name": "Galaxy Z Flip 3",
+      "series": "Z",
+      "soc": "Snapdragon 888 (SM8350)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F711N",
+      "name": "Galaxy Z Flip 3",
+      "series": "Z",
+      "soc": "Snapdragon 888 (SM8350)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F711U",
+      "name": "Galaxy Z Flip 3",
+      "series": "Z",
+      "soc": "Snapdragon 888 (SM8350)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F711U1",
+      "name": "Galaxy Z Flip 3",
+      "series": "Z",
+      "soc": "Snapdragon 888 (SM8350)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F711W",
+      "name": "Galaxy Z Flip 3",
+      "series": "Z",
+      "soc": "Snapdragon 888 (SM8350)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F7210",
+      "name": "Galaxy Z Flip 4",
+      "series": "Z",
+      "soc": "Snapdragon 8+ Gen 1 (SM8475)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F721B",
+      "name": "Galaxy Z Flip 4",
+      "series": "Z",
+      "soc": "Snapdragon 8+ Gen 1 (SM8475)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F721N",
+      "name": "Galaxy Z Flip 4",
+      "series": "Z",
+      "soc": "Snapdragon 8+ Gen 1 (SM8475)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F721U",
+      "name": "Galaxy Z Flip 4",
+      "series": "Z",
+      "soc": "Snapdragon 8+ Gen 1 (SM8475)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F721U1",
+      "name": "Galaxy Z Flip 4",
+      "series": "Z",
+      "soc": "Snapdragon 8+ Gen 1 (SM8475)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F721W",
+      "name": "Galaxy Z Flip 4",
+      "series": "Z",
+      "soc": "Snapdragon 8+ Gen 1 (SM8475)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F7310",
+      "name": "Galaxy Z Flip 5",
+      "series": "Z",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F731B",
+      "name": "Galaxy Z Flip 5",
+      "series": "Z",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F731N",
+      "name": "Galaxy Z Flip 5",
+      "series": "Z",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F731U",
+      "name": "Galaxy Z Flip 5",
+      "series": "Z",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F731U1",
+      "name": "Galaxy Z Flip 5",
+      "series": "Z",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F731W",
+      "name": "Galaxy Z Flip 5",
+      "series": "Z",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F7410",
+      "name": "Galaxy Z Flip 6",
+      "series": "Z",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null
+    },
+    {
+      "code": "SM-F741B",
+      "name": "Galaxy Z Flip 6",
+      "series": "Z",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null
+    },
+    {
+      "code": "SM-F741N",
+      "name": "Galaxy Z Flip 6",
+      "series": "Z",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null
+    },
+    {
+      "code": "SM-F741U",
+      "name": "Galaxy Z Flip 6",
+      "series": "Z",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null
+    },
+    {
+      "code": "SM-F741U1",
+      "name": "Galaxy Z Flip 6",
+      "series": "Z",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null
+    },
+    {
+      "code": "SM-F741W",
+      "name": "Galaxy Z Flip 6",
+      "series": "Z",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null
+    },
+    {
+      "code": "SM-F7660",
+      "name": "Galaxy Z Flip 7",
+      "series": "Z",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-F766B",
+      "name": "Galaxy Z Flip 7",
+      "series": "Z",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-F766N",
+      "name": "Galaxy Z Flip 7",
+      "series": "Z",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-F766U",
+      "name": "Galaxy Z Flip 7",
+      "series": "Z",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-F766U1",
+      "name": "Galaxy Z Flip 7",
+      "series": "Z",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-F766W",
+      "name": "Galaxy Z Flip 7",
+      "series": "Z",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-F9260",
+      "name": "Galaxy Z Fold 3",
+      "series": "Z",
+      "soc": "Snapdragon 888 (SM8350)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F926B",
+      "name": "Galaxy Z Fold 3",
+      "series": "Z",
+      "soc": "Snapdragon 888 (SM8350)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F926N",
+      "name": "Galaxy Z Fold 3",
+      "series": "Z",
+      "soc": "Snapdragon 888 (SM8350)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F926U",
+      "name": "Galaxy Z Fold 3",
+      "series": "Z",
+      "soc": "Snapdragon 888 (SM8350)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F926U1",
+      "name": "Galaxy Z Fold 3",
+      "series": "Z",
+      "soc": "Snapdragon 888 (SM8350)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F926W",
+      "name": "Galaxy Z Fold 3",
+      "series": "Z",
+      "soc": "Snapdragon 888 (SM8350)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F9360",
+      "name": "Galaxy Z Fold 4",
+      "series": "Z",
+      "soc": "Snapdragon 8+ Gen 1 (SM8475)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F936B",
+      "name": "Galaxy Z Fold 4",
+      "series": "Z",
+      "soc": "Snapdragon 8+ Gen 1 (SM8475)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F936N",
+      "name": "Galaxy Z Fold 4",
+      "series": "Z",
+      "soc": "Snapdragon 8+ Gen 1 (SM8475)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F936U",
+      "name": "Galaxy Z Fold 4",
+      "series": "Z",
+      "soc": "Snapdragon 8+ Gen 1 (SM8475)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F936U1",
+      "name": "Galaxy Z Fold 4",
+      "series": "Z",
+      "soc": "Snapdragon 8+ Gen 1 (SM8475)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F936W",
+      "name": "Galaxy Z Fold 4",
+      "series": "Z",
+      "soc": "Snapdragon 8+ Gen 1 (SM8475)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F9460",
+      "name": "Galaxy Z Fold 5",
+      "series": "Z",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F946B",
+      "name": "Galaxy Z Fold 5",
+      "series": "Z",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F946N",
+      "name": "Galaxy Z Fold 5",
+      "series": "Z",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F946U",
+      "name": "Galaxy Z Fold 5",
+      "series": "Z",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F946U1",
+      "name": "Galaxy Z Fold 5",
+      "series": "Z",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F946W",
+      "name": "Galaxy Z Fold 5",
+      "series": "Z",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null
+    },
+    {
+      "code": "SM-F9560",
+      "name": "Galaxy Z Fold 6",
+      "series": "Z",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null
+    },
+    {
+      "code": "SM-F956B",
+      "name": "Galaxy Z Fold 6",
+      "series": "Z",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "confirmed",
+      "profileId": "fold6_bygb"
+    },
+    {
+      "code": "SM-F956N",
+      "name": "Galaxy Z Fold 6",
+      "series": "Z",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null
+    },
+    {
+      "code": "SM-F956U",
+      "name": "Galaxy Z Fold 6",
+      "series": "Z",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null
+    },
+    {
+      "code": "SM-F956U1",
+      "name": "Galaxy Z Fold 6",
+      "series": "Z",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null
+    },
+    {
+      "code": "SM-F956W",
+      "name": "Galaxy Z Fold 6",
+      "series": "Z",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null
+    },
+    {
+      "code": "SM-F9660",
+      "name": "Galaxy Z Fold 7",
+      "series": "Z",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-F966B",
+      "name": "Galaxy Z Fold 7",
+      "series": "Z",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-F966N",
+      "name": "Galaxy Z Fold 7",
+      "series": "Z",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-F966U",
+      "name": "Galaxy Z Fold 7",
+      "series": "Z",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-F966U1",
+      "name": "Galaxy Z Fold 7",
+      "series": "Z",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
+    },
+    {
+      "code": "SM-F966W",
+      "name": "Galaxy Z Fold 7",
+      "series": "Z",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null
     }
   ],
   "scannedBuilds": {
-    "S921U1UES4BYG2": {
-      "model": "SM-S921U1",
-      "result": "UNPATCHED"
+    "F711BXXSJJZH3": {
+      "model": "SM-F711B",
+      "result": "NO-LOAD-PATH"
     },
-    "S921U1UES6DZH3": {
-      "model": "SM-S921U1",
-      "result": "UNPATCHED"
-    },
-    "S926U1UES4CZA1": {
-      "model": "SM-S926U1",
-      "result": "UNPATCHED"
-    },
-    "S926U1UES6DZH3": {
-      "model": "SM-S926U1",
-      "result": "UNPATCHED"
-    },
-    "S928U1UES4BYF5": {
-      "model": "SM-S928U1",
-      "result": "UNPATCHED"
-    },
-    "S928U1UES6DZH3": {
-      "model": "SM-S928U1",
-      "result": "UNPATCHED"
-    },
-    "S931BXXS8BZB5": {
-      "model": "SM-S931B",
-      "result": "UNPATCHED"
-    },
-    "S931BXXSCCZH1": {
-      "model": "SM-S931B",
-      "result": "UNPATCHED"
-    },
-    "S936BXXS5AYF6": {
-      "model": "SM-S936B",
-      "result": "UNPATCHED"
-    },
-    "S937BXXS2AYG8": {
-      "model": "SM-S937B",
-      "result": "UNPATCHED"
-    },
-    "S938BXXS4AYF2": {
-      "model": "SM-S938B",
-      "result": "UNPATCHED"
-    },
-    "S928BXXU5DZDP": {
-      "model": "SM-S928B",
-      "result": "UNPATCHED"
-    },
-    "S928BXXS6DZG1": {
-      "model": "SM-S928B",
-      "result": "UNPATCHED"
-    },
-    "S928BXXS6DZI1": {
-      "model": "SM-S928B",
-      "result": "UNPATCHED"
-    },
-    "S928USQS6DZI1": {
-      "model": "SM-S928U",
-      "result": "UNPATCHED"
-    },
-    "S928USQS6EZK1": {
-      "model": "SM-S928U",
+    "F721BXXSCIZK4": {
+      "model": "SM-F721B",
       "result": "PATCHED"
     },
-    "S921USQS6DZI1": {
-      "model": "SM-S921U",
-      "result": "UNPATCHED"
-    },
-    "S926USQS6DZI1": {
-      "model": "SM-S926U",
-      "result": "UNPATCHED"
-    },
-    "F956BXXS4DZI1": {
-      "model": "SM-F956B",
-      "result": "UNPATCHED"
+    "F731BXXS7GZH2": {
+      "model": "SM-F731B",
+      "result": "NO-LOAD-PATH"
     },
     "F741BXXS4DZI1": {
       "model": "SM-F741B",
       "result": "UNPATCHED"
-    },
-    "F956BXXS4EZL1": {
-      "model": "SM-F956B",
-      "result": "PATCHED"
     },
     "F741BXXS4EZJ1": {
       "model": "SM-F741B",
@@ -918,54 +1715,6 @@
       "model": "SM-F741U1",
       "result": "PATCHED"
     },
-    "F956U1UEU4EZIH": {
-      "model": "SM-F956U1",
-      "result": "PATCHED"
-    },
-    "F956USQS4EZJ1": {
-      "model": "SM-F956U",
-      "result": "PATCHED"
-    },
-    "F956NKSS4EZK1": {
-      "model": "SM-F956N",
-      "result": "PATCHED"
-    },
-    "F9560ZSS4EZK1": {
-      "model": "SM-F9560",
-      "result": "PATCHED"
-    },
-    "F956U1UES3CZC5": {
-      "model": "SM-F956U1",
-      "result": "NOT_SCANNED"
-    },
-    "S908U1UESAGZK7": {
-      "model": "SM-S908U1",
-      "result": "PATCHED"
-    },
-    "S921U1UES6EZJ1": {
-      "model": "SM-S921U1",
-      "result": "PATCHED"
-    },
-    "S931USQSDDZJ1": {
-      "model": "SM-S931U",
-      "result": "PATCHED"
-    },
-    "S931BXXSDDZJ1": {
-      "model": "SM-S931B",
-      "result": "PATCHED"
-    },
-    "S938BXXSDDZJ1": {
-      "model": "SM-S938B",
-      "result": "PATCHED"
-    },
-    "F721BXXSCIZK4": {
-      "model": "SM-F721B",
-      "result": "PATCHED"
-    },
-    "F711BXXSJJZH3": {
-      "model": "SM-F711B",
-      "result": "NO-LOAD-PATH"
-    },
     "F926BXXSJJZH3": {
       "model": "SM-F926B",
       "result": "NO-LOAD-PATH"
@@ -973,6 +1722,42 @@
     "F936BXXSCIZH3": {
       "model": "SM-F936B",
       "result": "NO-LOAD-PATH"
+    },
+    "F946BXXS7GZG1": {
+      "model": "SM-F946B",
+      "result": "NO-LOAD-PATH"
+    },
+    "F9560ZSS4EZK1": {
+      "model": "SM-F9560",
+      "result": "PATCHED"
+    },
+    "F956BXXS4DZI1": {
+      "model": "SM-F956B",
+      "result": "UNPATCHED"
+    },
+    "F956BXXS4EZL1": {
+      "model": "SM-F956B",
+      "result": "PATCHED"
+    },
+    "F956NKSS4EZK1": {
+      "model": "SM-F956N",
+      "result": "PATCHED"
+    },
+    "F956USQS4DZH5": {
+      "model": "SM-F956U",
+      "result": "PATCHED"
+    },
+    "F956USQS4EZJ1": {
+      "model": "SM-F956U",
+      "result": "PATCHED"
+    },
+    "F956U1UES3CZC5": {
+      "model": "SM-F956U1",
+      "result": "NOT_SCANNED"
+    },
+    "F956U1UEU4EZIH": {
+      "model": "SM-F956U1",
+      "result": "PATCHED"
     },
     "G996U1UESJHZB1": {
       "model": "SM-G996U1",
@@ -989,6 +1774,10 @@
     "S906U1UESAGZH3": {
       "model": "SM-S906U1",
       "result": "NO-LOAD-PATH"
+    },
+    "S908U1UESAGZK7": {
+      "model": "SM-S908U1",
+      "result": "PATCHED"
     },
     "S911BXXSAFZI1": {
       "model": "SM-S911B",
@@ -1010,16 +1799,96 @@
       "model": "SM-S918B",
       "result": "NO-LOAD-PATH"
     },
-    "S948BXXS1AZC7": {
-      "model": "SM-S948B",
-      "result": "TOO_NEW"
+    "S921USQS6DZI1": {
+      "model": "SM-S921U",
+      "result": "UNPATCHED"
     },
-    "S942BXXS1AZC7": {
-      "model": "SM-S942B",
-      "result": "TOO_NEW"
+    "S921U1UES4BYG2": {
+      "model": "SM-S921U1",
+      "result": "UNPATCHED"
+    },
+    "S921U1UES6DZH3": {
+      "model": "SM-S921U1",
+      "result": "UNPATCHED"
+    },
+    "S921U1UES6EZJ1": {
+      "model": "SM-S921U1",
+      "result": "PATCHED"
+    },
+    "S926USQS6DZI1": {
+      "model": "SM-S926U",
+      "result": "UNPATCHED"
+    },
+    "S926U1UES4CZA1": {
+      "model": "SM-S926U1",
+      "result": "UNPATCHED"
+    },
+    "S926U1UES6DZH3": {
+      "model": "SM-S926U1",
+      "result": "UNPATCHED"
+    },
+    "S928BXXS6DZG1": {
+      "model": "SM-S928B",
+      "result": "UNPATCHED"
+    },
+    "S928BXXS6DZI1": {
+      "model": "SM-S928B",
+      "result": "UNPATCHED"
     },
     "S928BXXS6EZL1": {
       "model": "SM-S928B",
+      "result": "PATCHED"
+    },
+    "S928BXXU5DZDP": {
+      "model": "SM-S928B",
+      "result": "UNPATCHED"
+    },
+    "S928USQS6DZI1": {
+      "model": "SM-S928U",
+      "result": "UNPATCHED"
+    },
+    "S928USQS6EZK1": {
+      "model": "SM-S928U",
+      "result": "PATCHED"
+    },
+    "S928U1UES4BYF5": {
+      "model": "SM-S928U1",
+      "result": "UNPATCHED"
+    },
+    "S928U1UES6DZH3": {
+      "model": "SM-S928U1",
+      "result": "UNPATCHED"
+    },
+    "S931BXXS8BZB5": {
+      "model": "SM-S931B",
+      "result": "UNPATCHED"
+    },
+    "S931BXXSCCZH1": {
+      "model": "SM-S931B",
+      "result": "UNPATCHED"
+    },
+    "S931BXXSDDZJ1": {
+      "model": "SM-S931B",
+      "result": "PATCHED"
+    },
+    "S931USQSDDZJ1": {
+      "model": "SM-S931U",
+      "result": "PATCHED"
+    },
+    "S936BXXS5AYF6": {
+      "model": "SM-S936B",
+      "result": "UNPATCHED"
+    },
+    "S937BXXS2AYG8": {
+      "model": "SM-S937B",
+      "result": "UNPATCHED"
+    },
+    "S938BXXS4AYF2": {
+      "model": "SM-S938B",
+      "result": "UNPATCHED"
+    },
+    "S938BXXSDDZJ1": {
+      "model": "SM-S938B",
       "result": "PATCHED"
     }
   }

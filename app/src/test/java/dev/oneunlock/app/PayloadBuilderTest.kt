@@ -8,6 +8,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Assume.assumeTrue
@@ -284,4 +285,99 @@ class PayloadBuilderTest {
         }
     }
 
+
+    @Test
+    fun rejectsBlPackageNamedForAnotherModel() {
+        val f = File.createTempFile("BL_S931BXXS8BZB5_", ".tar.md5")
+        try {
+            f.writeBytes(byteArrayOf(1, 2, 3, 4))
+            try {
+                PayloadBuilder.buildFile(f, DonorProfile.generic("SM-S926B"))
+                fail("expected PayloadException")
+            } catch (e: PayloadException) {
+                assertTrue(e.message!!.contains("not for SM-S926B"))
+            }
+        } finally {
+            f.delete()
+        }
+    }
+
+    @Test
+    fun rejectsWrongDonorBuildForPinnedProfile() {
+        val f = File.createTempFile("BL_S928BXXU5DZDP_", ".tar.md5")
+        try {
+            f.writeBytes(byteArrayOf(1, 2, 3, 4))
+            val profile = DonorProfile(
+                id = "s24u_byh2",
+                model = "SM-S928B",
+                donorBuild = "S928BXXS4BYH2",
+                ablSha256 = null,
+                ablSize = null,
+                volOffset = 4096,
+                volLength = 2433024,
+                volSha256 = null,
+                outputName = "toolsfv-BYH2.bin",
+                outputSize = 741376,
+                outputSha256 = "39f35bd87824a86d390f4e885d3895a3f2c97e05b4b441b957d58f3556a21361",
+                freshGuid = "5d1c3a52-7e0b-4c0e-9a41-2f6b8d93c417",
+                verified = true
+            )
+            try {
+                PayloadBuilder.buildFile(f, profile)
+                fail("expected PayloadException")
+            } catch (e: PayloadException) {
+                assertTrue(e.message!!.contains("S928BXXU5DZDP"))
+                assertTrue(e.message!!.contains("S928BXXS4BYH2"))
+            }
+        } finally {
+            f.delete()
+        }
+    }
+
+    @Test
+    fun acceptsExpectedDonorBuildName() {
+        val f = File.createTempFile("BL_S928BXXS4BYH2_", ".tar.md5")
+        try {
+            f.writeBytes(byteArrayOf(1, 2, 3, 4))
+            try {
+                PayloadBuilder.buildFile(f, DonorProfile.generic("SM-S928B"))
+                fail("expected non-ELF PayloadException")
+            } catch (e: PayloadException) {
+                assertFalse(e.message!!.contains("not for SM-S928B"))
+                assertFalse(e.message!!.contains("needs S928BXXS4BYH2"))
+            }
+        } finally {
+            f.delete()
+        }
+    }
+
+    @Test
+    fun lz4DecodeRejectsOutputPastLimit() {
+        val literals = byteArrayOf(0x7f, 0x45, 0x4c, 0x46)
+        val block = ByteArrayOutputStream().apply {
+            write(0x40)
+            write(literals)
+        }.toByteArray()
+        assertNull(PayloadBuilder.lz4Decode(block, maxOut = 3))
+        assertArrayEquals(literals, PayloadBuilder.lz4Decode(block, maxOut = 4))
+    }
+
+    @Test
+    fun rejectsTarMemberWithHugeDeclaredSize() {
+        val head = ByteArray(512)
+        val name = "abl.elf.lz4".toByteArray()
+        System.arraycopy(name, 0, head, 0, name.size)
+        val size = "77777777777".toByteArray()
+        System.arraycopy(size, 0, head, 124, size.size)
+        head[156] = '0'.code.toByte()
+        System.arraycopy("ustar".toByteArray(), 0, head, 257, 5)
+        val huge = "77777777777\u0000".toByteArray()
+        System.arraycopy(huge, 0, head, 124, huge.size)
+        try {
+            PayloadBuilder.ablFromBytes(head, "evil.tar")
+            fail("expected PayloadException")
+        } catch (e: PayloadException) {
+            assertTrue(e.message!!.contains("too large") || e.message!!.contains("Bad tar"))
+        }
+    }
 }

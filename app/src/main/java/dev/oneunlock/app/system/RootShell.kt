@@ -5,6 +5,8 @@ import android.os.Build
 import java.util.concurrent.TimeUnit
 
 object RootShell {
+    private const val MAX_OUTPUT_CHARS = 1 shl 20
+
     @SuppressLint("NewApi")
     internal fun waitForCompat(
         process: Process,
@@ -38,7 +40,15 @@ object RootShell {
         val thread = Thread {
             try {
                 process.inputStream.bufferedReader().use { reader ->
-                    reader.forEachLine { line -> out.appendLine(line) }
+                    val buf = CharArray(4096)
+                    while (true) {
+                        val n = reader.read(buf)
+                        if (n < 0) break
+                        if (out.length < MAX_OUTPUT_CHARS) {
+                            val take = minOf(n, MAX_OUTPUT_CHARS - out.length)
+                            out.append(buf, 0, take)
+                        }
+                    }
                 }
             } catch (_: Exception) {
             }
@@ -48,13 +58,43 @@ object RootShell {
         return out to thread
     }
 
+    @SuppressLint("NewApi")
+    private fun terminate(process: Process) {
+        try {
+            process.destroy()
+        } catch (_: Exception) {
+        }
+        try {
+            val dead = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                process.waitFor(2, TimeUnit.SECONDS)
+            } else {
+                val deadline = System.currentTimeMillis() + 2000L
+                var exited = false
+                while (System.currentTimeMillis() < deadline) {
+                    try {
+                        process.exitValue()
+                        exited = true
+                        break
+                    } catch (_: IllegalThreadStateException) {
+                        Thread.sleep(50)
+                    }
+                }
+                exited
+            }
+            if (!dead && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                process.destroyForcibly()
+            }
+        } catch (_: Exception) {
+        }
+    }
+
     fun run(cmd: String, timeoutSec: Long = 30): Result {
         return try {
             val process = ProcessBuilder("su", "-c", cmd).redirectErrorStream(true).start()
             val (out, drain) = drain(process)
             val finished = waitForCompat(process, timeoutSec)
             if (!finished) {
-                process.destroy()
+                terminate(process)
                 drain.join(1500)
                 return Result(false, -1, out.toString() + "\n[timed out after ${timeoutSec}s]", timedOut = true)
             }
@@ -77,7 +117,7 @@ object RootShell {
             val (out, drain) = drain(process)
             val finished = waitForCompat(process, timeoutSec)
             if (!finished) {
-                process.destroy()
+                terminate(process)
                 drain.join(1000)
                 return Result(false, -1, out.toString() + "\n[timed out]", timedOut = true)
             }

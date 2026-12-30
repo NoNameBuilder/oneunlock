@@ -31,9 +31,9 @@ data class DonorProfile(
     val partitionSizeBytes: Long? = null
 ) {
     companion object {
-        fun generic(): DonorProfile = DonorProfile(
+        fun generic(model: String? = null): DonorProfile = DonorProfile(
             id = "generic",
-            model = null,
+            model = model,
             donorBuild = null,
             ablSha256 = null,
             ablSize = null,
@@ -68,6 +68,9 @@ object PayloadBuilder {
     private const val BLOCK = 0x200
     private const val FV_SIG = 0x4856465f
     private const val FFS_SIG = 0x4856465f
+    private const val MAX_INPUT_FILE_BYTES = 1024L * 1024 * 1024
+    private const val MAX_ABL_BYTES = 32 * 1024 * 1024
+    private const val MAX_ZIP_ENTRIES = 2000
 
     fun sha256Hex(bytes: ByteArray): String {
         val d = MessageDigest.getInstance("SHA-256").digest(bytes)
@@ -76,6 +79,7 @@ object PayloadBuilder {
 
     fun buildFile(file: File, profile: DonorProfile): BuildResult {
         if (!file.isFile) throw PayloadException("No such file: ${file.name}")
+        checkDonorName(file, profile)
         val abl = try {
             ablFromFile(file)
         } catch (e: PayloadException) {
@@ -84,6 +88,50 @@ object PayloadBuilder {
             throw PayloadException("Stopped while reading ${file.name}: ${e.message ?: e.javaClass.simpleName}. The download may be cut off or damaged.")
         }
         return buildAbl(abl, profile)
+    }
+
+    private fun checkDonorName(file: File, profile: DonorProfile) {
+        val expectedModel = profile.model?.takeIf { it.isNotBlank() } ?: return
+        val expectedCode = expectedModel.removePrefix("SM-").uppercase()
+        val names = ArrayList<String>()
+        names.add(file.name)
+        try {
+            val head = ByteArray(4)
+            file.inputStream().use { it.read(head) }
+            if (head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte() &&
+                head[2] == 3.toByte() && head[3] == 4.toByte()
+            ) {
+                ZipFile(file).use { zip ->
+                    zip.entries().asSequence().take(200).forEach { names.add(it.name) }
+                }
+            }
+        } catch (_: Exception) {
+        }
+        val tokens = LinkedHashSet<String>()
+        for (name in names) {
+            val base = name.substringAfterLast('/')
+            val idx = base.indexOf("BL_", ignoreCase = true)
+            if (idx < 0) continue
+            val token = base.substring(idx + 3)
+                .substringBefore('_')
+                .substringBefore('.')
+                .trim()
+                .uppercase()
+            if (token.length >= 8) tokens.add(token)
+        }
+        for (token in tokens) {
+            val parsed = FirmwareParser.parse(token, expectedModel)
+            if (parsed != null) {
+                val donor = profile.donorBuild
+                if (donor != null && !parsed.pda.equals(donor, ignoreCase = true)) {
+                    throw PayloadException("This BL package is ${parsed.pda}, but $expectedModel needs $donor. Nothing was built or written.")
+                }
+                continue
+            }
+            if (Regex("^[A-Z]\\d{3,4}").containsMatchIn(token) && !token.startsWith(expectedCode)) {
+                throw PayloadException("This BL package is $token, which is not for $expectedModel. Nothing was built or written.")
+            }
+        }
     }
 
     fun buildBytes(input: ByteArray, profile: DonorProfile): BuildResult = buildAbl(ablFromBytes(input), profile)
@@ -270,11 +318,14 @@ object PayloadBuilder {
     // ------------------------------------------------------------------ input handling
 
     fun ablFromFile(file: File): ByteArray {
+        if (file.length() > MAX_INPUT_FILE_BYTES) {
+            throw PayloadException("${file.name} is larger than 1 GB, so it is not a Samsung BL package.")
+        }
         val head = ByteArray(4)
         file.inputStream().use { it.read(head) }
         if (head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte() && head[2] == 3.toByte() && head[3] == 4.toByte()) {
             ZipFile(file).use { zip ->
-                val names = zip.entries().asSequence().map { it.name }.toList()
+                val names = zip.entries().asSequence().take(MAX_ZIP_ENTRIES).map { it.name }.toList()
                 var candidates = names.filter { n ->
                     val lower = n.lowercase()
                     (lower.endsWith(".tar.md5") || lower.endsWith(".tar")) &&
@@ -284,7 +335,9 @@ object PayloadBuilder {
                 if (candidates.isEmpty()) {
                     val direct = names.firstOrNull { it.lowercase().endsWith("abl.elf.lz4") || it.lowercase().endsWith("abl.elf") }
                         ?: throw PayloadException("${file.name} holds no BL package (BL_*.tar.md5) or abl.elf.")
-                    return zip.getInputStream(zip.getEntry(direct)).use { decodeStreamToAbl(it) }
+                    val entry = zip.getEntry(direct)
+                    if (entry.size > MAX_ABL_BYTES) throw PayloadException("${file.name}: $direct is too large to be an abl image.")
+                    return zip.getInputStream(entry).use { decodeStreamToAbl(it) }
                 }
                 if (candidates.size > 1) throw PayloadException("${file.name} holds more than one BL package: ${candidates.sorted().joinToString(", ")}")
                 val entry = zip.getEntry(candidates[0])
@@ -295,12 +348,40 @@ object PayloadBuilder {
                 }
             }
         }
+        if (isTarFile(file)) {
+            file.inputStream().use { stream ->
+                val member = readTarMember(stream, setOf("abl.elf.lz4", "abl.elf"))
+                    ?: throw PayloadException("${file.name} holds no member abl.elf.lz4")
+                return ensureElf(member, file.name)
+            }
+        }
+        if (file.length() > MAX_ABL_BYTES) {
+            throw PayloadException("${file.name} is too large to be an abl.elf or abl.elf.lz4.")
+        }
         val data = file.readBytes()
         return ablFromBytes(data, file.name)
     }
 
+    private fun isTarFile(file: File): Boolean {
+        if (file.length() <= 262) return false
+        return try {
+            java.io.RandomAccessFile(file, "r").use { raf ->
+                raf.seek(257)
+                val b = ByteArray(5)
+                raf.readFully(b)
+                String(b, Charsets.US_ASCII) == "ustar"
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     fun ablFromBytes(data: ByteArray, name: String = "input"): ByteArray {
-        if (data.size >= 4 && data[0] == 0x7f.toByte() && data[1] == 'E'.code.toByte() && data[2] == 'L'.code.toByte() && data[3] == 'F'.code.toByte()) return data
+        if (data.size > MAX_INPUT_FILE_BYTES) throw PayloadException("$name is too large.")
+        if (data.size >= 4 && data[0] == 0x7f.toByte() && data[1] == 'E'.code.toByte() && data[2] == 'L'.code.toByte() && data[3] == 'F'.code.toByte()) {
+            if (data.size > MAX_ABL_BYTES) throw PayloadException("$name is larger than ${MAX_ABL_BYTES / (1024 * 1024)} MiB; refusing it.")
+            return data
+        }
         if (data.size > 262 && String(data, 257, 5, Charsets.US_ASCII) == "ustar" && firstTarName(data).isNotEmpty()) {
             val member = readTarMember(ByteArrayInputStream(data), setOf("abl.elf.lz4", "abl.elf"))
                 ?: throw PayloadException("$name holds no member abl.elf.lz4")
@@ -311,8 +392,17 @@ object PayloadBuilder {
     }
 
     private fun decodeStreamToAbl(stream: InputStream): ByteArray {
-        val bytes = stream.readBytes()
-        return ablFromBytes(bytes, "zip entry")
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(64 * 1024)
+        var total = 0L
+        while (true) {
+            val r = stream.read(buf)
+            if (r < 0) break
+            total += r
+            if (total > MAX_ABL_BYTES) throw PayloadException("The packed abl file is larger than ${MAX_ABL_BYTES / (1024 * 1024)} MiB; refusing it.")
+            out.write(buf, 0, r)
+        }
+        return ablFromBytes(out.toByteArray(), "zip entry")
     }
 
     private fun ensureElf(abl: ByteArray, where: String): ByteArray {
@@ -335,7 +425,12 @@ object PayloadBuilder {
             if (head.all { it == 0.toByte() }) return null
             val name = String(head, 0, 100, Charsets.UTF_8).substringBefore('\u0000')
             val sizeField = String(head, 124, 12, Charsets.US_ASCII).substringBefore('\u0000').trim()
-            val size = if (sizeField.isEmpty()) 0L else sizeField.toLong(8)
+            val size = if (sizeField.isEmpty()) 0L else try {
+                sizeField.toLong(8)
+            } catch (_: NumberFormatException) {
+                throw PayloadException("Bad tar entry size for $name")
+            }
+            if (size < 0 || size > MAX_ABL_BYTES) throw PayloadException("Tar member $name is too large ($size bytes).")
             val padded = ((size + 511) / 512) * 512
             if (name in wanted) {
                 val out = ByteArrayOutputStream()
@@ -362,11 +457,26 @@ object PayloadBuilder {
     // ------------------------------------------------------------------ LZ4 (port of make-file.py)
 
     private fun lz4BlockDecode(src: ByteArray, limit: Int? = null): ByteArray {
-        val out = ByteArrayOutputStream()
+        var out = ByteArray(if (limit != null) minOf(1024, maxOf(limit, 1)) else 1024)
+        var outSize = 0
+        fun ensure(extra: Int) {
+            val need = outSize.toLong() + extra.toLong()
+            if (need > Int.MAX_VALUE) throw PayloadException("LZ4: output too large")
+            if (limit != null && need > limit) throw PayloadException("LZ4: output exceeds limit")
+            if (need > out.size) {
+                var cap = out.size
+                while (cap < need) {
+                    if (cap > (1 shl 30)) throw PayloadException("LZ4: output too large")
+                    cap = cap shl 1
+                }
+                if (limit != null && cap > limit) cap = limit
+                out = out.copyOf(cap)
+            }
+        }
         var s = 0
         val n = src.size
-        while (s < n && (limit == null || out.size() < limit)) {
-            var tok = src[s].toInt() and 0xff
+        while (s < n && (limit == null || outSize < limit)) {
+            val tok = src[s].toInt() and 0xff
             s++
             var lit = tok ushr 4
             if (lit == 15) {
@@ -375,11 +485,14 @@ object PayloadBuilder {
                     val b = src[s].toInt() and 0xff
                     s++
                     lit += b
+                    if (lit > MAX_ABL_BYTES) throw PayloadException("LZ4: literal length too large")
                     if (b != 255) break
                 }
             }
-            if (s + lit > n) throw PayloadException("LZ4: block ends inside its literals")
-            out.write(src, s, lit)
+            if (lit < 0 || lit > n - s) throw PayloadException("LZ4: block ends inside its literals")
+            ensure(lit)
+            System.arraycopy(src, s, out, outSize, lit)
+            outSize += lit
             s += lit
             if (s >= n) break
             if (s + 2 > n) throw PayloadException("LZ4: block ends inside an offset")
@@ -392,29 +505,23 @@ object PayloadBuilder {
                     val b = src[s].toInt() and 0xff
                     s++
                     m += b
+                    if (m > MAX_ABL_BYTES) throw PayloadException("LZ4: match length too large")
                     if (b != 255) break
                 }
             }
             m += 4
-            val cur = out.toByteArray()
-            if (off == 0 || off > cur.size) throw PayloadException("LZ4: match points before the start of the block")
-            var start = cur.size - off
-            if (start + m <= cur.size) {
-                out.write(cur, start, m)
-            } else {
-                for (i in 0 until m) {
-                    val srcIdx = start + i
-                    if (srcIdx < cur.size) out.write(cur[srcIdx].toInt()) else {
-                        val tmp = out.toByteArray()
-                        out.write(tmp[srcIdx].toInt())
-                    }
-                }
+            if (m < 0) throw PayloadException("LZ4: match length overflow")
+            if (off == 0 || off > outSize) throw PayloadException("LZ4: match points before the start of the block")
+            ensure(m)
+            var from = outSize - off
+            for (i in 0 until m) {
+                out[outSize++] = out[from++]
             }
         }
-        return out.toByteArray()
+        return out.copyOf(outSize)
     }
 
-    private fun lz4FrameBlocks(data: ByteArray, at: Int, blockMax: Int): ByteArray? {
+    private fun lz4FrameBlocks(data: ByteArray, at: Int, blockMax: Int, maxOut: Int): ByteArray? {
         val out = ByteArrayOutputStream()
         var p = at
         val n = data.size
@@ -426,21 +533,24 @@ object PayloadBuilder {
                 return if (n - p == 0 || n - p == 4) out.toByteArray() else null
             }
             if (size < 0 || size > n - p) return null
+            val remaining = maxOut - out.size()
+            if (remaining <= 0) return null
             val block = try {
-                lz4BlockDecode(data.copyOfRange(p, p + size), blockMax)
+                lz4BlockDecode(data.copyOfRange(p, p + size), minOf(blockMax, remaining))
             } catch (e: PayloadException) {
                 return null
             }
+            if (out.size() + block.size > maxOut) return null
             out.write(block)
             p += size
         }
     }
 
-    fun lz4Decode(data: ByteArray): ByteArray? {
+    fun lz4Decode(data: ByteArray, maxOut: Int = MAX_ABL_BYTES): ByteArray? {
         val isFrame = data.size >= 4 && data[0] == LZ4_FRAME_MAGIC[0] && data[1] == LZ4_FRAME_MAGIC[1] && data[2] == LZ4_FRAME_MAGIC[2] && data[3] == LZ4_FRAME_MAGIC[3]
         if (!isFrame) {
             return try {
-                lz4BlockDecode(data)
+                lz4BlockDecode(data, maxOut)
             } catch (e: PayloadException) {
                 null
             }
@@ -451,7 +561,7 @@ object PayloadBuilder {
         if ((data[4].toInt() and 0x04) != 0) at += 4
         if ((data[4].toInt() and 0x01) != 0) at += 8
         for (start in at until at + 24) {
-            val out = lz4FrameBlocks(data, start, blockMax)
+            val out = lz4FrameBlocks(data, start, blockMax, maxOut)
             if (out != null && out.isNotEmpty()) return out
         }
         return null

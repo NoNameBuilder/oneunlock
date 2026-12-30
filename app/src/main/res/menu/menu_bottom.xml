@@ -14,7 +14,7 @@
     <item
         android:id="@+id/tab_unlock"
         android:icon="@drawable/ic_tab_unlock"
-        android:title="@string/unlock_flow"
+        android:title="@string/tab_unlock_label"
         app:showAsAction="always"
         app:tint="#ff909090" />
 </menu>

@@ -11,6 +11,7 @@ data class DeviceInfo(
     val build: String = "",
     val androidVersion: String = "",
     val oneUiVersion: String = "",
+    val securityPatch: String = "",
     val bootloader: String = "",
     val soc: String = "",
     val flashLocked: String = "",
@@ -26,20 +27,52 @@ data class DeviceInfo(
     val toolsfvPath: String = "/dev/block/by-name/toolsfv",
     val toolsfvSizeBytes: Long = -1,
     val persistentOemByte: String? = null,
-    val otaPending: Boolean = false
+    val otaPending: Boolean = false,
+    val buildTags: String = "",
+    val buildType: String = "",
+    val fingerprint: String = "",
+    val verityMode: String = ""
 ) {
     val isSamsung: Boolean
         get() = brand.contains("samsung", true) || manufacturer.contains("samsung", true) || model.startsWith("SM-")
     val isUnlocked: Boolean
         get() = flashLocked == "0" ||
             verifiedBootState.equals("orange", true) ||
-            verifiedBootState.equals("yellow", true) ||
-            verifiedBootState.equals("red", true) ||
             vbmetaDeviceState.equals("unlocked", true)
     val firmware: FirmwareInfo?
         get() = FirmwareParser.parse(build, model)
     val binaryBit: Int?
         get() = firmware?.binary
+    val bootloaderMatchesBuild: Boolean
+        get() {
+            val b = build.trim().uppercase()
+            val bl = bootloader.trim().uppercase()
+            if (b.isBlank() || bl.isBlank()) return false
+            return bl == (firmware?.pda ?: b)
+        }
+    val firmwareStatus: FirmwareStatus
+        get() {
+            if (isUnlocked) return FirmwareStatus.UNLOCKED
+            val tags = buildTags.trim()
+            val type = buildType.trim()
+            val fp = fingerprint.trim()
+            val verity = verityMode.trim()
+            if (tags.isNotEmpty() && !tags.equals("release-keys", ignoreCase = true)) return FirmwareStatus.CUSTOM
+            if (type.isNotEmpty() && !type.equals("user", ignoreCase = true)) return FirmwareStatus.CUSTOM
+            if (fp.isNotEmpty() && !(fp.startsWith("samsung/", ignoreCase = true) && fp.contains("release-keys", ignoreCase = true))) {
+                return FirmwareStatus.CUSTOM
+            }
+            if (verity.isNotEmpty() && !verity.equals("enforcing", ignoreCase = true)) return FirmwareStatus.CUSTOM
+            if (verifiedBootState.isNotBlank() && !verifiedBootState.equals("green", ignoreCase = true)) return FirmwareStatus.CUSTOM
+            if (flashLocked.isNotBlank() && flashLocked != "1") return FirmwareStatus.CUSTOM
+            if (build.isBlank() || bootloader.isBlank()) return FirmwareStatus.UNKNOWN
+            if (!bootloaderMatchesBuild) return FirmwareStatus.MODIFIED_BOOTLOADER
+            return if (flashLocked == "1" && verifiedBootState.equals("green", ignoreCase = true)) {
+                FirmwareStatus.ORIGINAL
+            } else {
+                FirmwareStatus.UNKNOWN
+            }
+        }
 
     companion object {
         fun parseBinaryBit(build: String, model: String): Int? = FirmwareParser.parse(build, model)?.binary
@@ -145,6 +178,8 @@ class DeviceDb(
     }
 }
 
+enum class FirmwareStatus { ORIGINAL, UNLOCKED, MODIFIED_BOOTLOADER, CUSTOM, UNKNOWN }
+
 enum class VerdictLevel {
     UNLOCKED, SUPPORTED, CANDIDATE, UNIVERSAL, DOWNGRADE_PATH, PATCHED, RULED_OUT, NOT_APPLICABLE, NO_DONOR, UNKNOWN, NOT_SAMSUNG
 }
@@ -161,6 +196,31 @@ data class Verdict(
 )
 
 object VerdictEngine {
+
+    private enum class SocKind { QUALCOMM, EXYNOS, MEDIATEK, UNKNOWN }
+
+    private val exynosId = Regex("^s5e\\d+")
+    private val mediatekId = Regex("^mt\\d{4}")
+    private val qualcommId = Regex("^sm\\d{4}")
+
+    private fun socKind(soc: String): SocKind {
+        val s = soc.trim().lowercase()
+        if (s.isEmpty()) return SocKind.UNKNOWN
+        if (s.contains("exynos") || exynosId.containsMatchIn(s)) return SocKind.EXYNOS
+        if (s.contains("mediatek") || mediatekId.containsMatchIn(s)) return SocKind.MEDIATEK
+        if (s.contains("snapdragon") || s.contains("qualcomm") || qualcommId.containsMatchIn(s)) return SocKind.QUALCOMM
+        return SocKind.UNKNOWN
+    }
+
+    private fun modelScans(db: DeviceDb, code: String): List<ScannedBuild> =
+        db.scannedBuilds.values.filter { it.model.equals(code, ignoreCase = true) }
+
+    private fun isDecember2026OrNewer(patch: String): Boolean {
+        val m = Regex("^(\\d{4})-(\\d{2})").find(patch.trim()) ?: return false
+        val year = m.groupValues[1].toIntOrNull() ?: return false
+        val month = m.groupValues[2].toIntOrNull() ?: return false
+        return year > 2026 || (year == 2026 && month >= 12)
+    }
 
     fun evaluate(device: DeviceInfo, db: DeviceDb): Verdict {
         if (!device.isSamsung) {
@@ -179,25 +239,40 @@ object VerdictEngine {
                 null, false, false, false
             )
         }
-        val model = db.model(device.model)
-            ?: return Verdict(
-                VerdictLevel.UNIVERSAL, "UNIVERSAL MODE",
-                device.model.ifBlank { "Unknown model" },
-                "Not in the compatibility database. Universal mode can build from a One UI 7 BL package for this exact model, at your own risk.",
-                null, true, true, true
-            )
 
-        if (model.vendor != "qualcomm") {
+        val model = db.model(device.model)
+        val name = model?.name ?: device.model.ifBlank { "Unknown model" }
+        val fw = device.firmware
+        val buildTooNew = fw != null && (fw.yearValue > 2026 || (fw.yearValue == 2026 && fw.monthValue >= 12))
+        val oneUiMajor = device.oneUiVersion.substringBefore('.').trim().toIntOrNull()
+        val oneUiTooNew = oneUiMajor != null && oneUiMajor >= 9
+        if (isDecember2026OrNewer(device.securityPatch) || buildTooNew || oneUiTooNew) {
+            val why = when {
+                isDecember2026OrNewer(device.securityPatch) -> "Security patch ${device.securityPatch}"
+                buildTooNew -> "Build ${device.build}"
+                else -> "One UI ${device.oneUiVersion}"
+            }
+            return Verdict(
+                VerdictLevel.PATCHED, "PATCHED",
+                "December 2026 patch or newer",
+                "$why is from December 2026 or newer and closes CVE-2026-25302. Refusing to build or write anything.",
+                null, false, false, false
+            )
+        }
+        val kind = socKind(device.soc)
+
+        if (kind == SocKind.EXYNOS || kind == SocKind.MEDIATEK) {
+            val chip = if (kind == SocKind.EXYNOS) "Exynos" else "MediaTek"
             return Verdict(
                 VerdictLevel.NOT_APPLICABLE, "NOT APPLICABLE",
-                "${model.name} · not supported",
-                "Uses ${model.soc}. Exynos phones have no Qualcomm toolsfv boot stage.",
+                "$name · not supported",
+                "Uses ${device.soc.ifBlank { chip }}. $chip phones have no Qualcomm toolsfv boot stage.",
                 null, false, false, false
             )
         }
 
-        val scan = db.scan(device.build)
-        if (scan?.result == "PATCHED") {
+        val scan = db.scan(device.build) ?: device.firmware?.pda?.let { db.scan(it) }
+        if (scan?.result == "PATCHED" || scan?.result == "PATCHED-ONLY-STRING") {
             return Verdict(
                 VerdictLevel.PATCHED, "PATCHED",
                 "This build is patched",
@@ -208,8 +283,31 @@ object VerdictEngine {
         if (scan?.result == "NO-LOAD-PATH") {
             return Verdict(
                 VerdictLevel.RULED_OUT, "RULED OUT",
-                "${model.name} · ruled out",
+                "$name · ruled out",
                 "The stock bootloader of ${device.build} has no toolsfv load path.",
+                null, false, false, false
+            )
+        }
+
+        if (model == null) {
+            return Verdict(
+                VerdictLevel.UNIVERSAL, "UNIVERSAL MODE",
+                name,
+                "Not in the compatibility database. Universal mode can build from a One UI 7 BL package for this exact model, at your own risk.",
+                null, true, true, true
+            )
+        }
+
+        if (model.vendor != "qualcomm") {
+            val detail = if (kind == SocKind.QUALCOMM) {
+                "The database lists ${model.name} as ${model.soc}, but this phone reports a Qualcomm SoC (${device.soc}). No verified route exists for this variant."
+            } else {
+                "Uses ${model.soc}. Exynos phones have no Qualcomm toolsfv boot stage."
+            }
+            return Verdict(
+                VerdictLevel.NOT_APPLICABLE, "NOT APPLICABLE",
+                "${model.name} · not supported",
+                detail,
                 null, false, false, false
             )
         }
@@ -260,7 +358,7 @@ object VerdictEngine {
             "no_donor" -> Verdict(
                 VerdictLevel.NO_DONOR, "NO DONOR LOADER",
                 "${model.name} · no One UI 7 bootloader",
-                "Shipped on One UI 8.5, so no older bootloader with the unlock screen exists.",
+                "Shipped with One UI 8 or newer, so no older bootloader with the unlock screen exists.",
                 null, false, false, false
             )
             "confirmed" -> {
@@ -281,10 +379,14 @@ object VerdictEngine {
             }
             "candidate_high", "candidate_likely" -> {
                 val label = if (model.tier == "candidate_high") "HIGH CONFIDENCE CANDIDATE" else "LIKELY CANDIDATE"
-                val summary = if (scan?.result == "UNPATCHED") {
-                    "Your build ${device.build} scanned UNPATCHED. Expert mode."
-                } else {
-                    "Older builds scanned UNPATCHED; newer builds may be patched. Expert mode."
+                val scans = modelScans(db, model.code)
+                val anyUnpatched = scans.any { it.result == "UNPATCHED" }
+                val anyPatched = scans.any { it.result == "PATCHED" || it.result == "PATCHED-ONLY-STRING" }
+                val summary = when {
+                    scan?.result == "UNPATCHED" -> "Your build ${device.build} scanned UNPATCHED. Expert mode."
+                    anyUnpatched -> "Some builds scanned UNPATCHED; newer builds may be patched. Expert mode."
+                    anyPatched -> "Scanned builds for this model are PATCHED; ${device.build.ifBlank { "your build" }} was not scanned. Expert mode."
+                    else -> "No stock bootloader scan exists for this model yet. Expert mode."
                 }
                 Verdict(
                     VerdictLevel.CANDIDATE, label,

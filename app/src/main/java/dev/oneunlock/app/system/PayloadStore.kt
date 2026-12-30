@@ -7,9 +7,14 @@ import dev.oneunlock.app.core.PayloadBuilder
 import java.io.File
 
 class PayloadStore(context: Context) {
-    private val prefs = context.getSharedPreferences("payload", Context.MODE_PRIVATE)
-    private val dir = File(context.filesDir, "payloads").apply { mkdirs() }
-    private val backupRoot = File(context.getExternalFilesDir(null) ?: context.filesDir, "backup").apply { mkdirs() }
+    private val appContext = context.applicationContext
+    private val prefs = appContext.getSharedPreferences("payload", Context.MODE_PRIVATE)
+    private val dir = File(appContext.filesDir, "payloads").apply { mkdirs() }
+    private val backupRoot = File(appContext.filesDir, "backup").apply { mkdirs() }
+
+    init {
+        migrateLegacyBackup()
+    }
 
     data class SavedPayload(
         val file: File,
@@ -24,9 +29,31 @@ class PayloadStore(context: Context) {
     val backupDir: String
         get() = backupRoot.absolutePath
 
+    private fun migrateLegacyBackup() {
+        val legacy = appContext.getExternalFilesDir(null)?.let { File(it, "backup") } ?: return
+        if (!legacy.isDirectory) return
+        for (name in listOf("toolsfv-orig.bin", "persistent-orig.bin")) {
+            val src = File(legacy, name)
+            val dst = File(backupRoot, name)
+            if (src.isFile && !dst.exists()) {
+                try {
+                    src.copyTo(dst, overwrite = false)
+                    if (dst.isFile && dst.length() == src.length()) src.delete()
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+
     fun save(result: BuildResult, profile: DonorProfile, deviceModel: String): File {
-        val file = File(dir, result.outputName)
-        file.writeBytes(result.output)
+        val safeName = result.outputName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "toolsfv-custom.bin" }
+        val file = File(dir, safeName)
+        val tmp = File(dir, "$safeName.tmp")
+        tmp.writeBytes(result.output)
+        if (!tmp.renameTo(file)) {
+            tmp.copyTo(file, overwrite = true)
+            tmp.delete()
+        }
         prefs.edit()
             .putString("path", file.absolutePath)
             .putString("sha", result.sha256)
@@ -43,6 +70,18 @@ class PayloadStore(context: Context) {
         val path = prefs.getString("path", null) ?: return null
         val file = File(path)
         if (!file.isFile) return null
+        val root = try {
+            dir.canonicalFile
+        } catch (_: Exception) {
+            return null
+        }
+        val canonical = try {
+            file.canonicalFile
+        } catch (_: Exception) {
+            return null
+        }
+        if (!canonical.path.startsWith(root.path + File.separator)) return null
+        if (file.length() !in 1..(4L * 1024 * 1024)) return null
         val sha = prefs.getString("sha", null) ?: return null
         val actual = try {
             PayloadBuilder.sha256Hex(file.readBytes())
@@ -50,10 +89,12 @@ class PayloadStore(context: Context) {
             return null
         }
         if (actual != sha) return null
+        val storedSize = prefs.getInt("size", -1)
+        if (storedSize != file.length().toInt()) return null
         return SavedPayload(
             file = file,
             sha256 = sha,
-            size = prefs.getInt("size", file.length().toInt()),
+            size = storedSize,
             profileId = prefs.getString("profileId", "") ?: "",
             deviceModel = prefs.getString("deviceModel", "") ?: "",
             verified = prefs.getBoolean("verified", false),

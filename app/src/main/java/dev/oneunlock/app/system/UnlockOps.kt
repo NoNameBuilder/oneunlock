@@ -1,6 +1,8 @@
 package dev.oneunlock.app.system
 
 object UnlockOps {
+    private fun shq(s: String): String = "'" + s.replace("'", "'\\''") + "'"
+
     private const val TOOLSFV = "/dev/block/by-name/toolsfv"
     private const val PERSISTENT = "/dev/block/by-name/persistent"
     private const val SECONDARY = "/data/local/tmp/oneunlock-toolsfv-orig.bin"
@@ -19,22 +21,29 @@ object UnlockOps {
         20
     )
 
-    fun backup(backupDir: String): RootShell.Result = RootShell.run(
-        "set -e; mkdir -p '$backupDir'; SEC=$SECONDARY; " +
-            "dd if=$TOOLSFV of='$backupDir/toolsfv-orig.bin' bs=4096 2>/dev/null; " +
-            "dd if=$PERSISTENT of='$backupDir/persistent-orig.bin' bs=4096 2>/dev/null; " +
-            "cp '$backupDir/toolsfv-orig.bin' \"\$SEC\" 2>/dev/null || dd if=$TOOLSFV of=\"\$SEC\" bs=4096 2>/dev/null; " +
-            "sync; echo BACKUP_FILES:; ls -l '$backupDir' \"\$SEC\"; echo BACKUP_SHAS:; " +
-            "sha256sum '$backupDir/toolsfv-orig.bin' '$backupDir/persistent-orig.bin' \"\$SEC\"",
-        60
-    )
+    fun backup(backupDir: String): RootShell.Result {
+        val dir = shq(backupDir)
+        val primary = shq("$backupDir/toolsfv-orig.bin")
+        val primaryTmp = shq("$backupDir/toolsfv-orig.bin.tmp")
+        val persistent = shq("$backupDir/persistent-orig.bin")
+        val persistentTmp = shq("$backupDir/persistent-orig.bin.tmp")
+        return RootShell.run(
+            "set -e; mkdir -p $dir; SEC=$SECONDARY; " +
+                "if [ -f $primary ]; then echo BACKUP_EXISTS_PRIMARY; else dd if=$TOOLSFV of=$primaryTmp bs=4096 2>/dev/null && mv $primaryTmp $primary; fi; " +
+                "if [ -f $persistent ]; then echo BACKUP_EXISTS_PERSISTENT; else dd if=$PERSISTENT of=$persistentTmp bs=4096 2>/dev/null && mv $persistentTmp $persistent; fi; " +
+                "if [ ! -f \"\$SEC\" ]; then (cp $primary \"\$SEC.tmp\" 2>/dev/null || dd if=$TOOLSFV of=\"\$SEC.tmp\" bs=4096 2>/dev/null) && mv \"\$SEC.tmp\" \"\$SEC\"; fi; " +
+                "sync; echo BACKUP_FILES:; ls -l $dir \"\$SEC\"; echo BACKUP_SHAS:; " +
+                "sha256sum $primary $persistent \"\$SEC\"",
+            60
+        )
+    }
 
     fun preflight(backupDir: String, payloadPath: String): RootShell.Result {
         val script = """
             D=$TOOLSFV
             PERS=$PERSISTENT
-            B='$backupDir'
-            P='$payloadPath'
+            B=${shq(backupDir)}
+            P=${shq(payloadPath)}
             SEC=$SECONDARY
             echo UID=${'$'}(id -u)
             if [ -b "${'$'}D" ]; then echo TARGET_BLOCK=1; else echo TARGET_BLOCK=0; fi
@@ -45,7 +54,8 @@ object UnlockOps {
             echo TARGET_MAJMIN=${'$'}TM
             DIST=1
             case "${'$'}REAL" in /dev/block/*) ;; *) DIST=0 ;; esac
-            for N in abl boot system super vendor_boot init_boot; do
+            if [ "${'$'}TM" = "x" ] || [ "${'$'}TM" = "0:0" ]; then DIST=0; fi
+            for N in abl boot system super vendor_boot init_boot persistent devinfo uefi vbmeta_system; do
               R=${'$'}(readlink -f "/dev/block/by-name/${'$'}N" 2>/dev/null || echo "")
               if [ -n "${'$'}R" ] && [ -e "${'$'}R" ]; then
                 MM=${'$'}(stat -c '%t:%T' "${'$'}R" 2>/dev/null || echo y)
@@ -55,7 +65,7 @@ object UnlockOps {
             echo TARGET_DISTINCT=${'$'}DIST
             echo TOOLSFV_SHA=${'$'}(dd if="${'$'}D" bs=4096 2>/dev/null | sha256sum | cut -d' ' -f1)
             MISS=""
-            for T in dd blockdev sha256sum od sync readlink stat cut tr wc awk df; do
+            for T in dd blockdev sha256sum od sync readlink stat cut tr wc awk df mv; do
               command -v "${'$'}T" >/dev/null 2>&1 || MISS="${'$'}MISS ${'$'}T"
             done
             if [ -z "${'$'}MISS" ]; then echo TOOLS_OK=1; else echo TOOLS_OK=0; fi
@@ -100,10 +110,17 @@ object UnlockOps {
         payloadBytes: Long,
         backupDir: String
     ): RootShell.Result {
+        if (!Regex("^[0-9a-fA-F]{64}$").matches(expectedSha)) {
+            return RootShell.Result(false, -1, "WRITE_STOPPED_BAD_SHA")
+        }
+        if (payloadBytes <= 0 || payloadBytes > 64L * 1024 * 1024 || payloadBytes % 512L != 0L) {
+            return RootShell.Result(false, -1, "WRITE_STOPPED_BAD_SIZE")
+        }
         val script = """
             D=$TOOLSFV
-            B='$backupDir'
-            P='$payloadPath'
+            PERS=$PERSISTENT
+            B=${shq(backupDir)}
+            P=${shq(payloadPath)}
             EXPECTED='$expectedSha'
             BYTES=$payloadBytes
             SEC=$SECONDARY
@@ -112,10 +129,18 @@ object UnlockOps {
             if [ ! -b "${'$'}D" ]; then echo WRITE_STOPPED_NOT_BLOCK_DEVICE; exit 2; fi
             CAP=${'$'}(cat /sys/class/power_supply/battery/capacity 2>/dev/null || echo -1)
             if [ "${'$'}CAP" -ge 0 ] && [ "${'$'}CAP" -lt 25 ]; then echo WRITE_STOPPED_LOW_BATTERY; exit 2; fi
+            TEMP=${'$'}(cat /sys/class/power_supply/battery/temp 2>/dev/null || echo -1)
+            case "${'$'}TEMP" in ''|*[!0-9-]*) TEMP=-1;; esac
+            if [ "${'$'}TEMP" -gt 450 ]; then echo WRITE_STOPPED_HOT_BATTERY; exit 2; fi
+            PB=${'$'}(dd if="${'$'}PERS" bs=1 skip=524287 count=1 2>/dev/null | od -An -tx1 | tr -d ' \n')
+            if [ "${'$'}PB" != "01" ]; then echo WRITE_STOPPED_OEM_OFF; exit 2; fi
+            OTA=${'$'}(ls /data/ota_package 2>/dev/null | wc -l | tr -d ' ')
+            if [ "${'$'}OTA" != "0" ]; then echo WRITE_STOPPED_OTA_PENDING; exit 2; fi
             REAL=${'$'}(readlink -f "${'$'}D" 2>/dev/null || echo "${'$'}D")
             case "${'$'}REAL" in /dev/block/*) ;; *) echo WRITE_STOPPED_BAD_TARGET; exit 2 ;; esac
             TM=${'$'}(stat -c '%t:%T' "${'$'}REAL" 2>/dev/null || echo x)
-            for N in abl boot system super vendor_boot init_boot; do
+            if [ "${'$'}TM" = "x" ] || [ "${'$'}TM" = "0:0" ]; then echo WRITE_STOPPED_BAD_TARGET; exit 2; fi
+            for N in abl boot system super vendor_boot init_boot persistent devinfo uefi vbmeta_system; do
               R=${'$'}(readlink -f "/dev/block/by-name/${'$'}N" 2>/dev/null || echo "")
               if [ -n "${'$'}R" ] && [ -e "${'$'}R" ]; then
                 MM=${'$'}(stat -c '%t:%T' "${'$'}R" 2>/dev/null || echo y)
@@ -126,6 +151,8 @@ object UnlockOps {
             echo TARGET_SIZE=${'$'}SIZE
             if [ "${'$'}SIZE" -lt "${'$'}BYTES" ]; then echo WRITE_STOPPED_PARTITION_TOO_SMALL; exit 2; fi
             if [ ! -f "${'$'}P" ]; then echo WRITE_STOPPED_NO_PAYLOAD; exit 2; fi
+            PSIZE=${'$'}(stat -c %s "${'$'}P" 2>/dev/null || wc -c < "${'$'}P")
+            if [ "${'$'}PSIZE" != "${'$'}BYTES" ]; then echo WRITE_STOPPED_PAYLOAD_SIZE_CHANGED; exit 2; fi
             PSHA=${'$'}(sha256sum "${'$'}P" | cut -d' ' -f1)
             echo PAYLOAD_SHA=${'$'}PSHA
             if [ "${'$'}PSHA" != "${'$'}EXPECTED" ]; then echo WRITE_STOPPED_PAYLOAD_CHANGED; exit 2; fi
@@ -145,7 +172,7 @@ object UnlockOps {
             if [ -z "${'$'}BK" ]; then echo WRITE_STOPPED_BACKUP_STALE; exit 2; fi
             echo BACKUP_SHA=${'$'}ORIG
             echo BACKUP_FILE=${'$'}BK
-            TAIL_BEFORE=${'$'}(dd if="${'$'}D" bs=4096 skip=${'$'}BLOCKS 2>/dev/null | sha256sum | cut -d' ' -f1)
+            TAIL_BEFORE=${'$'}(dd if="${'$'}D" bs=512 skip=${'$'}(( BYTES / 512 )) 2>/dev/null | sha256sum | cut -d' ' -f1)
             echo TAIL_BEFORE=${'$'}TAIL_BEFORE
             svc power stayon true >/dev/null 2>&1
             sync
@@ -155,18 +182,18 @@ object UnlockOps {
             sync
             echo DD_RC=${'$'}RC
             RB=${'$'}(dd if="${'$'}D" bs=4096 count=${'$'}BLOCKS 2>/dev/null | head -c "${'$'}BYTES" | sha256sum | cut -d' ' -f1)
-            TAIL_AFTER=${'$'}(dd if="${'$'}D" bs=4096 skip=${'$'}BLOCKS 2>/dev/null | sha256sum | cut -d' ' -f1)
+            TAIL_AFTER=${'$'}(dd if="${'$'}D" bs=512 skip=${'$'}(( BYTES / 512 )) 2>/dev/null | sha256sum | cut -d' ' -f1)
             echo READBACK_SHA=${'$'}RB
             echo TAIL_AFTER=${'$'}TAIL_AFTER
             if [ "${'$'}RC" = "0" ] && [ "${'$'}RB" = "${'$'}EXPECTED" ] && [ "${'$'}TAIL_BEFORE" = "${'$'}TAIL_AFTER" ]; then
               echo WRITE_GOOD
             else
               echo WRITE_DIFFERS
-              dd if="${'$'}BK" of="${'$'}D" bs=4096 conv=fsync 2>&1
+              dd if="${'$'}BK" of="${'$'}D" bs=4096 conv=notrunc,fsync 2>&1
               RRC=${'$'}?
               sync
               BYTES_ORIG=${'$'}(stat -c %s "${'$'}BK" 2>/dev/null || wc -c < "${'$'}BK")
-              REST=${'$'}(dd if="${'$'}D" bs=4096 count=${'$'}(( (BYTES_ORIG + 4095) / 4096 )) 2>/dev/null | sha256sum | cut -d' ' -f1)
+              REST=${'$'}(dd if="${'$'}D" bs=4096 count=${'$'}(( (BYTES_ORIG + 4095) / 4096 )) 2>/dev/null | head -c "${'$'}BYTES_ORIG" | sha256sum | cut -d' ' -f1)
               echo RESTORE_DD_RC=${'$'}RRC
               echo RESTORE_SHA=${'$'}REST
               if [ "${'$'}RRC" = "0" ] && [ "${'$'}REST" = "${'$'}ORIG" ]; then echo RESTORED; else echo RESTORE_FAILED; fi
@@ -176,10 +203,12 @@ object UnlockOps {
         return RootShell.run(script, 180)
     }
 
+    fun reboot(): RootShell.Result = RootShell.run("sync; (svc power reboot || reboot) 2>/dev/null", 20)
+
     fun restore(backupDir: String): RootShell.Result {
         val script = """
             D=$TOOLSFV
-            B='$backupDir'
+            B=${shq(backupDir)}
             SEC=$SECONDARY
             BK=""
             if [ -f "${'$'}B/toolsfv-orig.bin" ]; then BK="${'$'}B/toolsfv-orig.bin"; elif [ -f "${'$'}SEC" ]; then BK="${'$'}SEC"; fi
@@ -188,7 +217,8 @@ object UnlockOps {
             REAL=${'$'}(readlink -f "${'$'}D" 2>/dev/null || echo "${'$'}D")
             case "${'$'}REAL" in /dev/block/*) ;; *) echo RESTORE_FAILED_BAD_TARGET; exit 2 ;; esac
             TM=${'$'}(stat -c '%t:%T' "${'$'}REAL" 2>/dev/null || echo x)
-            for N in abl boot system super vendor_boot init_boot; do
+            if [ "${'$'}TM" = "x" ] || [ "${'$'}TM" = "0:0" ]; then echo RESTORE_FAILED_BAD_TARGET; exit 2; fi
+            for N in abl boot system super vendor_boot init_boot persistent devinfo uefi vbmeta_system; do
               R=${'$'}(readlink -f "/dev/block/by-name/${'$'}N" 2>/dev/null || echo "")
               if [ -n "${'$'}R" ] && [ -e "${'$'}R" ]; then
                 MM=${'$'}(stat -c '%t:%T' "${'$'}R" 2>/dev/null || echo y)
@@ -197,11 +227,11 @@ object UnlockOps {
             done
             ORIG=${'$'}(sha256sum "${'$'}BK" | cut -d' ' -f1)
             echo BACKUP_FILE=${'$'}BK
-            dd if="${'$'}BK" of="${'$'}D" bs=4096 conv=fsync 2>&1
+            dd if="${'$'}BK" of="${'$'}D" bs=4096 conv=notrunc,fsync 2>&1
             RC=${'$'}?
             sync
             BYTES=${'$'}(stat -c %s "${'$'}BK" 2>/dev/null || wc -c < "${'$'}BK")
-            REST=${'$'}(dd if="${'$'}D" bs=4096 count=${'$'}(( (BYTES + 4095) / 4096 )) 2>/dev/null | sha256sum | cut -d' ' -f1)
+            REST=${'$'}(dd if="${'$'}D" bs=4096 count=${'$'}(( (BYTES + 4095) / 4096 )) 2>/dev/null | head -c "${'$'}BYTES" | sha256sum | cut -d' ' -f1)
             echo DD_RC=${'$'}RC
             echo RESTORE_SHA=${'$'}REST
             echo ORIG_SHA=${'$'}ORIG

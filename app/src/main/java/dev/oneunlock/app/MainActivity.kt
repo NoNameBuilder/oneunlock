@@ -1,5 +1,8 @@
 package dev.oneunlock.app
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.net.Uri
@@ -14,12 +17,14 @@ import android.view.animation.OvershootInterpolator
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import dev.oneunlock.app.core.BuildResult
 import dev.oneunlock.app.core.DeviceDb
 import dev.oneunlock.app.core.DeviceInfo
+import dev.oneunlock.app.core.FirmwareStatus
 import dev.oneunlock.app.core.DonorProfile
 import dev.oneunlock.app.core.PayloadBuilder
 import dev.oneunlock.app.core.PayloadException
@@ -28,17 +33,21 @@ import dev.oneunlock.app.core.Verdict
 import dev.oneunlock.app.core.VerdictEngine
 import dev.oneunlock.app.core.VerdictLevel
 import dev.oneunlock.app.databinding.ActivityMainBinding
+import dev.oneunlock.app.system.CrashReporter
 import dev.oneunlock.app.system.DeviceDetector
 import dev.oneunlock.app.system.PayloadStore
 import dev.oneunlock.app.system.RootShell
 import dev.oneunlock.app.system.UnlockOps
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
@@ -54,6 +63,7 @@ class MainActivity : AppCompatActivity() {
     private var verdict: Verdict? = null
     private var savedPayload: PayloadStore.SavedPayload? = null
     private var busy = false
+    private var refreshJob: Job? = null
 
     private var preflightRaw: Map<String, String>? = null
     private var gates: List<Gate> = emptyList()
@@ -64,6 +74,7 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val REQ_PICK = 4101
         private const val STEP_COUNT = 5
+        private const val MAX_PICK_BYTES = 512L * 1024 * 1024
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -84,6 +95,7 @@ class MainActivity : AppCompatActivity() {
         renderPreflight()
         renderStep()
         refreshDevice()
+        showPendingCrashIfAny()
     }
 
     override fun onDestroy() {
@@ -160,7 +172,8 @@ class MainActivity : AppCompatActivity() {
         renderPreflight()
         setBadge(getString(R.string.checking_badge), R.color.badge_gray, pulse = false)
         b.pageDevice.verdictSummary.text = ""
-        scope.launch {
+        refreshJob?.cancel()
+        refreshJob = scope.launch {
             val info = try {
                 withContext(Dispatchers.IO) { DeviceDetector.detect(this@MainActivity, checkRoot = true) }
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -198,7 +211,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun displayName(d: DeviceInfo): String =
-        d.marketName.ifBlank { d.model }.ifBlank { getString(R.string.state_unknown) }
+        d.marketName.ifBlank { db.model(d.model)?.name.orEmpty() }
+            .ifBlank { d.model }
+            .ifBlank { getString(R.string.state_unknown) }
 
     private fun renderDevice() {
         val v = verdict ?: return
@@ -235,7 +250,14 @@ class MainActivity : AppCompatActivity() {
         val status = b.pageDevice.statusRows
         status.removeAllViews()
         delay = 0
-        row(status, R.string.row_boot_state, getString(if (d.isUnlocked) R.string.state_unlocked else R.string.state_locked))
+        val fwValue = when (d.firmwareStatus) {
+            FirmwareStatus.ORIGINAL -> getString(R.string.fw_original)
+            FirmwareStatus.UNLOCKED -> getString(R.string.fw_unlocked)
+            FirmwareStatus.MODIFIED_BOOTLOADER -> getString(R.string.fw_modified_loader)
+            FirmwareStatus.CUSTOM -> getString(R.string.fw_custom)
+            FirmwareStatus.UNKNOWN -> getString(if (d.isUnlocked) R.string.state_unlocked else R.string.fw_unknown)
+        }
+        row(status, R.string.row_boot_state, fwValue)
         row(
             status, R.string.row_oem_unlock,
             when (d.persistentOemByte?.lowercase()) {
@@ -283,12 +305,12 @@ class MainActivity : AppCompatActivity() {
     private fun expectedProfile(): DonorProfile? {
         val v = verdict ?: return null
         if (!v.canBuildPayload) return null
-        return db.profile(v.profileId) ?: DonorProfile.generic()
+        return db.profile(v.profileId) ?: DonorProfile.generic(device.model)
     }
 
     private fun profileFor(saved: PayloadStore.SavedPayload?): DonorProfile? {
         if (saved == null) return expectedProfile()
-        return db.profile(saved.profileId) ?: if (saved.profileId == "generic") DonorProfile.generic() else null
+        return db.profile(saved.profileId) ?: if (saved.profileId == "generic") DonorProfile.generic(device.model) else null
     }
 
     private fun bindPayloadPage() {
@@ -369,8 +391,7 @@ class MainActivity : AppCompatActivity() {
                 showResultSection(getString(R.string.payload_error_title), R.color.verdict_red, getString(R.string.payload_error_failed, e.message ?: e.javaClass.simpleName))
             } finally {
                 busy = false
-                b.pageUnlock.btnPickFile.isEnabled = true
-                b.pageUnlock.btnPickFile.alpha = 1f
+                renderPayloadRequirement()
                 updateWriteButton()
             }
         }
@@ -378,12 +399,38 @@ class MainActivity : AppCompatActivity() {
 
     private fun copyUriToCache(uri: Uri): File {
         val rawName = uri.lastPathSegment?.substringAfterLast('/') ?: "input.bin"
-        val safe = rawName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val safe = rawName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "input.bin" }
         val out = File(cacheDir, "picked_$safe")
-        contentResolver.openInputStream(uri)?.use { input ->
-            out.outputStream().use { output -> input.copyTo(output) }
-        } ?: throw java.io.IOException("Cannot open the selected file")
-        return out
+        try {
+            val input = contentResolver.openInputStream(uri)
+                ?: throw java.io.IOException("Cannot open the selected file")
+            input.use { ins ->
+                val usable = cacheDir.usableSpace
+                out.outputStream().use { os ->
+                    val buf = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val r = ins.read(buf)
+                        if (r < 0) break
+                        total += r
+                        if (total > MAX_PICK_BYTES) {
+                            throw PayloadException("Selected file is larger than 512 MiB; pick the BL package for your model.")
+                        }
+                        if (usable > 0 && total > usable) {
+                            throw PayloadException("Not enough free storage to stage the selected file.")
+                        }
+                        os.write(buf, 0, r)
+                    }
+                }
+            }
+            return out
+        } catch (e: Throwable) {
+            try {
+                out.delete()
+            } catch (_: Exception) {
+            }
+            throw e
+        }
     }
 
     private fun showResultSection(title: String, colorRes: Int, body: String) {
@@ -451,23 +498,50 @@ class MainActivity : AppCompatActivity() {
             getSharedPreferences("unlock", MODE_PRIVATE).edit().putBoolean("ack", checked).apply()
             recomputeGates()
         }
-        page.btnPrev.setOnClickListener { if (stepIndex > 0) { stepIndex--; renderStep() } }
-        page.btnNext.setOnClickListener { if (stepIndex < STEP_COUNT - 1) { stepIndex++; renderStep() } }
+        page.btnPrev.setOnClickListener { if (!busy && stepIndex > 0) { stepIndex--; renderStep() } }
+        page.btnNext.setOnClickListener { if (!busy && stepIndex < STEP_COUNT - 1) { stepIndex++; renderStep() } }
         page.btnPreflight.setOnClickListener { runPreflight() }
+        page.btnDryRun.setOnClickListener { runDryRun() }
+        page.btnDiagnostics.setOnClickListener { shareDiagnostics() }
+        page.btnRelock.setOnClickListener { confirmRelock() }
         page.btnCheckRoot.setOnClickListener {
+            if (busy) return@setOnClickListener
+            busy = true
+            updateWriteButton()
             scope.launch {
-                page.rootStateText.text = getString(R.string.root_checking)
-                val rooted = withContext(Dispatchers.IO) { RootShell.isRootAvailable() }
-                page.rootStateText.text = getString(if (rooted) R.string.root_ok else R.string.root_missing)
-                refreshDevice()
+                try {
+                    page.rootStateText.text = getString(R.string.root_checking)
+                    val rooted = withContext(Dispatchers.IO) { RootShell.isRootAvailable() }
+                    page.rootStateText.text = getString(if (rooted) R.string.root_ok else R.string.root_missing)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
+                    page.rootStateText.text = getString(R.string.root_missing)
+                } finally {
+                    busy = false
+                    updateWriteButton()
+                    refreshDevice()
+                }
             }
         }
         page.btnEnableOem.setOnClickListener {
+            if (busy) return@setOnClickListener
+            busy = true
+            updateWriteButton()
             scope.launch {
-                page.oemStateText.text = getString(R.string.oem_running)
-                val r = withContext(Dispatchers.IO) { UnlockOps.enableOemProps() }
-                page.oemStateText.text = r.output.trim().ifBlank { "no output" }
-                refreshDevice()
+                try {
+                    page.oemStateText.text = getString(R.string.oem_running)
+                    val r = withContext(Dispatchers.IO) { UnlockOps.enableOemProps() }
+                    page.oemStateText.text = r.output.trim().ifBlank { "no output" }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    page.oemStateText.text = getString(R.string.action_failed, e.message ?: e.javaClass.simpleName)
+                } finally {
+                    busy = false
+                    updateWriteButton()
+                    refreshDevice()
+                }
             }
         }
         page.btnOpenDev.setOnClickListener {
@@ -481,46 +555,91 @@ class MainActivity : AppCompatActivity() {
             }
         }
         page.btnVerifyOem.setOnClickListener {
+            if (busy) return@setOnClickListener
+            busy = true
+            updateWriteButton()
             scope.launch {
-                page.oemStateText.text = getString(R.string.checking)
-                val r = withContext(Dispatchers.IO) { UnlockOps.oemState() }
-                val out = r.output.trim()
-                val byte = Regex("PERSISTENT_BYTE=([0-9a-fA-F]+)").find(out)?.groupValues?.get(1)?.lowercase()
-                val summary = when (byte) {
-                    "01" -> getString(R.string.oem_enabled)
-                    null -> getString(R.string.oem_unreadable)
-                    else -> getString(R.string.oem_disabled, byte)
+                try {
+                    page.oemStateText.text = getString(R.string.checking)
+                    val r = withContext(Dispatchers.IO) { UnlockOps.oemState() }
+                    val out = r.output.trim()
+                    val byte = Regex("PERSISTENT_BYTE=([0-9a-fA-F]+)").find(out)?.groupValues?.get(1)?.lowercase()
+                    val summary = when (byte) {
+                        "01" -> getString(R.string.oem_enabled)
+                        null -> getString(R.string.oem_unreadable)
+                        else -> getString(R.string.oem_disabled, byte)
+                    }
+                    page.oemStateText.text = summary + "\n\n" + out
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    page.oemStateText.text = getString(R.string.action_failed, e.message ?: e.javaClass.simpleName)
+                } finally {
+                    busy = false
+                    updateWriteButton()
+                    refreshDevice()
                 }
-                page.oemStateText.text = summary + "\n\n" + out
-                refreshDevice()
             }
         }
         page.btnBackup.setOnClickListener {
+            if (busy) return@setOnClickListener
+            if (verdict?.level == VerdictLevel.UNLOCKED) {
+                page.backupText.text = getString(R.string.write_not_needed)
+                return@setOnClickListener
+            }
+            busy = true
+            updateWriteButton()
             scope.launch {
                 page.backupText.text = getString(R.string.backup_running)
-                val r = withContext(Dispatchers.IO) { UnlockOps.backup(store.backupDir) }
-                val out = r.output.trim()
-                page.backupText.text = if (r.ok && out.contains("toolsfv-orig.bin")) {
-                    getString(R.string.backup_saved, store.backupDir) + "\n\n" + out
-                } else {
-                    getString(R.string.backup_failed) + ":\n" + out
+                try {
+                    val r = withContext(Dispatchers.IO) { UnlockOps.backup(store.backupDir) }
+                    val out = r.output.trim()
+                    page.backupText.text = if (r.ok && out.contains("toolsfv-orig.bin")) {
+                        getString(R.string.backup_saved, store.backupDir) + "\n\n" + out
+                    } else {
+                        getString(R.string.backup_failed) + ":\n" + out
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
+                    page.backupText.text = getString(R.string.backup_failed)
+                } finally {
+                    busy = false
+                    updateWriteButton()
+                    refreshDevice()
                 }
-                refreshDevice()
             }
         }
         page.btnWrite.setOnClickListener { confirmAndWrite() }
         page.btnRestore.setOnClickListener { confirmAndRestore() }
         page.btnVerifyUnlock.setOnClickListener {
+            if (busy) return@setOnClickListener
+            busy = true
+            updateWriteButton()
             scope.launch {
-                page.verifyText.text = getString(R.string.checking)
-                val info = withContext(Dispatchers.IO) { DeviceDetector.detect(this@MainActivity, checkRoot = false) }
-                page.verifyText.text = buildString {
-                    append(getString(if (info.isUnlocked) R.string.verify_unlocked else R.string.verify_not_unlocked))
-                    append("\nflash.locked=" + info.flashLocked.ifBlank { "?" })
-                    append("\nverifiedbootstate=" + info.verifiedBootState.ifBlank { "?" })
-                    append("\nvbmeta.device_state=" + info.vbmetaDeviceState.ifBlank { "?" })
+                try {
+                    page.verifyText.text = getString(R.string.checking)
+                    val info = try {
+                        withContext(Dispatchers.IO) { DeviceDetector.detect(this@MainActivity, checkRoot = false) }
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (_: Throwable) {
+                        DeviceInfo()
+                    }
+                    page.verifyText.text = buildString {
+                        append(getString(if (info.isUnlocked) R.string.verify_unlocked else R.string.verify_not_unlocked))
+                        append("\nflash.locked=" + info.flashLocked.ifBlank { "?" })
+                        append("\nverifiedbootstate=" + info.verifiedBootState.ifBlank { "?" })
+                        append("\nvbmeta.device_state=" + info.vbmetaDeviceState.ifBlank { "?" })
+                        append("\nwarranty_bit=" + info.warrantyBit.ifBlank { "?" })
+                        append("\nbootloader=" + info.bootloader.ifBlank { "?" })
+                        append("\nfirmware=" + info.firmwareStatus)
+                    }
+                } finally {
+                    busy = false
+                    updateWriteButton()
+                    refreshDevice()
                 }
-                refreshDevice()
             }
         }
         updateWriteButton()
@@ -568,14 +687,27 @@ class MainActivity : AppCompatActivity() {
 
     private fun runPreflight() {
         if (busy) return
+        busy = true
+        updateWriteButton()
         scope.launch {
-            b.pageUnlock.btnPreflight.isEnabled = false
-            val raw = withContext(Dispatchers.IO) {
-                UnlockOps.preflight(store.backupDir, savedPayload?.file?.absolutePath ?: "/nonexistent")
+            try {
+                val raw = withContext(Dispatchers.IO) {
+                    UnlockOps.preflight(store.backupDir, savedPayload?.file?.absolutePath ?: "/nonexistent")
+                }
+                preflightRaw = parseKv(raw.output)
+                recomputeGates()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Toast.makeText(
+                    this@MainActivity,
+                    getString(R.string.action_failed, e.message ?: e.javaClass.simpleName),
+                    Toast.LENGTH_LONG
+                ).show()
+            } finally {
+                busy = false
+                updateWriteButton()
             }
-            b.pageUnlock.btnPreflight.isEnabled = true
-            preflightRaw = parseKv(raw.output)
-            recomputeGates()
         }
     }
 
@@ -591,14 +723,15 @@ class MainActivity : AppCompatActivity() {
 
         val toolsOk = raw["TOOLS_OK"] == "1"
         val missingTools = raw["TOOLS_MISSING"].orEmpty().trim()
-        g.add(Gate(getString(R.string.gate_tools), toolsOk, if (toolsOk) "dd, blockdev, sha256sum, od, sync, readlink, stat, df" else "missing: $missingTools"))
+        g.add(Gate(getString(R.string.gate_tools), toolsOk, if (toolsOk) "dd, blockdev, sha256sum, od, sync, readlink, stat, cut, tr, wc, awk, df, mv" else "missing: $missingTools"))
 
-        val bat = device.batteryPercent
+        val batRaw = raw["BAT_CAP"]?.toIntOrNull() ?: -1
+        val bat = if (batRaw in 0..100) batRaw else device.batteryPercent
         g.add(Gate(getString(R.string.gate_battery), bat >= 25, if (bat < 0) getString(R.string.state_unknown) else "$bat%"))
 
         val tempRaw = raw["BAT_TEMP"]?.toIntOrNull() ?: -1
         val tempC = if (tempRaw > 0) tempRaw / 10f else device.batteryTempC.toFloat()
-        val tempOk = tempC < 0f || tempC <= 45f
+        val tempOk = tempC in 0f..45f
         g.add(Gate(getString(R.string.gate_temp), tempOk, if (tempC < 0f) getString(R.string.state_unknown) else String.format(Locale.US, "%.1f °C", tempC)))
 
 
@@ -649,7 +782,9 @@ class MainActivity : AppCompatActivity() {
 
         val byte = raw["PERSISTENT_BYTE"]?.lowercase()
         val pdb = raw["PDB"] ?: ""
-        val pdbSaysFalse = pdb.contains("OEM unlock state:", true) && !pdb.contains("true", true)
+        val pdbState = Regex("OEM unlock state:\\s*(true|false)", RegexOption.IGNORE_CASE)
+            .find(pdb)?.groupValues?.get(1)?.lowercase()
+        val pdbSaysFalse = pdbState == "false"
         val oemOk = byte == "01" && !pdbSaysFalse
         val oemDetail = "persistent 0x7FFFF=" + (byte ?: "?") + if (pdbSaysFalse) ", persistent_data_block says false" else ""
         g.add(Gate(getString(R.string.gate_oem), oemOk, oemDetail))
@@ -685,6 +820,15 @@ class MainActivity : AppCompatActivity() {
         ))
 
         g.add(Gate(getString(R.string.gate_locked), !device.isUnlocked, "flash.locked=" + device.flashLocked.ifBlank { "?" }))
+        val fwStatus = device.firmwareStatus
+        val fwLabel = when (fwStatus) {
+            FirmwareStatus.ORIGINAL -> getString(R.string.fw_original)
+            FirmwareStatus.UNLOCKED -> getString(R.string.fw_unlocked)
+            FirmwareStatus.MODIFIED_BOOTLOADER -> getString(R.string.fw_modified_loader)
+            FirmwareStatus.CUSTOM -> getString(R.string.fw_custom)
+            FirmwareStatus.UNKNOWN -> getString(R.string.fw_unknown)
+        }
+        g.add(Gate(getString(R.string.gate_firmware), fwStatus == FirmwareStatus.ORIGINAL, fwLabel + " · build=" + device.build.ifBlank { "?" } + " loader=" + device.bootloader.ifBlank { "?" }))
         return g
     }
 
@@ -744,9 +888,235 @@ class MainActivity : AppCompatActivity() {
             page.btnWrite.animate().scaleX(1f).scaleY(1f).setDuration(240)
                 .setInterpolator(OvershootInterpolator(1.4f)).start()
         }
-        page.btnRestore.isEnabled = v?.level != VerdictLevel.UNLOCKED && !busy
+        val notUnlocked = v?.level != VerdictLevel.UNLOCKED
+        page.btnRestore.isEnabled = notUnlocked && !busy
         page.btnRestore.alpha = if (page.btnRestore.isEnabled) 1f else 0.45f
+        page.btnBackup.isEnabled = notUnlocked && !busy
+        page.btnBackup.alpha = if (page.btnBackup.isEnabled) 1f else 0.45f
+        page.btnCheckRoot.isEnabled = !busy
+        page.btnEnableOem.isEnabled = !busy
+        page.btnVerifyOem.isEnabled = !busy
+        page.btnVerifyUnlock.isEnabled = !busy
+        val unlocked = v?.level == VerdictLevel.UNLOCKED
+        page.btnRelock.visibility = if (unlocked) View.VISIBLE else View.GONE
+        page.btnRelock.isEnabled = unlocked && !busy
+        page.btnRelock.alpha = if (page.btnRelock.isEnabled) 1f else 0.45f
         page.btnPreflight.isEnabled = !busy
+        page.btnDryRun.isEnabled = !busy
+        page.btnDryRun.alpha = if (busy) 0.45f else 1f
+        page.btnPrev.isEnabled = !busy && stepIndex > 0
+        page.btnPrev.alpha = if (page.btnPrev.isEnabled) 1f else 0.35f
+        page.btnNext.isEnabled = !busy && stepIndex < STEP_COUNT - 1
+        page.btnNext.alpha = if (page.btnNext.isEnabled) 1f else 0.35f
+    }
+
+    private fun runDryRun() {
+        if (busy) return
+        busy = true
+        updateWriteButton()
+        val page = b.pageUnlock
+        scope.launch {
+            try {
+                val res = withContext(Dispatchers.IO) {
+                    UnlockOps.preflight(store.backupDir, savedPayload?.file?.absolutePath ?: "/nonexistent")
+                }
+                val raw = parseKv(res.output)
+                preflightRaw = raw
+                recomputeGates()
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle(getString(R.string.dry_run_title))
+                    .setMessage(buildDryRunPlan(raw))
+                    .setPositiveButton(getString(R.string.btn_close), null)
+                    .show()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Toast.makeText(
+                    this@MainActivity,
+                    getString(R.string.dry_run_failed, e.message ?: e.javaClass.simpleName),
+                    Toast.LENGTH_LONG
+                ).show()
+            } finally {
+                busy = false
+                updateWriteButton()
+            }
+        }
+    }
+
+    private fun buildDryRunPlan(raw: Map<String, String>): String {
+        val saved = savedPayload
+        val profile = expectedProfile()
+        val bytes = saved?.size?.toLong() ?: 0L
+        val blocks = (bytes + 4095L) / 4096L
+        val targetReal = raw["TARGET_REAL"]?.ifBlank { null } ?: "/dev/block/by-name/toolsfv"
+        val targetSize = raw["TARGET_SIZE"]?.toLongOrNull()?.let { humanSize(it) } ?: "?"
+        val payloadPath = saved?.file?.absolutePath ?: "?"
+        val cmd = "dd if=$payloadPath of=$targetReal bs=4096 count=$blocks conv=notrunc,fsync"
+        val backup = raw["BACKUP_SHA"]?.takeIf { it != "missing" }?.let { "sha256 " + it.take(16) + "…" } ?: "missing"
+        val backup2 = raw["BACKUP2_SHA"]?.takeIf { it != "missing" }?.let { "sha256 " + it.take(16) + "…" } ?: "missing"
+        val failed = gates.filter { !it.ok }
+        return buildString {
+            appendLine(getString(R.string.dry_run_target, targetReal, targetSize))
+            if (saved != null && profile != null) {
+                appendLine(getString(R.string.dry_run_payload, saved.file.name, saved.size, saved.sha256))
+                appendLine(getString(R.string.dry_run_command, cmd))
+                appendLine(getString(R.string.dry_run_plan, blocks, bytes, targetReal))
+            } else {
+                appendLine(getString(R.string.gate_no_payload))
+            }
+            appendLine(getString(R.string.dry_run_backups, backup, backup2))
+            appendLine()
+            if (failed.isEmpty()) {
+                appendLine(getString(R.string.preflight_all_ok, gates.size))
+            } else {
+                appendLine(getString(R.string.preflight_fail_count, failed.size, gates.size))
+                failed.forEach { appendLine("✗  " + it.label + ": " + it.detail) }
+            }
+            appendLine()
+            append(getString(R.string.dry_run_footer))
+        }
+    }
+
+    private fun showPendingCrashIfAny() {
+        val crash = CrashReporter.read(this) ?: return
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.crash_dialog_title))
+            .setMessage(getString(R.string.crash_dialog_msg, crash.take(2000)))
+            .setPositiveButton(getString(R.string.crash_dialog_share)) { _, _ ->
+                CrashReporter.clear(this)
+                shareText(getString(R.string.diagnostics_subject), crash)
+            }
+            .setNegativeButton(getString(R.string.btn_close)) { _, _ -> CrashReporter.clear(this) }
+            .setOnDismissListener { CrashReporter.clear(this) }
+            .show()
+    }
+
+    private fun shareDiagnostics() {
+        val report = buildDiagnostics()
+        try {
+            val dir = File(cacheDir, "diagnostics")
+            dir.mkdirs()
+            File(dir, "oneunlock-diagnostics.txt").writeText(report)
+        } catch (_: Exception) {
+        }
+        shareText(getString(R.string.diagnostics_subject), report)
+    }
+
+    private fun shareText(subject: String, text: String) {
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, subject)
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        try {
+            startActivity(Intent.createChooser(send, subject))
+        } catch (_: Exception) {
+            try {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText(subject, text))
+                Toast.makeText(this, R.string.diagnostics_copied, Toast.LENGTH_LONG).show()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun buildDiagnostics(): String {
+        val v = verdict
+        val d = device
+        return buildString {
+            appendLine("OneUnlock diagnostics")
+            appendLine("Generated: " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(Date()))
+            appendLine("App: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+            appendLine()
+            appendLine("[device]")
+            appendLine("rawModel=${d.rawModel}")
+            appendLine("model=${d.model}")
+            appendLine("marketName=${d.marketName}")
+            appendLine("brand=${d.brand}")
+            appendLine("manufacturer=${d.manufacturer}")
+            appendLine("build=${d.build}")
+            appendLine("android=${d.androidVersion}")
+            appendLine("oneUi=${d.oneUiVersion}")
+            appendLine("securityPatch=${d.securityPatch}")
+            appendLine("bootloader=${d.bootloader}")
+            appendLine("soc=${d.soc}")
+            appendLine("flashLocked=${d.flashLocked}")
+            appendLine("verifiedBootState=${d.verifiedBootState}")
+            appendLine("vbmetaDeviceState=${d.vbmetaDeviceState}")
+            appendLine("ulcnt=${d.ulcnt}")
+            appendLine("warrantyBit=${d.warrantyBit}")
+            appendLine("buildTags=${d.buildTags}")
+            appendLine("buildType=${d.buildType}")
+            appendLine("fingerprint=${d.fingerprint}")
+            appendLine("verityMode=${d.verityMode}")
+            appendLine("firmwareStatus=${d.firmwareStatus}")
+            appendLine("bootloaderMatchesBuild=${d.bootloaderMatchesBuild}")
+            appendLine("batteryPercent=${d.batteryPercent}")
+            appendLine("batteryTempC=${d.batteryTempC}")
+            appendLine("charging=${d.charging}")
+            appendLine("rooted=${d.isRooted}")
+            appendLine("toolsfvExists=${d.toolsfvExists}")
+            appendLine("toolsfvSizeBytes=${d.toolsfvSizeBytes}")
+            appendLine("persistentOemByte=${d.persistentOemByte}")
+            appendLine("otaPending=${d.otaPending}")
+            appendLine("binaryBit=${d.binaryBit}")
+            appendLine()
+            appendLine("[verdict]")
+            if (v == null) {
+                appendLine("not evaluated")
+            } else {
+                appendLine("level=${v.level}")
+                appendLine("badge=${v.badge}")
+                appendLine("title=${v.title}")
+                appendLine("summary=${v.summary}")
+                appendLine("profileId=${v.profileId}")
+                appendLine("canBuildPayload=${v.canBuildPayload}")
+                appendLine("canWrite=${v.canWrite}")
+                appendLine("expertMode=${v.expertMode}")
+            }
+            appendLine()
+            appendLine("[payload]")
+            val saved = savedPayload
+            if (saved == null) {
+                appendLine("none")
+            } else {
+                appendLine("file=${saved.file.name}")
+                appendLine("size=${saved.size}")
+                appendLine("sha256=${saved.sha256}")
+                appendLine("profileId=${saved.profileId}")
+                appendLine("deviceModel=${saved.deviceModel}")
+                appendLine("verified=${saved.verified}")
+            }
+            appendLine()
+            appendLine("[preflight]")
+            val raw = preflightRaw
+            if (raw == null) {
+                appendLine("not run")
+            } else {
+                raw.toSortedMap().forEach { (key, value) -> appendLine("$key=$value") }
+            }
+            appendLine()
+            appendLine("[gates]")
+            if (gates.isEmpty()) {
+                appendLine("not evaluated")
+            } else {
+                gates.forEach { g -> appendLine((if (g.ok) "OK   " else "FAIL ") + g.label + ": " + g.detail) }
+            }
+            appendLine()
+            appendLine("[firmware]")
+            val fw = d.firmware
+            if (fw == null) {
+                appendLine("not parsed")
+            } else {
+                appendLine("pda=${fw.pda}")
+                appendLine("region=${fw.region}")
+                appendLine("binary=${fw.binary} (${fw.binaryLabel})")
+                appendLine("generation=${fw.majorGeneration}")
+                appendLine("year=${fw.yearValue}")
+                appendLine("month=${fw.monthValue}")
+                appendLine("revision=${fw.revision}")
+            }
+        }
     }
 
     private fun confirmAndWrite() {
@@ -797,29 +1167,38 @@ class MainActivity : AppCompatActivity() {
         updateWriteButton()
         pageWriteText(getString(R.string.write_recheck))
         scope.launch {
-            val info = withContext(Dispatchers.IO) { DeviceDetector.detect(this@MainActivity, checkRoot = true) }
-            device = info
-            verdict = VerdictEngine.evaluate(info, db)
-            val saved = savedPayload
-            val raw = withContext(Dispatchers.IO) {
-                UnlockOps.preflight(store.backupDir, saved?.file?.absolutePath ?: "/nonexistent")
-            }
-            preflightRaw = parseKv(raw.output)
-            gates = evaluateGates(preflightRaw!!, saved)
-            renderPreflight()
-            renderDevice()
-            if (gates.isEmpty() || gates.any { !it.ok }) {
+            try {
+                val info = withContext(Dispatchers.IO) { DeviceDetector.detect(this@MainActivity, checkRoot = true) }
+                device = info
+                verdict = VerdictEngine.evaluate(info, db)
+                val saved = savedPayload
+                val raw = withContext(Dispatchers.IO) {
+                    UnlockOps.preflight(store.backupDir, saved?.file?.absolutePath ?: "/nonexistent")
+                }
+                preflightRaw = parseKv(raw.output)
+                gates = evaluateGates(preflightRaw!!, saved)
+                renderPreflight()
+                renderDevice()
+                if (gates.isEmpty() || gates.any { !it.ok }) {
+                    busy = false
+                    updateWriteButton()
+                    pageWriteText(getString(R.string.write_blocked_recheck))
+                    return@launch
+                }
+                if (saved == null) {
+                    busy = false
+                    updateWriteButton()
+                    return@launch
+                }
+                executeWrite(saved)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                busy = false
+                throw e
+            } catch (_: Throwable) {
                 busy = false
                 updateWriteButton()
-                pageWriteText(getString(R.string.write_blocked_recheck))
-                return@launch
+                pageWriteText(getString(R.string.write_no_end))
             }
-            if (saved == null) {
-                busy = false
-                updateWriteButton()
-                return@launch
-            }
-            executeWrite(saved)
         }
     }
 
@@ -827,24 +1206,125 @@ class MainActivity : AppCompatActivity() {
         val page = b.pageUnlock
         pageWriteText(getString(R.string.write_writing))
         scope.launch {
-            val r = withContext(Dispatchers.IO) {
-                UnlockOps.write(saved.file.absolutePath, saved.sha256, saved.size.toLong(), store.backupDir)
+            try {
+                val r = withContext(Dispatchers.IO) {
+                    UnlockOps.write(saved.file.absolutePath, saved.sha256, saved.size.toLong(), store.backupDir)
+                }
+                val out = r.output.trim()
+                pageWriteText(when {
+                    out.contains("WRITE_GOOD") -> getString(R.string.write_good)
+                    out.contains("WRITE_NOT_NEEDED") -> getString(R.string.write_not_needed)
+                    out.contains("WRITE_STOPPED") -> getString(R.string.write_stopped)
+                    out.contains("RESTORED") -> getString(R.string.write_restored)
+                    out.contains("RESTORE_FAILED") -> getString(R.string.write_restore_failed)
+                    else -> getString(R.string.write_no_end)
+                })
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                pageWriteText(getString(R.string.write_no_end))
+            } finally {
+                busy = false
+                preflightRaw = null
+                gates = emptyList()
+                renderPreflight()
+                updateWriteButton()
             }
-            val out = r.output.trim()
-            pageWriteText(when {
-                out.contains("WRITE_GOOD") -> getString(R.string.write_good)
-                out.contains("WRITE_NOT_NEEDED") -> getString(R.string.write_not_needed)
-                out.contains("WRITE_STOPPED") -> getString(R.string.write_stopped)
-                out.contains("RESTORED") -> getString(R.string.write_restored)
-                out.contains("RESTORE_FAILED") -> getString(R.string.write_restore_failed)
-                else -> getString(R.string.write_no_end)
-            })
-            busy = false
-            preflightRaw = null
-            gates = emptyList()
-            renderPreflight()
-            updateWriteButton()
         }
+    }
+
+    private fun confirmRelock() {
+        if (busy) return
+        if (verdict?.level != VerdictLevel.UNLOCKED) {
+            Toast.makeText(this, R.string.relock_not_unlocked, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val input = EditText(this).apply {
+            hint = getString(R.string.relock_dialog_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setSingleLine()
+        }
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(8), dp(24), 0)
+            addView(input)
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(getString(R.string.relock_dialog_title))
+            .setMessage(getString(R.string.relock_dialog_msg))
+            .setView(container)
+            .setPositiveButton(getString(R.string.btn_relock), null)
+            .setNegativeButton(getString(R.string.cancel), null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                if (input.text.toString().trim() != "RELOCK") {
+                    input.error = getString(R.string.relock_dialog_error)
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                executeRelock()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun executeRelock() {
+        if (busy) return
+        busy = true
+        updateWriteButton()
+        val page = b.pageUnlock
+        page.verifyText.text = getString(R.string.relock_running)
+        scope.launch {
+            try {
+                val info = try {
+                    withContext(Dispatchers.IO) { DeviceDetector.detect(this@MainActivity, checkRoot = false) }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
+                    DeviceInfo()
+                }
+                if (!info.isUnlocked) {
+                    page.verifyText.text = getString(R.string.relock_not_unlocked)
+                    return@launch
+                }
+                val r = withContext(Dispatchers.IO) { UnlockOps.restore(store.backupDir) }
+                val out = r.output.trim()
+                when {
+                    out.contains("RESTORE_GOOD") -> {
+                        page.verifyText.text = getString(R.string.relock_done)
+                        showRelockRebootDialog()
+                    }
+                    out.contains("NO_BACKUP") -> {
+                        page.verifyText.text = getString(R.string.relock_no_backup)
+                    }
+                    else -> {
+                        page.verifyText.text = getString(R.string.relock_failed, out.ifBlank { "restore failed" }.take(300))
+                    }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                page.verifyText.text = getString(R.string.relock_failed, e.message ?: e.javaClass.simpleName)
+            } finally {
+                busy = false
+                updateWriteButton()
+                refreshDevice()
+            }
+        }
+    }
+
+    private fun showRelockRebootDialog() {
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.relock_reboot_title))
+            .setMessage(getString(R.string.relock_reboot_msg))
+            .setPositiveButton(getString(R.string.relock_reboot_now)) { _, _ ->
+                scope.launch {
+                    withContext(Dispatchers.IO) { UnlockOps.reboot() }
+                }
+            }
+            .setNegativeButton(getString(R.string.btn_close), null)
+            .show()
     }
 
     private fun confirmAndRestore() {
@@ -863,18 +1343,25 @@ class MainActivity : AppCompatActivity() {
         updateWriteButton()
         page.restoreText.text = getString(R.string.restore_running)
         scope.launch {
-            val r = withContext(Dispatchers.IO) { UnlockOps.restore(store.backupDir) }
-            val out = r.output.trim()
-            page.restoreText.text = when {
-                out.contains("RESTORE_GOOD") -> getString(R.string.restore_good)
-                out.contains("NO_BACKUP") -> getString(R.string.restore_no_backup)
-                else -> getString(R.string.restore_failed)
+            try {
+                val r = withContext(Dispatchers.IO) { UnlockOps.restore(store.backupDir) }
+                val out = r.output.trim()
+                page.restoreText.text = when {
+                    out.contains("RESTORE_GOOD") -> getString(R.string.restore_good)
+                    out.contains("NO_BACKUP") -> getString(R.string.restore_no_backup)
+                    else -> getString(R.string.restore_failed)
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                page.restoreText.text = getString(R.string.restore_failed)
+            } finally {
+                busy = false
+                preflightRaw = null
+                gates = emptyList()
+                renderPreflight()
+                updateWriteButton()
             }
-            busy = false
-            preflightRaw = null
-            gates = emptyList()
-            renderPreflight()
-            updateWriteButton()
         }
     }
 
