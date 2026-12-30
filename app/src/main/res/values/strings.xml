@@ -54,6 +54,7 @@
     <string name="gate_device">Device allows toolsfv write</string>
     <string name="gate_distinct">toolsfv is separate from bootloader partitions</string>
     <string name="gate_firmware">Original stock firmware</string>
+    <string name="gate_load_path">BL package has the toolsfv load path</string>
     <string name="gate_locked">Bootloader is still locked</string>
     <string name="gate_no_backup">no backup yet</string>
     <string name="gate_no_payload">no payload built for this device</string>
@@ -66,6 +67,8 @@
     <string name="gate_target">toolsfv is a block device of the right size</string>
     <string name="gate_temp">Battery temperature safe (≤ 45 °C)</string>
     <string name="gate_tools">Required root tools available</string>
+    <string name="load_path_unverified_short">not verified; re-import the full BL package</string>
+    <string name="load_path_verified_short">QcomBds QuestLoadDebugToolsFv path verified</string>
     <string name="not_backed_up">not backed up</string>
     <string name="not_checked">not checked</string>
     <string name="nothing_written">nothing written</string>
@@ -84,7 +87,11 @@
     <string name="payload_field_verified">verified</string>
     <string name="payload_no_builder">This device cannot build a payload.</string>
     <string name="payload_ok_title">Verified payload ready</string>
+    <string name="payload_patch_hint">The app verifies uefi.elf’s QcomBds toolsfv load path, checks the pinned ABL and LinuxLoader hashes, patches the OEM policy stub, and verifies the exact output SHA-256 before anything is written.</string>
+    <string name="payload_patch_required">Patched loader: import the matching %1$s BL package (BL_*.tar.md5 or zip).</string>
+    <string name="payload_patched_loader">Patched loader profile: %1$s (experimental; not hardware-tested).</string>
     <string name="payload_pinned_hint">Use the exact One UI 7 BL package for your model. Nothing is downloaded automatically.</string>
+    <string name="payload_pinned_or_patch_hint">Pinned donor: %1$s. You can also import the matching %2$s BL package to build a verified patched loader.</string>
     <string name="payload_required">Import Samsung’s One UI 7 BL package for %1$s: BL_*.tar.md5 (or its .zip), abl.elf.lz4 or raw abl.elf. The file is checked against the pinned SHA-256 before anything is built.</string>
     <string name="payload_saved_title">Saved payload (unverified)</string>
     <string name="payload_universal">Universal mode: import a One UI 7 BL package built for %1$s — BL_*.tar.md5, its .zip, abl.elf.lz4 or raw abl.elf.</string>

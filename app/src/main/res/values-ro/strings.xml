@@ -53,6 +53,7 @@
     <string name="gate_device">Dispozitivul permite scrierea în toolsfv</string>
     <string name="gate_distinct">toolsfv este separat de partițiile bootloaderului</string>
     <string name="gate_firmware">Firmware stock original</string>
+    <string name="gate_load_path">Pachetul BL are calea de încărcare toolsfv</string>
     <string name="gate_locked">Bootloaderul este încă blocat</string>
     <string name="gate_no_backup">încă fără copie</string>
     <string name="gate_no_payload">niciun payload construit pentru acest dispozitiv</string>
@@ -65,6 +66,8 @@
     <string name="gate_target">toolsfv e bloc de dimensiunea potrivită</string>
     <string name="gate_temp">Temperatura bateriei în limită (≤ 45 °C)</string>
     <string name="gate_tools">Uneltele root necesare sunt disponibile</string>
+    <string name="load_path_unverified_short">neverificat; reimportă pachetul BL complet</string>
+    <string name="load_path_verified_short">Calea QcomBds QuestLoadDebugToolsFv verificată</string>
     <string name="not_backed_up">fără copie</string>
     <string name="not_checked">neverificat</string>
     <string name="nothing_written">nimic scris</string>
@@ -83,7 +86,11 @@
     <string name="payload_field_verified">verificat</string>
     <string name="payload_no_builder">Acest dispozitiv nu poate construi un payload.</string>
     <string name="payload_ok_title">Payload verificat gata</string>
+    <string name="payload_patch_hint">Aplicația verifică calea de încărcare toolsfv din QcomBds (uefi.elf), verifică hash-urile fixate pentru ABL și LinuxLoader, modifică stub-ul de politică OEM și verifică SHA-256 exact al rezultatului înainte de orice scriere.</string>
+    <string name="payload_patch_required">Loader modificat: importă pachetul BL %1$s corespunzător (BL_*.tar.md5 sau zip).</string>
+    <string name="payload_patched_loader">Profil loader modificat: %1$s (experimental; netestat pe hardware).</string>
     <string name="payload_pinned_hint">Folosește exact pachetul BL One UI 7 pentru modelul tău. Nimic nu se descarcă automat.</string>
+    <string name="payload_pinned_or_patch_hint">Donor fixat: %1$s. Poți importa și pachetul BL %2$s corespunzător pentru a construi un loader modificat verificat.</string>
     <string name="payload_required">Importă pachetul BL One UI 7 Samsung pentru %1$s: BL_*.tar.md5 (sau .zip), abl.elf.lz4 sau abl.elf brut. Fișierul e verificat față de SHA-256 fix înainte de construire.</string>
     <string name="payload_saved_title">Payload salvat (neverificat)</string>
     <string name="payload_universal">Mod universal: importă un pachet BL One UI 7 construit pentru %1$s — BL_*.tar.md5, .zip-ul său, abl.elf.lz4 sau abl.elf brut.</string>

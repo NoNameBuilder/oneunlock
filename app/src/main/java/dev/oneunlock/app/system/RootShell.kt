@@ -35,8 +35,8 @@ object RootShell {
         val timedOut: Boolean = false
     )
 
-    private fun drain(process: Process): Pair<StringBuilder, Thread> {
-        val out = StringBuilder()
+    private fun drain(process: Process): Pair<StringBuffer, Thread> {
+        val out = StringBuffer()
         val thread = Thread {
             try {
                 process.inputStream.bufferedReader().use { reader ->

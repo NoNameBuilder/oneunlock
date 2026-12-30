@@ -45,6 +45,15 @@ class DeviceDbTest {
                 java.util.UUID.fromString(p.freshGuid)
             }
         }
+        for (p in db.patchProfiles.values) {
+            p.validate()
+            assertNotNull("patch profile model missing for ${p.id}", db.model(p.model))
+            assertTrue("patch id collides with donor profile: ${p.id}", db.profile(p.id) == null)
+            assertNotNull("patch source build unparseable for ${p.id}", FirmwareParser.parse(p.sourceBuild, p.model))
+            assertEquals("patch output size must be 512-aligned for ${p.id}", 0, p.outputSize % 512)
+            assertTrue("bad patch output sha for ${p.id}", p.outputSha256.matches(Regex("[0-9a-f]{64}")))
+            java.util.UUID.fromString(p.freshGuid)
+        }
         for (s in db.scannedBuilds.values) {
             assertTrue("bad scan result ${s.result} for ${s.build}", s.result in results)
             assertNotNull("scan model missing: ${s.model}", db.model(s.model))
@@ -66,6 +75,33 @@ class DeviceDbTest {
         assertEquals(4096, p.volOffset)
         assertEquals(2433024, p.volLength)
         assertTrue(p.verified)
+        assertEquals(2097152L, p.partitionSizeBytes)
+    }
+
+    @Test
+    fun dzdpPatchProfileIsPinned() {
+        val p = db.patchProfile("s24u_dzdp_patch")!!
+        assertEquals("SM-S928B", p.model)
+        assertEquals("S928BXXU5DZDP", p.sourceBuild)
+        assertEquals("49ff63c8b82e1513ea6c41cd5229fa088eee272e238419a8f3067b1abcb9d7eb", p.inputAblSha256)
+        assertEquals(4194304, p.inputAblSize)
+        assertEquals(0x1000, p.outerFvOffset)
+        assertEquals(0x252000, p.outerFvLength)
+        assertEquals("ccffba2ae2632ec5f3097f2094f6bf9c3629848078ddf2f433e13c9f1aa057f0", p.innerFvSha256)
+        assertEquals(3359176, p.innerFvSize)
+        assertEquals("1e57583c18bd1aaac855becf87cc6286d702e703fd8122bf9c3808f625e6da4a", p.peSha256)
+        assertEquals(1638400, p.peSize)
+        assertEquals(966888, p.peOffsetInInnerFv)
+        assertEquals(660508, p.patchOffsetInPe)
+        assertEquals("e0031f2a", p.originalHex)
+        assertEquals("20008052", p.patchHex)
+        assertEquals("a579ed88a31606064c6d71f57bcd48d61262c54fc7ccf24d0dbbfd031d08982f", p.patchedPeSha256)
+        assertEquals("bb076c6e7c6dda90a562340ddc385065ec65daa3870300680e1af89198fe9b4f", p.patchedInnerFvSha256)
+        assertEquals("815bf6e3-e5d5-52ac-989e-a871ff3c8964", p.freshGuid)
+        assertEquals("toolsfv-DZDP-patched.bin", p.outputName)
+        assertEquals(741376, p.outputSize)
+        assertEquals("6c1d060297bc822a3709b51f1da3e065360b8616099f5307bb7424f821693d4d", p.outputSha256)
+        assertEquals(4096, p.alignBytes)
         assertEquals(2097152L, p.partitionSizeBytes)
     }
 

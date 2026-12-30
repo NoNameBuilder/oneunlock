@@ -53,6 +53,7 @@
     <string name="gate_device">设备允许写入 toolsfv</string>
     <string name="gate_distinct">toolsfv 与引导程序分区相互独立</string>
     <string name="gate_firmware">原厂官方固件</string>
+    <string name="gate_load_path">BL 包具有 toolsfv 加载路径</string>
     <string name="gate_locked">引导程序仍处于锁定状态</string>
     <string name="gate_no_backup">尚无备份</string>
     <string name="gate_no_payload">尚未为此设备构建负载</string>
@@ -65,6 +66,8 @@
     <string name="gate_target">toolsfv 是大小正确的块设备</string>
     <string name="gate_temp">电池温度安全（≤ 45 °C）</string>
     <string name="gate_tools">所需 root 工具可用</string>
+    <string name="load_path_unverified_short">未验证；请重新导入完整 BL 包</string>
+    <string name="load_path_verified_short">QcomBds QuestLoadDebugToolsFv 路径已验证</string>
     <string name="not_backed_up">未备份</string>
     <string name="not_checked">未检查</string>
     <string name="nothing_written">未写入任何内容</string>
@@ -83,7 +86,11 @@
     <string name="payload_field_verified">已验证</string>
     <string name="payload_no_builder">此设备无法构建负载。</string>
     <string name="payload_ok_title">已验证负载就绪</string>
+    <string name="payload_patch_hint">应用会检查 uefi.elf 中 QcomBds 的 toolsfv 加载路径，校验固定的 ABL 和 LinuxLoader 哈希，修补 OEM 策略桩，并在写入前校验输出的精确 SHA-256。</string>
+    <string name="payload_patch_required">已修补加载器：导入匹配的 %1$s BL 包（BL_*.tar.md5 或 zip）。</string>
+    <string name="payload_patched_loader">已修补加载器配置：%1$s（实验性；未在硬件上测试）。</string>
     <string name="payload_pinned_hint">请使用适用于你机型的确切 One UI 7 BL 包。不会自动下载任何内容。</string>
+    <string name="payload_pinned_or_patch_hint">固定 donor：%1$s。你也可以导入匹配的 %2$s BL 包来构建经过验证的已修补加载器。</string>
     <string name="payload_required">导入适用于 %1$s 的三星 One UI 7 BL 包：BL_*.tar.md5（或其 .zip）、abl.elf.lz4 或原始 abl.elf。构建前会按固定 SHA-256 校验该文件。</string>
     <string name="payload_saved_title">已保存负载（未验证）</string>
     <string name="payload_universal">通用模式：导入为 %1$s 构建的 One UI 7 BL 包 — BL_*.tar.md5、其 .zip、abl.elf.lz4 或原始 abl.elf。</string>

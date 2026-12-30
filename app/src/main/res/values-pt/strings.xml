@@ -53,6 +53,7 @@
     <string name="gate_device">O dispositivo permite gravar no toolsfv</string>
     <string name="gate_distinct">toolsfv é separado das partições do bootloader</string>
     <string name="gate_firmware">Firmware original de fábrica</string>
+    <string name="gate_load_path">O pacote BL tem o caminho de carga do toolsfv</string>
     <string name="gate_locked">O bootloader ainda está bloqueado</string>
     <string name="gate_no_backup">ainda sem backup</string>
     <string name="gate_no_payload">nenhuma carga criada para este dispositivo</string>
@@ -65,6 +66,8 @@
     <string name="gate_target">toolsfv é um dispositivo de bloco do tamanho certo</string>
     <string name="gate_temp">Temperatura da bateria segura (≤ 45 °C)</string>
     <string name="gate_tools">Ferramentas root necessárias disponíveis</string>
+    <string name="load_path_unverified_short">não verificado; importe novamente o pacote BL completo</string>
+    <string name="load_path_verified_short">Caminho QcomBds QuestLoadDebugToolsFv verificado</string>
     <string name="not_backed_up">sem backup</string>
     <string name="not_checked">não verificado</string>
     <string name="nothing_written">nada gravado</string>
@@ -83,7 +86,11 @@
     <string name="payload_field_verified">verificado</string>
     <string name="payload_no_builder">Este dispositivo não pode criar uma carga.</string>
     <string name="payload_ok_title">Carga verificada pronta</string>
+    <string name="payload_patch_hint">O app verifica o caminho de carga do toolsfv no QcomBds (uefi.elf), confere os hashes fixados do ABL e do LinuxLoader, corrige o stub de política OEM e verifica o SHA-256 exato da saída antes de qualquer gravação.</string>
+    <string name="payload_patch_required">Carregador corrigido: importe o pacote BL %1$s correspondente (BL_*.tar.md5 ou zip).</string>
+    <string name="payload_patched_loader">Perfil de carregador corrigido: %1$s (experimental; não testado em hardware).</string>
     <string name="payload_pinned_hint">Use o pacote BL One UI 7 exato do seu modelo. Nada é baixado automaticamente.</string>
+    <string name="payload_pinned_or_patch_hint">Doador fixado: %1$s. Você também pode importar o pacote BL %2$s correspondente para criar um carregador corrigido verificado.</string>
     <string name="payload_required">Importe o pacote BL One UI 7 da Samsung para %1$s: BL_*.tar.md5 (ou .zip), abl.elf.lz4 ou abl.elf bruto. O arquivo é verificado contra o SHA-256 fixo antes de montar.</string>
     <string name="payload_saved_title">Carga salva (não verificada)</string>
     <string name="payload_universal">Modo universal: importe um pacote BL One UI 7 para %1$s — BL_*.tar.md5, seu .zip, abl.elf.lz4 ou abl.elf bruto.</string>

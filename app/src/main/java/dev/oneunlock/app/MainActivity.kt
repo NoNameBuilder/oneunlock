@@ -21,11 +21,16 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import dev.oneunlock.app.core.BlInspection
+import dev.oneunlock.app.core.BlPackageAnalyzer
 import dev.oneunlock.app.core.BuildResult
 import dev.oneunlock.app.core.DeviceDb
 import dev.oneunlock.app.core.DeviceInfo
 import dev.oneunlock.app.core.FirmwareStatus
 import dev.oneunlock.app.core.DonorProfile
+import dev.oneunlock.app.core.LoadPathStatus
+import dev.oneunlock.app.core.LoaderPatcher
+import dev.oneunlock.app.core.PatchProfile
 import dev.oneunlock.app.core.PayloadBuilder
 import dev.oneunlock.app.core.PayloadException
 import dev.oneunlock.app.core.PayloadValidator
@@ -54,6 +59,8 @@ class MainActivity : AppCompatActivity() {
 
     data class Gate(val label: String, val ok: Boolean, val detail: String)
 
+    private data class PickResult(val result: BuildResult, val profile: DonorProfile, val inspection: BlInspection)
+
     private lateinit var b: ActivityMainBinding
     private lateinit var db: DeviceDb
     private lateinit var store: PayloadStore
@@ -62,6 +69,7 @@ class MainActivity : AppCompatActivity() {
     private var device = DeviceInfo()
     private var verdict: Verdict? = null
     private var savedPayload: PayloadStore.SavedPayload? = null
+    private var lastInspection: BlInspection? = null
     private var busy = false
     private var refreshJob: Job? = null
 
@@ -171,6 +179,7 @@ class MainActivity : AppCompatActivity() {
         preflightRaw = null
         gates = emptyList()
         renderPreflight()
+        updateWriteButton()
         setBadge(getString(R.string.checking_badge), R.color.badge_gray, pulse = false)
         b.pageDevice.verdictSummary.text = ""
         refreshJob?.cancel()
@@ -311,9 +320,21 @@ class MainActivity : AppCompatActivity() {
         return db.profile(v.profileId) ?: DonorProfile.generic(device.model, allowCrossModelDonor = isExperimentalModel())
     }
 
+    private fun applicablePatchProfiles(): List<PatchProfile> {
+        val v = verdict ?: return emptyList()
+        if (!v.canBuildPayload || device.model.isBlank()) return emptyList()
+        val build = device.build.trim().uppercase()
+        val pda = device.firmware?.pda?.trim()?.uppercase()
+        return db.patchProfilesForModel(device.model).filter {
+            it.sourceBuild.equals(build, ignoreCase = true) || it.sourceBuild.equals(pda, ignoreCase = true)
+        }
+    }
+
     private fun profileFor(saved: PayloadStore.SavedPayload?): DonorProfile? {
         if (saved == null) return expectedProfile()
-        return db.profile(saved.profileId) ?: if (saved.profileId == "generic") {
+        db.profile(saved.profileId)?.let { return it }
+        db.patchProfile(saved.profileId)?.let { return it.toDonorProfile() }
+        return if (saved.profileId == "generic") {
             DonorProfile.generic(device.model, allowCrossModelDonor = isExperimentalModel())
         } else null
     }
@@ -326,7 +347,8 @@ class MainActivity : AppCompatActivity() {
         val v = verdict ?: return
         val page = b.pageUnlock
         val profile = expectedProfile()
-        if (profile == null) {
+        val patches = applicablePatchProfiles()
+        if (profile == null && patches.isEmpty()) {
             page.payloadRequirement.text = getString(R.string.payload_disabled)
             page.payloadProfileNote.text = v.summary
             page.btnPickFile.isEnabled = false
@@ -335,7 +357,10 @@ class MainActivity : AppCompatActivity() {
         }
         page.btnPickFile.isEnabled = true
         page.btnPickFile.alpha = 1f
-        if (profile.id == "generic") {
+        if (profile == null) {
+            page.payloadRequirement.text = getString(R.string.payload_patch_required, patches.first().sourceBuild)
+            page.payloadProfileNote.text = getString(R.string.payload_patch_hint)
+        } else if (profile.id == "generic") {
             page.payloadRequirement.text = if (isExperimentalModel()) {
                 getString(R.string.payload_experimental)
             } else {
@@ -346,7 +371,11 @@ class MainActivity : AppCompatActivity() {
             )
         } else {
             page.payloadRequirement.text = getString(R.string.payload_required, profile.donorBuild ?: profile.id)
-            page.payloadProfileNote.text = getString(R.string.payload_pinned_hint)
+            page.payloadProfileNote.text = if (patches.isNotEmpty()) {
+                getString(R.string.payload_pinned_or_patch_hint, profile.donorBuild ?: profile.id, patches.joinToString(", ") { it.sourceBuild })
+            } else {
+                getString(R.string.payload_pinned_hint)
+            }
         }
     }
 
@@ -370,7 +399,8 @@ class MainActivity : AppCompatActivity() {
         if (requestCode != REQ_PICK || resultCode != RESULT_OK) return
         val uri: Uri = data?.data ?: return
         val profile = expectedProfile()
-        if (profile == null) {
+        val patches = applicablePatchProfiles()
+        if (profile == null && patches.isEmpty()) {
             showResultSection(getString(R.string.payload_error_title), R.color.verdict_red, getString(R.string.payload_no_builder))
             return
         }
@@ -380,20 +410,41 @@ class MainActivity : AppCompatActivity() {
         b.pageUnlock.btnPickFile.alpha = 0.45f
         scope.launch {
             try {
-                val result = withContext(Dispatchers.IO) {
+                val pick = withContext(Dispatchers.IO) {
                     val file = copyUriToCache(uri)
                     try {
-                        PayloadBuilder.buildFile(file, profile)
+                        val inspection = BlPackageAnalyzer.inspect(file)
+                        if (inspection.loadPath != LoadPathStatus.VERIFIED) {
+                            throw PayloadException(inspection.detail)
+                        }
+                        val patch = patches.firstOrNull {
+                            it.inputAblSize == inspection.ablSize && it.inputAblSha256.equals(inspection.ablSha256, ignoreCase = true)
+                        }
+                        val result: BuildResult
+                        val effective: DonorProfile
+                        if (patch != null) {
+                            result = LoaderPatcher.buildFile(file, patch)
+                            effective = patch.toDonorProfile()
+                        } else if (profile != null) {
+                            result = PayloadBuilder.buildFile(file, profile)
+                            effective = profile
+                        } else {
+                            throw PayloadException(
+                                "This BL package does not match the patch profile for ${device.model} (${patches.joinToString(", ") { it.sourceBuild }}). Nothing was built."
+                            )
+                        }
+                        store.save(result, effective, device.model, true, inspection.detail)
+                        PickResult(result, effective, inspection)
                     } finally {
                         file.delete()
                     }
                 }
-                val saved = withContext(Dispatchers.IO) { store.save(result, profile, device.model) }
+                lastInspection = pick.inspection
                 savedPayload = store.current()
                 writeCompleted = false
                 preflightRaw = null
                 gates = emptyList()
-                renderPayloadResult(result, profile, saved)
+                renderPayloadResult(pick.result, pick.profile, savedPayload?.file ?: File(""))
                 renderPreflight()
             } catch (e: PayloadException) {
                 showResultSection(getString(R.string.payload_error_title), R.color.verdict_red, e.message ?: "payload build failed")
@@ -467,6 +518,7 @@ class MainActivity : AppCompatActivity() {
             append(getString(R.string.payload_field_size) + ": " + result.size + " bytes\n")
             append(getString(R.string.payload_field_sha) + ": " + result.sha256 + "\n")
             append(getString(R.string.payload_field_verified) + ": " + verifiedText(result.verifiedExact, profile.verified))
+            append("\n" + getString(R.string.gate_load_path) + ": " + getString(R.string.load_path_verified_short))
         }
         val title = getString(if (result.verifiedExact) R.string.payload_ok_title else R.string.payload_built_title)
         showResultSection(title, if (result.verifiedExact) R.color.verdict_green else R.color.verdict_blue, body)
@@ -475,9 +527,17 @@ class MainActivity : AppCompatActivity() {
 
     private fun payloadMatchesDevice(saved: PayloadStore.SavedPayload): Boolean {
         if (saved.deviceModel != device.model || device.model.isBlank()) return false
-        val profile = expectedProfile() ?: return false
-        if (saved.profileId != profile.id) return false
-        return profile.id == "generic" || saved.verified
+        if (!saved.loadPathVerified) return false
+        val profile = expectedProfile()
+        if (profile != null && saved.profileId == profile.id) {
+            if (profile.id == "generic") return true
+            val pinned = profile.outputSha256 ?: return false
+            val size = profile.outputSize ?: return false
+            return saved.verified && saved.size == size && saved.sha256.equals(pinned, ignoreCase = true)
+        }
+        val patch = db.patchProfile(saved.profileId) ?: return false
+        if (!saved.sha256.equals(patch.outputSha256, ignoreCase = true) || saved.size != patch.outputSize) return false
+        return saved.verified && applicablePatchProfiles().any { it.id == patch.id }
     }
 
     private fun renderSavedPayload() {
@@ -492,6 +552,10 @@ class MainActivity : AppCompatActivity() {
             append(getString(R.string.payload_field_size) + ": " + saved.size + " bytes\n")
             append(getString(R.string.payload_field_sha) + ": " + saved.sha256 + "\n")
             append(getString(R.string.payload_field_verified) + ": " + getString(if (saved.verified) R.string.payload_verified_yes else R.string.payload_verified_no))
+            append("\n" + getString(R.string.gate_load_path) + ": " + getString(if (saved.loadPathVerified) R.string.load_path_verified_short else R.string.load_path_unverified_short))
+            db.patchProfile(saved.profileId)?.let { patch ->
+                append("\n" + getString(R.string.payload_patched_loader, patch.sourceBuild))
+            }
         }
         val title = getString(if (saved.verified) R.string.payload_ok_title else R.string.payload_saved_title)
         showResultSection(title, if (saved.verified) R.color.verdict_green else R.color.verdict_blue, body)
@@ -738,7 +802,7 @@ class MainActivity : AppCompatActivity() {
 
         val toolsOk = raw["TOOLS_OK"] == "1"
         val missingTools = raw["TOOLS_MISSING"].orEmpty().trim()
-        g.add(Gate(getString(R.string.gate_tools), toolsOk, if (toolsOk) "dd, blockdev, sha256sum, od, sync, readlink, stat, cut, tr, wc, awk, df, mv" else "missing: $missingTools"))
+        g.add(Gate(getString(R.string.gate_tools), toolsOk, if (toolsOk) "dd, blockdev, sha256sum, od, sync, readlink, stat, cut, tr, wc, awk, df, mv, head, cat, ls, id" else "missing: $missingTools"))
 
         val batRaw = raw["BAT_CAP"]?.toIntOrNull() ?: -1
         val bat = if (batRaw in 0..100) batRaw else device.batteryPercent
@@ -779,6 +843,14 @@ class MainActivity : AppCompatActivity() {
             structDetail = vr.reason
         }
         g.add(Gate(getString(R.string.gate_structure), structOk, structDetail))
+
+        val loadOk = saved?.loadPathVerified == true
+        val loadDetail = when {
+            saved == null -> getString(R.string.gate_no_payload)
+            loadOk -> saved.loadPathDetail.ifBlank { getString(R.string.load_path_verified_short) }
+            else -> saved.loadPathDetail.ifBlank { getString(R.string.load_path_unverified_short) }
+        }
+        g.add(Gate(getString(R.string.gate_load_path), loadOk, loadDetail))
 
         val isBlock = raw["TARGET_BLOCK"] == "1"
         val targetSize = raw["TARGET_SIZE"]?.toLongOrNull() ?: 0L
@@ -977,7 +1049,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun buildDryRunPlan(raw: Map<String, String>): String {
         val saved = savedPayload
-        val profile = expectedProfile()
+        val profile = profileFor(saved)
         val bytes = saved?.size?.toLong() ?: 0L
         val blocks = (bytes + 4095L) / 4096L
         val targetReal = raw["TARGET_REAL"]?.ifBlank { null } ?: "/dev/block/by-name/toolsfv"
@@ -1118,6 +1190,27 @@ class MainActivity : AppCompatActivity() {
                 appendLine("profileId=${saved.profileId}")
                 appendLine("deviceModel=${saved.deviceModel}")
                 appendLine("verified=${saved.verified}")
+                appendLine("loadPathVerified=${saved.loadPathVerified}")
+                appendLine("loadPathDetail=${saved.loadPathDetail}")
+            }
+            appendLine()
+            appendLine("[bl inspection]")
+            val insp = lastInspection
+            if (insp == null) {
+                appendLine("none")
+            } else {
+                appendLine("loadPath=${insp.loadPath}")
+                appendLine("detail=${insp.detail}")
+                appendLine("ablSha256=${insp.ablSha256}")
+                appendLine("ablSize=${insp.ablSize}")
+                appendLine("uefiSha256=${insp.uefiSha256}")
+                appendLine("uefiSize=${insp.uefiSize}")
+                appendLine("dxeFvCount=${insp.dxeFvCount}")
+                appendLine("qcomBdsPeSha256=${insp.qcomBdsPeSha256}")
+                appendLine("qcomBdsDxeFvSha256=${insp.qcomBdsDxeFvSha256}")
+                appendLine("hasCodeXref=${insp.hasCodeXref}")
+                appendLine("hasBootCall=${insp.hasBootCall}")
+                appendLine("markers=${insp.markers.joinToString(" | ")}")
             }
             appendLine()
             appendLine("[preflight]")
@@ -1154,7 +1247,7 @@ class MainActivity : AppCompatActivity() {
     private fun confirmAndWrite() {
         val v = verdict ?: return
         val saved = savedPayload
-        val profile = expectedProfile()
+        val profile = profileFor(saved)
         if (!v.canWrite || saved == null || profile == null || busy || preflightRaw == null || gates.isEmpty() || gates.any { !it.ok }) {
             pageWriteText(getString(R.string.write_blocked_log))
             return

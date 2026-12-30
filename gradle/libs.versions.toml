@@ -4,6 +4,7 @@ kotlin = "2.4.21"
 coroutines = "1.10.2"
 junit = "4.13.2"
 json = "20250517"
+xz = "1.10"
 
 [libraries]
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
@@ -11,6 +12,7 @@ oneui-design = { module = "io.github.tribalfs:oneui-design", version = "0.10.1+o
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 junit = { module = "junit:junit", version.ref = "junit" }
 json = { module = "org.json:json", version.ref = "json" }
+xz = { module = "org.tukaani:xz", version.ref = "xz" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "android-gradle" }

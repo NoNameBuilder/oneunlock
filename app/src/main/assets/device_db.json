@@ -37,6 +37,33 @@
       "alignBytes": 4096
     }
   ],
+  "patchProfiles": [
+    {
+      "id": "s24u_dzdp_patch",
+      "model": "SM-S928B",
+      "sourceBuild": "S928BXXU5DZDP",
+      "inputAblSha256": "49ff63c8b82e1513ea6c41cd5229fa088eee272e238419a8f3067b1abcb9d7eb",
+      "inputAblSize": 4194304,
+      "outerFvOffset": 4096,
+      "outerFvLength": 2433024,
+      "innerFvSha256": "ccffba2ae2632ec5f3097f2094f6bf9c3629848078ddf2f433e13c9f1aa057f0",
+      "innerFvSize": 3359176,
+      "peSha256": "1e57583c18bd1aaac855becf87cc6286d702e703fd8122bf9c3808f625e6da4a",
+      "peSize": 1638400,
+      "peOffsetInInnerFv": 966888,
+      "patchOffsetInPe": 660508,
+      "originalHex": "e0031f2a",
+      "patchHex": "20008052",
+      "patchedPeSha256": "a579ed88a31606064c6d71f57bcd48d61262c54fc7ccf24d0dbbfd031d08982f",
+      "patchedInnerFvSha256": "bb076c6e7c6dda90a562340ddc385065ec65daa3870300680e1af89198fe9b4f",
+      "freshGuid": "815bf6e3-e5d5-52ac-989e-a871ff3c8964",
+      "outputName": "toolsfv-DZDP-patched.bin",
+      "outputSize": 741376,
+      "outputSha256": "6c1d060297bc822a3709b51f1da3e065360b8616099f5307bb7424f821693d4d",
+      "alignBytes": 4096,
+      "partitionSizeBytes": 2097152
+    }
+  ],
   "models": [
     {
       "code": "SM-S711B",

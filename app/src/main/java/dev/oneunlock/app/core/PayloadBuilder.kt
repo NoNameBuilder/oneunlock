@@ -308,7 +308,7 @@ object PayloadBuilder {
 
     private fun uuidBytesLe(text: String): ByteArray {
         val hex = text.replace("-", "")
-        if (hex.length != 32) throw PayloadException("Bad GUID: $text")
+        if (hex.length != 32 || !Regex("^[0-9a-fA-F]{32}$").matches(hex)) throw PayloadException("Bad GUID: $text")
         val be = ByteArray(16) { hex.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
         val out = ByteArray(16)
         for (i in 0..3) out[i] = be[3 - i]
@@ -435,13 +435,14 @@ object PayloadBuilder {
             }
             if (size < 0 || size > MAX_ABL_BYTES) throw PayloadException("Tar member $name is too large ($size bytes).")
             val padded = ((size + 511) / 512) * 512
-            if (name in wanted) {
+            val base = name.substringAfterLast('/')
+            if (base in wanted) {
                 val out = ByteArrayOutputStream()
                 var left = size
                 val buf = ByteArray(64 * 1024)
                 while (left > 0) {
                     val r = stream.read(buf, 0, minOf(buf.size.toLong(), left).toInt())
-                    if (r < 0) break
+                    if (r < 0) throw PayloadException("Tar member $name is truncated.")
                     out.write(buf, 0, r)
                     left -= r
                 }

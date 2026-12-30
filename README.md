@@ -2,7 +2,7 @@
 
 One UI–style Android app ([oneui-design](https://github.com/tribalfs/oneui-design)) that unlocks the bootloader of Qualcomm Samsung Galaxy phones via the **toolsfv** method ([rabaimor/s24u-unlock](https://github.com/rabaimor/s24u-unlock), [keyarr/oems24-audit](https://github.com/keyarr/oems24-audit/issues/10), CVE-2026-25302).
 
-It detects the phone, builds a One UI 7 bootloader payload from a BL package you import for that exact model, and walks the unlock with hard safety gates. It can also show whether the phone is on original stock firmware and re-lock after an unlock.
+It detects the phone, verifies the imported BL package's QcomBds `toolsfv` load path, builds a One UI 7 donor payload or a pinned patched LinuxLoader, and walks the unlock with 18 hard safety gates. S23-style bootloaders without the `QuestLoadDebugToolsFv` load path are refused. It can also show whether the phone is on original stock firmware and re-lock after an unlock.
 
 **Download:** [latest APK](https://github.com/NoNameBuilder/oneunlock/releases/latest) (debug-signed; sideload it).
 
@@ -12,7 +12,7 @@ It detects the phone, builds a One UI 7 bootloader payload from a BL package you
 
 1. Install and open the app on the phone; grant root (temporary root must be re-obtained after each reboot).
 2. **Device** — check the verdict, firmware status and detected details.
-3. **Unlock** — import a One UI 7 BL package for your exact model (SM-S928B: `S928BXXS4BYH2`; SM-F956B: `F956BXXU2BYGB`). Nothing is downloaded automatically. Optionally run the dry-run plan and share diagnostics.
+3. **Unlock** — import a full BL package (`BL_*.tar.md5` or zip) for your exact model. The app reads `abl.elf` and `uefi.elf` from it and refuses to build unless QcomBds has the `QuestLoadDebugToolsFv` → `MountDesiredFVFromPartition` path, the boot-log xref and a boot-path call. SM-S928B: `S928BXXS4BYH2` builds the pinned donor payload; `S928BXXU5DZDP` builds the experimental patched loader. SM-F956B: `F956BXXU2BYGB`. Nothing is downloaded automatically. Optionally run the dry-run plan and share diagnostics.
 4. Follow the 5 steps: Payload → Prepare (root + OEM switch) → Backup → Write → Unlock & verify. **Next** stays locked until the current step is completed.
 5. Never flash a Samsung `BL` file afterwards, never overwrite `toolsfv`, and never take an OTA.
 
@@ -22,7 +22,7 @@ After unlock, **Re-lock bootloader** appears on the final step: it restores the 
 
 | Device | Status |
 |---|---|
-| Galaxy S24 Ultra `SM-S928B` | **Confirmed** — pinned profile. Binary 5–6 supported; ≤4 gets the easier One UI 7 downgrade path; 7+ blocked. |
+| Galaxy S24 Ultra `SM-S928B` | **Confirmed** — pinned `S928BXXS4BYH2` donor profile. Binary 5–6 supported; ≤4 gets the easier One UI 7 downgrade path; 7+ blocked. Also has an **experimental patched-loader profile** for `S928BXXU5DZDP` (not hardware-tested; see below). |
 | Galaxy Z Fold 6 `SM-F956B` | **Confirmed** — pinned profile. |
 | S24U / S24 / S24+ Snapdragon (`U/U1/W/0/N`) | High-confidence candidate on UNPATCHED builds; expert mode. |
 | Z Fold 6 / Z Flip 6 other variants (`U/U1/W/0/N`) | High-confidence candidate on UNPATCHED builds; expert mode. |
@@ -36,12 +36,16 @@ After unlock, **Re-lock bootloader** appears on the final step: it restores the 
 
 Builds patched for CVE-2026-25302 are refused outright, as are December 2026+ security patches, builds dated December 2026 or later, and One UI 9+.
 
+### Patched loader (experimental)
+
+For `S928BXXU5DZDP` on SM-S928B, the app can patch the LinuxLoader PE inside the imported DZDP BL package: the OEM policy stub at PE offset `0xa141c` changes `e0 03 1f 2a` (`mov w0, wzr`) to `20 00 80 52` (`mov w0, #1`) so the official unlock flow is entered. Every layer is pinned and re-verified: ABL ELF `PT_LOAD`/outer FV, LZMA inner FV, LinuxLoader PE and `.text` bounds, exact patched PE/inner FV/output SHA-256, and an output reparse + decompress round-trip. Output is 741,376 bytes, sha256 `6c1d060297bc822a3709b51f1da3e065360b8616099f5307bb7424f821693d4d`. **Not tested on hardware** — the donor profile is the conservative path.
+
 ## Safety
 
 - Use at your own risk: unlocking can brick the phone, wipe data, void the warranty and trip Knox. We are not responsible for any bricks or damage.
-- 17 gates run before writing and again right before the `dd`: verdict, root, tools, battery ≥ 25%, temperature ≤ 45 °C, pinned payload hash + structure, 2 MiB `toolsfv` target distinct from all other partitions, OEM byte `01`, two matching backups, free space, no pending OTA, acknowledgement, locked bootloader, and original stock firmware (release-keys, `user`, enforcing verity, green verified boot, bootloader matching build PDA).
-- Write is idempotent, keeps the screen on, checks the untouched tail before/after, reads back the prefix, and auto-restores + verifies on mismatch. Restore verifies its readback.
-- Payloads are bound to the detected model; donor packages are checked by model and pinned build; backups live in internal app storage with atomic saves.
+- 18 gates run before writing and again right before the `dd`: verdict, root, required root tools, battery ≥ 25%, temperature ≤ 45 °C, payload on disk + pinned profile hash/size, FV/FFS structure, verified BL package load path, 2 MiB `toolsfv` target of the right size and distinct from all other partitions, OEM byte `01`, two matching full-size backups, free space, no pending OTA, acknowledgement, locked bootloader, and original stock firmware (release-keys, `user`, enforcing verity, green verified boot, bootloader matching build PDA).
+- Write is idempotent, keeps the screen on, checks the untouched tail before/after, reads back the prefix, and auto-restores + verifies on mismatch. Restore requires the backup size to equal the `toolsfv` partition and verifies its readback.
+- Payloads are bound to the detected model and rechecked against the pinned profile hash/size; donor packages are checked by model and pinned build; backups live in internal app storage with atomic saves.
 - A crash log is saved on the next launch and can be shared with diagnostics.
 
 ## Build
@@ -50,11 +54,11 @@ Requires JDK 17+, Android SDK platform 37, and a GitHub token with `read:package
 
 ```bash
 ./build.sh :app:assembleRelease      # app/build/outputs/apk/release/app-release.apk (~3.2 MB, R8)
-./build.sh :app:testDebugUnitTest    # 58 JVM tests
+./build.sh :app:testDebugUnitTest    # 73 JVM tests
 ./build.sh :app:lintRelease
 ```
 
-Optional: copy a real One UI 7 `abl.elf` to `app/src/test/resources/abl-byda.elf` to run the payload-builder tests against real Samsung ABL code (otherwise those tests skip).
+Optional local fixtures (not redistributed; tests skip when absent): `app/src/test/resources/abl-byda.elf` (One UI 7 donor), `abl-dzdp.img` (DZDP ABL) and `qcombds-dxe-core.bin` (DXE core FV) for the payload-builder, patcher and load-path analyzer tests.
 
 ## Credits
 

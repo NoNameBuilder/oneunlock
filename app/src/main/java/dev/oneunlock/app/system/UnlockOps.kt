@@ -65,7 +65,7 @@ object UnlockOps {
             echo TARGET_DISTINCT=${'$'}DIST
             echo TOOLSFV_SHA=${'$'}(dd if="${'$'}D" bs=4096 2>/dev/null | sha256sum | cut -d' ' -f1)
             MISS=""
-            for T in dd blockdev sha256sum od sync readlink stat cut tr wc awk df mv; do
+            for T in dd blockdev sha256sum od sync readlink stat cut tr wc awk df mv head cat ls id; do
               command -v "${'$'}T" >/dev/null 2>&1 || MISS="${'$'}MISS ${'$'}T"
             done
             if [ -z "${'$'}MISS" ]; then echo TOOLS_OK=1; else echo TOOLS_OK=0; fi
@@ -226,11 +226,14 @@ object UnlockOps {
               fi
             done
             ORIG=${'$'}(sha256sum "${'$'}BK" | cut -d' ' -f1)
+            SIZE=${'$'}(blockdev --getsize64 "${'$'}D" 2>/dev/null || echo 0)
+            BYTES=${'$'}(stat -c %s "${'$'}BK" 2>/dev/null || wc -c < "${'$'}BK")
+            if [ "${'$'}SIZE" -le 0 ] || [ "${'$'}BYTES" -le 0 ] || [ "${'$'}BYTES" != "${'$'}SIZE" ]; then echo RESTORE_FAILED_BACKUP_SIZE; exit 2; fi
             echo BACKUP_FILE=${'$'}BK
+            echo TARGET_SIZE=${'$'}SIZE
             dd if="${'$'}BK" of="${'$'}D" bs=4096 conv=notrunc,fsync 2>&1
             RC=${'$'}?
             sync
-            BYTES=${'$'}(stat -c %s "${'$'}BK" 2>/dev/null || wc -c < "${'$'}BK")
             REST=${'$'}(dd if="${'$'}D" bs=4096 count=${'$'}(( (BYTES + 4095) / 4096 )) 2>/dev/null | head -c "${'$'}BYTES" | sha256sum | cut -d' ' -f1)
             echo DD_RC=${'$'}RC
             echo RESTORE_SHA=${'$'}REST

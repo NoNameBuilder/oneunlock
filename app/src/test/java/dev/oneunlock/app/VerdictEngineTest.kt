@@ -392,6 +392,25 @@ class VerdictEngineTest {
     }
 
     @Test
+    fun ruledOutS23IsNotMislabeledAsPatched() {
+        for (m in listOf("SM-S911B", "SM-S916B", "SM-S918B", "SM-S918U1")) {
+            val decPatch = VerdictEngine.evaluate(locked(m, "S918BXXSAFZI1").copy(securityPatch = "2026-12-05"), db)
+            assertEquals("$m dec patch", VerdictLevel.RULED_OUT, decPatch.level)
+            assertEquals("RULED OUT", decPatch.badge)
+            assertFalse(decPatch.canWrite)
+            val oneUi9 = VerdictEngine.evaluate(locked(m, "S918BXXSAFZI1").copy(oneUiVersion = "9.0"), db)
+            assertEquals("$m one ui 9", VerdictLevel.RULED_OUT, oneUi9.level)
+            assertFalse(oneUi9.canWrite)
+            val scanned = VerdictEngine.evaluate(locked(m, "S918BXXSAFZI1"), db)
+            assertEquals("$m scanned", VerdictLevel.RULED_OUT, scanned.level)
+        }
+        val exynosDec = VerdictEngine.evaluate(locked("SM-S921B", "S921BXXS6EZA1", "s5e9945").copy(securityPatch = "2026-12-05"), db)
+        assertEquals(VerdictLevel.NOT_APPLICABLE, exynosDec.level)
+        val s26Dec = VerdictEngine.evaluate(locked("SM-S948B", "S948BXXU1AZC7", "SM8850").copy(securityPatch = "2026-12-05"), db)
+        assertEquals(VerdictLevel.NO_DONOR, s26Dec.level)
+    }
+
+    @Test
     fun fold7AndFlip7SnapdragonAreExperimentalExpertMode() {
         for (m in listOf("SM-F966B", "SM-F966U", "SM-F966U1", "SM-F966W", "SM-F9660", "SM-F966N", "SM-F766B", "SM-F766U", "SM-F766U1", "SM-F766W", "SM-F7660", "SM-F766N")) {
             val v = VerdictEngine.evaluate(locked(m, "X", "Snapdragon 8 Elite (SM8750)"), db)

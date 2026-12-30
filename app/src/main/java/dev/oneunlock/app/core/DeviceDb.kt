@@ -106,11 +106,14 @@ data class ScannedBuild(
 class DeviceDb(
     val version: Int,
     val profiles: Map<String, DonorProfile>,
+    val patchProfiles: Map<String, PatchProfile>,
     val models: Map<String, DeviceModel>,
     val scannedBuilds: Map<String, ScannedBuild>
 ) {
     fun model(code: String): DeviceModel? = models[code]
     fun profile(id: String?): DonorProfile? = if (id == null) null else profiles[id]
+    fun patchProfile(id: String?): PatchProfile? = if (id == null) null else patchProfiles[id]
+    fun patchProfilesForModel(code: String): List<PatchProfile> = patchProfiles.values.filter { it.model.equals(code, ignoreCase = true) }
     fun scan(build: String): ScannedBuild? = scannedBuilds[build.trim().uppercase()]
 
     companion object {
@@ -139,9 +142,19 @@ class DeviceDb(
                     alignBytes = o.optInt("alignBytes", 512),
                     maxSupportedBinary = optInt("maxSupportedBinary"),
                     easierDowngradeMaxBinary = optInt("easierDowngradeMaxBinary"),
-                    partitionSizeBytes = if (o.isNull("partitionSizeBytes")) null else o.getLong("partitionSizeBytes")
+                    partitionSizeBytes = if (o.isNull("partitionSizeBytes")) null else o.getLong("partitionSizeBytes"),
+                    allowCrossModelDonor = o.optBoolean("allowCrossModelDonor", false)
                 )
-                profiles[p.id] = p
+                if (profiles.put(p.id, p) != null) throw PayloadException("Duplicate donor profile: ${p.id}")
+            }
+            val patches = LinkedHashMap<String, PatchProfile>()
+            if (root.has("patchProfiles")) {
+                val patchArr = root.getJSONArray("patchProfiles")
+                for (i in 0 until patchArr.length()) {
+                    val p = PatchProfile.fromJson(patchArr.getJSONObject(i))
+                    p.validate()
+                    if (patches.put(p.id, p) != null) throw PayloadException("Duplicate patch profile: ${p.id}")
+                }
             }
             val models = LinkedHashMap<String, DeviceModel>()
             val mArr = root.getJSONArray("models")
@@ -156,7 +169,7 @@ class DeviceDb(
                     tier = o.getString("tier"),
                     profileId = if (o.isNull("profileId")) null else o.getString("profileId")
                 )
-                models[m.code] = m
+                if (models.put(m.code, m) != null) throw PayloadException("Duplicate model: ${m.code}")
             }
             val scans = LinkedHashMap<String, ScannedBuild>()
             val sObj = root.getJSONObject("scannedBuilds")
@@ -171,6 +184,7 @@ class DeviceDb(
             return DeviceDb(
                 version = root.optInt("version", 2),
                 profiles = profiles,
+                patchProfiles = patches,
                 models = models,
                 scannedBuilds = scans
             )
@@ -242,6 +256,50 @@ object VerdictEngine {
 
         val model = db.model(device.model)
         val name = model?.name ?: device.model.ifBlank { "Unknown model" }
+        val kind = socKind(device.soc)
+
+        if (kind == SocKind.EXYNOS || kind == SocKind.MEDIATEK) {
+            val chip = if (kind == SocKind.EXYNOS) "Exynos" else "MediaTek"
+            return Verdict(
+                VerdictLevel.NOT_APPLICABLE, "NOT APPLICABLE",
+                "$name · not supported",
+                "Uses ${device.soc.ifBlank { chip }}. $chip phones have no Qualcomm toolsfv boot stage.",
+                null, false, false, false
+            )
+        }
+
+        if (model != null) {
+            if (model.vendor != "qualcomm" || model.tier == "not_applicable") {
+                val detail = if (kind == SocKind.QUALCOMM) {
+                    "The database lists ${model.name} as ${model.soc}, but this phone reports a Qualcomm SoC (${device.soc}). No verified route exists for this variant."
+                } else {
+                    "Uses ${model.soc}. Exynos phones have no Qualcomm toolsfv boot stage."
+                }
+                return Verdict(
+                    VerdictLevel.NOT_APPLICABLE, "NOT APPLICABLE",
+                    "${model.name} · not supported",
+                    detail,
+                    null, false, false, false
+                )
+            }
+            if (model.tier == "ruled_out") {
+                return Verdict(
+                    VerdictLevel.RULED_OUT, "RULED OUT",
+                    "${model.name} · ruled out",
+                    "The stock bootloader of ${model.name} has no toolsfv load path. This model is not compatible, regardless of build or patch.",
+                    null, false, false, false
+                )
+            }
+            if (model.tier == "no_donor") {
+                return Verdict(
+                    VerdictLevel.NO_DONOR, "NO DONOR LOADER",
+                    "${model.name} · no One UI 7 bootloader",
+                    "Shipped with One UI 8 or newer, so no older bootloader with the unlock screen exists.",
+                    null, false, false, false
+                )
+            }
+        }
+
         val fw = device.firmware
         val buildTooNew = fw != null && (fw.yearValue > 2026 || (fw.yearValue == 2026 && fw.monthValue >= 12))
         val oneUiMajor = device.oneUiVersion.substringBefore('.').trim().toIntOrNull()
@@ -256,17 +314,6 @@ object VerdictEngine {
                 VerdictLevel.PATCHED, "PATCHED",
                 "December 2026 patch or newer",
                 "$why is from December 2026 or newer and closes CVE-2026-25302. Refusing to build or write anything.",
-                null, false, false, false
-            )
-        }
-        val kind = socKind(device.soc)
-
-        if (kind == SocKind.EXYNOS || kind == SocKind.MEDIATEK) {
-            val chip = if (kind == SocKind.EXYNOS) "Exynos" else "MediaTek"
-            return Verdict(
-                VerdictLevel.NOT_APPLICABLE, "NOT APPLICABLE",
-                "$name · not supported",
-                "Uses ${device.soc.ifBlank { chip }}. $chip phones have no Qualcomm toolsfv boot stage.",
                 null, false, false, false
             )
         }
@@ -295,20 +342,6 @@ object VerdictEngine {
                 name,
                 "Not in the compatibility database. Universal mode can build from a One UI 7 BL package for this exact model, at your own risk.",
                 null, true, true, true
-            )
-        }
-
-        if (model.vendor != "qualcomm") {
-            val detail = if (kind == SocKind.QUALCOMM) {
-                "The database lists ${model.name} as ${model.soc}, but this phone reports a Qualcomm SoC (${device.soc}). No verified route exists for this variant."
-            } else {
-                "Uses ${model.soc}. Exynos phones have no Qualcomm toolsfv boot stage."
-            }
-            return Verdict(
-                VerdictLevel.NOT_APPLICABLE, "NOT APPLICABLE",
-                "${model.name} · not supported",
-                detail,
-                null, false, false, false
             )
         }
 
@@ -349,18 +382,6 @@ object VerdictEngine {
         }
 
         return when (model.tier) {
-            "ruled_out" -> Verdict(
-                VerdictLevel.RULED_OUT, "RULED OUT",
-                "${model.name} · ruled out",
-                "The stock bootloader has no toolsfv load path.",
-                null, false, false, false
-            )
-            "no_donor" -> Verdict(
-                VerdictLevel.NO_DONOR, "NO DONOR LOADER",
-                "${model.name} · no One UI 7 bootloader",
-                "Shipped with One UI 8 or newer, so no older bootloader with the unlock screen exists.",
-                null, false, false, false
-            )
             "experimental" -> Verdict(
                 VerdictLevel.CANDIDATE, "EXPERIMENTAL",
                 "${model.name} · experimental",

@@ -37,6 +37,9 @@ object PayloadValidator {
         if (len <= 0L || len > Int.MAX_VALUE) return Result(false, "payload size invalid")
         if (expectedSize > 0 && len != expectedSize.toLong()) return Result(false, "size $len differs from saved $expectedSize")
         if (len % BLOCK != 0L) return Result(false, "size $len is not 512-byte aligned")
+        profile.outputSize?.let { expected ->
+            if (len != expected.toLong()) return Result(false, "size $len differs from profile output size $expected")
+        }
         val max = profile.partitionSizeBytes ?: profile.maxPartitionBytes.toLong()
         if (len > max) return Result(false, "payload ($len) larger than toolsfv ($max)")
 
@@ -75,14 +78,13 @@ object PayloadValidator {
             ((head[FFS_HEADER_OFFSET + 21].toInt() and 0xff) shl 8) or
             ((head[FFS_HEADER_OFFSET + 22].toInt() and 0xff) shl 16)
         val packedEnd = FFS_HEADER_OFFSET.toLong() + fsize
-        if (fsize <= 0 || packedEnd > len) return Result(false, "packed file size invalid")
+        if (fsize < FFS_HEADER_SIZE || packedEnd > len) return Result(false, "packed file size invalid")
         var ffsSum = 0
         for (i in 0 until FFS_HEADER_SIZE) {
             val v = if (i == 17 || i == 23) 0 else (head[FFS_HEADER_OFFSET + i].toInt() and 0xff)
             ffsSum = (ffsSum + v) and 0xFF
         }
         if (ffsSum != 0) return Result(false, "FFS header checksum invalid")
-        if (packedEnd >= len) return Result(false, "no padding after packed file")
 
         RandomAccessFile(file, "r").use { raf ->
             raf.seek(packedEnd)

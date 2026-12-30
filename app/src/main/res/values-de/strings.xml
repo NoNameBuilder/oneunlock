@@ -53,6 +53,7 @@
     <string name="gate_device">Gerät erlaubt Schreiben in toolsfv</string>
     <string name="gate_distinct">toolsfv ist getrennt von Bootloader-Partitionen</string>
     <string name="gate_firmware">Originale Stock-Firmware</string>
+    <string name="gate_load_path">BL-Paket hat den toolsfv-Ladepfad</string>
     <string name="gate_locked">Bootloader ist noch gesperrt</string>
     <string name="gate_no_backup">noch keine Sicherung</string>
     <string name="gate_no_payload">keine Nutzlast für dieses Gerät erstellt</string>
@@ -65,6 +66,8 @@
     <string name="gate_target">toolsfv ist ein Blockgerät der richtigen Größe</string>
     <string name="gate_temp">Akkutemperatur sicher (≤ 45 °C)</string>
     <string name="gate_tools">Benötigte Root-Tools verfügbar</string>
+    <string name="load_path_unverified_short">nicht geprüft; vollständiges BL-Paket erneut importieren</string>
+    <string name="load_path_verified_short">QcomBds-QuestLoadDebugToolsFv-Pfad geprüft</string>
     <string name="not_backed_up">nicht gesichert</string>
     <string name="not_checked">nicht geprüft</string>
     <string name="nothing_written">nichts geschrieben</string>
@@ -83,7 +86,11 @@
     <string name="payload_field_verified">geprüft</string>
     <string name="payload_no_builder">Dieses Gerät kann keine Nutzlast erstellen.</string>
     <string name="payload_ok_title">Geprüfte Nutzlast bereit</string>
+    <string name="payload_patch_hint">Die App prüft den toolsfv-Ladepfad in QcomBds (uefi.elf), kontrolliert die festgelegten ABL- und LinuxLoader-Hashes, patcht den OEM-Policy-Stub und prüft die exakte SHA-256 der Ausgabe vor jedem Schreiben.</string>
+    <string name="payload_patch_required">Gepatchter Loader: Importiere das passende BL-Paket %1$s (BL_*.tar.md5 oder zip).</string>
+    <string name="payload_patched_loader">Gepatchtes Loader-Profil: %1$s (experimentell; nicht auf Hardware getestet).</string>
     <string name="payload_pinned_hint">Nutze das exakte One-UI-7-BL-Paket für dein Modell. Nichts wird automatisch heruntergeladen.</string>
+    <string name="payload_pinned_or_patch_hint">Festgelegter Donor: %1$s. Du kannst auch das passende BL-Paket %2$s importieren, um einen geprüften gepatchten Loader zu bauen.</string>
     <string name="payload_required">Importiere Samsungs One-UI-7-BL-Paket für %1$s: BL_*.tar.md5 (oder .zip), abl.elf.lz4 oder rohe abl.elf. Die Datei wird vor dem Erstellen gegen den festen SHA-256 geprüft.</string>
     <string name="payload_saved_title">Gespeicherte Nutzlast (ungeprüft)</string>
     <string name="payload_universal">Universalmodus: Importiere ein One-UI-7-BL-Paket für %1$s — BL_*.tar.md5, dessen .zip, abl.elf.lz4 oder rohe abl.elf.</string>

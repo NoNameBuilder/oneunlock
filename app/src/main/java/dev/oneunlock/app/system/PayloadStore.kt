@@ -23,6 +23,8 @@ class PayloadStore(context: Context) {
         val profileId: String,
         val deviceModel: String,
         val verified: Boolean,
+        val loadPathVerified: Boolean,
+        val loadPathDetail: String,
         val time: Long
     )
 
@@ -45,7 +47,13 @@ class PayloadStore(context: Context) {
         }
     }
 
-    fun save(result: BuildResult, profile: DonorProfile, deviceModel: String): File {
+    fun save(
+        result: BuildResult,
+        profile: DonorProfile,
+        deviceModel: String,
+        loadPathVerified: Boolean,
+        loadPathDetail: String
+    ): File {
         val safeName = result.outputName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "toolsfv-custom.bin" }
         val file = File(dir, safeName)
         val tmp = File(dir, "$safeName.tmp")
@@ -61,6 +69,8 @@ class PayloadStore(context: Context) {
             .putString("profileId", profile.id)
             .putString("deviceModel", deviceModel)
             .putBoolean("verified", result.verifiedExact)
+            .putBoolean("loadPathVerified", loadPathVerified)
+            .putString("loadPathDetail", loadPathDetail)
             .putLong("time", System.currentTimeMillis())
             .apply()
         return file
@@ -98,6 +108,8 @@ class PayloadStore(context: Context) {
             profileId = prefs.getString("profileId", "") ?: "",
             deviceModel = prefs.getString("deviceModel", "") ?: "",
             verified = prefs.getBoolean("verified", false),
+            loadPathVerified = prefs.getBoolean("loadPathVerified", false),
+            loadPathDetail = prefs.getString("loadPathDetail", "") ?: "",
             time = prefs.getLong("time", 0L)
         )
     }

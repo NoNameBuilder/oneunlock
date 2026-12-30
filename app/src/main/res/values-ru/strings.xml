@@ -53,6 +53,7 @@
     <string name="gate_device">Устройство допускает запись в toolsfv</string>
     <string name="gate_distinct">toolsfv отделён от разделов загрузчика</string>
     <string name="gate_firmware">Оригинальная стоковая прошивка</string>
+    <string name="gate_load_path">Пакет BL содержит путь загрузки toolsfv</string>
     <string name="gate_locked">Загрузчик всё ещё заблокирован</string>
     <string name="gate_no_backup">копии ещё нет</string>
     <string name="gate_no_payload">нагрузка для этого устройства не собрана</string>
@@ -65,6 +66,8 @@
     <string name="gate_target">toolsfv — блочное устройство нужного размера</string>
     <string name="gate_temp">Температура батареи в норме (≤ 45 °C)</string>
     <string name="gate_tools">Нужные root-утилиты доступны</string>
+    <string name="load_path_unverified_short">не проверено; импортируйте полный пакет BL заново</string>
+    <string name="load_path_verified_short">Путь QcomBds QuestLoadDebugToolsFv проверен</string>
     <string name="not_backed_up">нет копии</string>
     <string name="not_checked">не проверено</string>
     <string name="nothing_written">ничего не записано</string>
@@ -83,7 +86,11 @@
     <string name="payload_field_verified">проверено</string>
     <string name="payload_no_builder">Это устройство не может собрать нагрузку.</string>
     <string name="payload_ok_title">Проверенная нагрузка готова</string>
+    <string name="payload_patch_hint">Приложение проверяет путь загрузки toolsfv в QcomBds (uefi.elf), сверяет закреплённые хеши ABL и LinuxLoader, патчит заглушку OEM-политики и проверяет точный SHA-256 результата до любой записи.</string>
+    <string name="payload_patch_required">Пропатченный загрузчик: импортируйте соответствующий пакет BL %1$s (BL_*.tar.md5 или zip).</string>
+    <string name="payload_patched_loader">Профиль пропатченного загрузчика: %1$s (экспериментально; не проверено на устройстве).</string>
     <string name="payload_pinned_hint">Используйте точный пакет BL One UI 7 для вашей модели. Ничего не скачивается автоматически.</string>
+    <string name="payload_pinned_or_patch_hint">Закреплённый донор: %1$s. Также можно импортировать соответствующий пакет BL %2$s, чтобы собрать проверенный пропатченный загрузчик.</string>
     <string name="payload_required">Импортируйте пакет BL One UI 7 Samsung для %1$s: BL_*.tar.md5 (или его .zip), abl.elf.lz4 или raw abl.elf. Файл сверяется с закреплённым SHA-256 до сборки.</string>
     <string name="payload_saved_title">Сохранённая нагрузка (не проверена)</string>
     <string name="payload_universal">Универсальный режим: импортируйте пакет BL One UI 7 для %1$s — BL_*.tar.md5, его .zip, abl.elf.lz4 или raw abl.elf.</string>
