@@ -5,6 +5,7 @@
     <string name="backup_failed">Sicherung fehlgeschlagen</string>
     <string name="backup_running">Sicherung läuft…</string>
     <string name="backup_saved">Sicherung gespeichert unter %1$s</string>
+    <string name="brick_warning">Nutzung auf eigenes Risiko. Entsperren kann das Telefon bricken, alle Daten löschen, die Garantie verwirken und Knox auslösen. Wir übernehmen keine Haftung für Bricks oder Schäden.</string>
     <string name="btn_backup">Partitionen sichern</string>
     <string name="btn_check_root">Root prüfen</string>
     <string name="btn_close">Schließen</string>
@@ -75,6 +76,7 @@
     <string name="payload_disabled">Das Erstellen der Nutzlast ist für dieses Gerät deaktiviert.</string>
     <string name="payload_error_failed">Erstellen der Nutzlast fehlgeschlagen: %1$s</string>
     <string name="payload_error_title">Nutzlast nicht erstellt</string>
+    <string name="payload_experimental">Experimentell: Importiere einen älteren One-UI-7-Snapdragon-Donor (BL-Paket oder rohe abl.elf). Ein Nutzer hat ein Fold 7 im Universalmodus von v1.0.1 entsperrt; nicht unabhängig bestätigt — ein Donor eines anderen Modells erfolgt auf eigenes Risiko.</string>
     <string name="payload_field_file">Datei</string>
     <string name="payload_field_sha">sha256</string>
     <string name="payload_field_size">Größe</string>

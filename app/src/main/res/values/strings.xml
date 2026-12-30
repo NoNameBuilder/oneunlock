@@ -6,6 +6,7 @@
     <string name="backup_failed">Backup failed</string>
     <string name="backup_running">backing up…</string>
     <string name="backup_saved">Backup saved to %1$s</string>
+    <string name="brick_warning">Use at your own risk. Unlocking can brick the phone, wipe all data, void the warranty and trip Knox. We are not responsible for any bricks or damage.</string>
     <string name="btn_backup">Back up partitions</string>
     <string name="btn_check_root">Check root</string>
     <string name="btn_close">Close</string>
@@ -76,6 +77,7 @@
     <string name="payload_disabled">Payload building is disabled for this device.</string>
     <string name="payload_error_failed">Payload build failed: %1$s</string>
     <string name="payload_error_title">Payload not built</string>
+    <string name="payload_experimental">Experimental: import an older One UI 7 Snapdragon donor (BL package or raw abl.elf). A user report unlocked a Fold 7 with v1.0.1 universal mode; not independently verified — cross-model donor use is at your own risk.</string>
     <string name="payload_field_file">file</string>
     <string name="payload_field_sha">sha256</string>
     <string name="payload_field_size">size</string>

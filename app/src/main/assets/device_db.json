@@ -1367,7 +1367,7 @@
       "series": "Z",
       "soc": "Snapdragon 8 Elite (SM8750)",
       "vendor": "qualcomm",
-      "tier": "no_donor",
+      "tier": "experimental",
       "profileId": null
     },
     {
@@ -1376,7 +1376,7 @@
       "series": "Z",
       "soc": "Snapdragon 8 Elite (SM8750)",
       "vendor": "qualcomm",
-      "tier": "no_donor",
+      "tier": "experimental",
       "profileId": null
     },
     {
@@ -1385,7 +1385,7 @@
       "series": "Z",
       "soc": "Snapdragon 8 Elite (SM8750)",
       "vendor": "qualcomm",
-      "tier": "no_donor",
+      "tier": "experimental",
       "profileId": null
     },
     {
@@ -1394,7 +1394,7 @@
       "series": "Z",
       "soc": "Snapdragon 8 Elite (SM8750)",
       "vendor": "qualcomm",
-      "tier": "no_donor",
+      "tier": "experimental",
       "profileId": null
     },
     {
@@ -1403,7 +1403,7 @@
       "series": "Z",
       "soc": "Snapdragon 8 Elite (SM8750)",
       "vendor": "qualcomm",
-      "tier": "no_donor",
+      "tier": "experimental",
       "profileId": null
     },
     {
@@ -1412,7 +1412,7 @@
       "series": "Z",
       "soc": "Snapdragon 8 Elite (SM8750)",
       "vendor": "qualcomm",
-      "tier": "no_donor",
+      "tier": "experimental",
       "profileId": null
     },
     {
@@ -1637,7 +1637,7 @@
       "series": "Z",
       "soc": "Snapdragon 8 Elite (SM8750)",
       "vendor": "qualcomm",
-      "tier": "no_donor",
+      "tier": "experimental",
       "profileId": null
     },
     {
@@ -1646,7 +1646,7 @@
       "series": "Z",
       "soc": "Snapdragon 8 Elite (SM8750)",
       "vendor": "qualcomm",
-      "tier": "no_donor",
+      "tier": "experimental",
       "profileId": null
     },
     {
@@ -1655,7 +1655,7 @@
       "series": "Z",
       "soc": "Snapdragon 8 Elite (SM8750)",
       "vendor": "qualcomm",
-      "tier": "no_donor",
+      "tier": "experimental",
       "profileId": null
     },
     {
@@ -1664,7 +1664,7 @@
       "series": "Z",
       "soc": "Snapdragon 8 Elite (SM8750)",
       "vendor": "qualcomm",
-      "tier": "no_donor",
+      "tier": "experimental",
       "profileId": null
     },
     {
@@ -1673,7 +1673,7 @@
       "series": "Z",
       "soc": "Snapdragon 8 Elite (SM8750)",
       "vendor": "qualcomm",
-      "tier": "no_donor",
+      "tier": "experimental",
       "profileId": null
     },
     {
@@ -1682,7 +1682,7 @@
       "series": "Z",
       "soc": "Snapdragon 8 Elite (SM8750)",
       "vendor": "qualcomm",
-      "tier": "no_donor",
+      "tier": "experimental",
       "profileId": null
     }
   ],

@@ -101,6 +101,16 @@
                     android:layout_marginTop="4dp"
                     style="@style/OneUnlock.Mono" />
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/brickWarning"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:lineSpacingMultiplier="1.1"
+                android:text="@string/brick_warning"
+                android:textColor="@color/verdict_amber"
+                android:textSize="11sp" />
         </LinearLayout>
 
         <LinearLayout

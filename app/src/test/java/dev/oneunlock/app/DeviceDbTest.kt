@@ -18,7 +18,7 @@ class DeviceDbTest {
 
     @Test
     fun databaseInvariantsHold() {
-        val tiers = setOf("confirmed", "candidate_high", "candidate_likely", "ruled_out", "not_applicable", "no_donor")
+        val tiers = setOf("confirmed", "candidate_high", "candidate_likely", "ruled_out", "not_applicable", "no_donor", "experimental")
         val results = setOf("UNPATCHED", "PATCHED", "PATCHED-ONLY-STRING", "NO-LOAD-PATH", "NOT_SCANNED")
         for (m in db.models.values) {
             assertTrue("empty code", m.code.isNotBlank())

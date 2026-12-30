@@ -5,6 +5,7 @@
     <string name="backup_failed">Falló la copia</string>
     <string name="backup_running">copiando…</string>
     <string name="backup_saved">Copia guardada en %1$s</string>
+    <string name="brick_warning">Úsalo bajo tu propio riesgo. Desbloquear puede brickear el teléfono, borrar todos los datos, anular la garantía y activar Knox. No somos responsables de ningún brick ni daño.</string>
     <string name="btn_backup">Copiar particiones</string>
     <string name="btn_check_root">Comprobar root</string>
     <string name="btn_close">Cerrar</string>
@@ -75,6 +76,7 @@
     <string name="payload_disabled">La creación de carga está desactivada para este dispositivo.</string>
     <string name="payload_error_failed">Falló la creación de la carga: %1$s</string>
     <string name="payload_error_title">Carga no creada</string>
+    <string name="payload_experimental">Experimental: importa un donante Snapdragon One UI 7 más antiguo (paquete BL o abl.elf sin comprimir). Un usuario desbloqueó un Fold 7 con el modo universal de v1.0.1; no verificado de forma independiente — usar un donante de otro modelo es bajo tu riesgo.</string>
     <string name="payload_field_file">archivo</string>
     <string name="payload_field_sha">sha256</string>
     <string name="payload_field_size">tamaño</string>

@@ -5,6 +5,7 @@
     <string name="backup_failed">Copia a eșuat</string>
     <string name="backup_running">se salvează…</string>
     <string name="backup_saved">Copie salvată în %1$s</string>
+    <string name="brick_warning">Folosește pe propriul risc. Deblocarea poate brickui telefonul, șterge toate datele, anula garanția și declanșa Knox. Nu suntem responsabili pentru niciun brick sau daună.</string>
     <string name="btn_backup">Salvează partițiile</string>
     <string name="btn_check_root">Verifică root</string>
     <string name="btn_close">Închide</string>
@@ -75,6 +76,7 @@
     <string name="payload_disabled">Construirea payload-ului este dezactivată pentru acest dispozitiv.</string>
     <string name="payload_error_failed">Construirea payload-ului a eșuat: %1$s</string>
     <string name="payload_error_title">Payload neconstruit</string>
+    <string name="payload_experimental">Experimental: importă un donor Snapdragon One UI 7 mai vechi (pachet BL sau abl.elf brut). Un raport de utilizator a deblocat un Fold 7 cu modul universal v1.0.1; neverificat independent — folosirea unui donor de la alt model este pe riscul tău.</string>
     <string name="payload_field_file">fișier</string>
     <string name="payload_field_sha">sha256</string>
     <string name="payload_field_size">dimensiune</string>

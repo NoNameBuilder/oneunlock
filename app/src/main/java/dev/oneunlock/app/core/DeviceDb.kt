@@ -361,6 +361,12 @@ object VerdictEngine {
                 "Shipped with One UI 8 or newer, so no older bootloader with the unlock screen exists.",
                 null, false, false, false
             )
+            "experimental" -> Verdict(
+                VerdictLevel.CANDIDATE, "EXPERIMENTAL",
+                "${model.name} · experimental",
+                "Shipped on One UI 8 with no One UI 7 bootloader. A user report says a Fold 7 unlocked with v1.0.1 universal mode using an older Snapdragon donor; not independently verified. Expert mode only — cross-model donor use is at your own risk.",
+                null, true, true, true
+            )
             "confirmed" -> {
                 if (scan?.result == "UNPATCHED") {
                     return Verdict(

@@ -5,6 +5,7 @@
     <string name="backup_failed">Ошибка сохранения копии</string>
     <string name="backup_running">сохранение…</string>
     <string name="backup_saved">Копия сохранена в %1$s</string>
+    <string name="brick_warning">Используйте на свой риск. Разблокировка может превратить телефон в кирпич, стереть все данные, лишить гарантии и задействовать Knox. Мы не несём ответственности за кирпичи и ущерб.</string>
     <string name="btn_backup">Сохранить разделы</string>
     <string name="btn_check_root">Проверить root</string>
     <string name="btn_close">Закрыть</string>
@@ -75,6 +76,7 @@
     <string name="payload_disabled">Сборка нагрузки отключена для этого устройства.</string>
     <string name="payload_error_failed">Ошибка сборки нагрузки: %1$s</string>
     <string name="payload_error_title">Нагрузка не собрана</string>
+    <string name="payload_experimental">Экспериментально: импортируйте старый донор Snapdragon One UI 7 (пакет BL или raw abl.elf). По сообщению пользователя, Fold 7 был разблокирован в универсальном режиме v1.0.1; независимо не проверено — донор от другой модели используется на ваш риск.</string>
     <string name="payload_field_file">файл</string>
     <string name="payload_field_sha">sha256</string>
     <string name="payload_field_size">размер</string>

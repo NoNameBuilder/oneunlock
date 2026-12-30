@@ -5,6 +5,7 @@
     <string name="backup_failed">Échec de la sauvegarde</string>
     <string name="backup_running">sauvegarde…</string>
     <string name="backup_saved">Sauvegarde enregistrée dans %1$s</string>
+    <string name="brick_warning">À utiliser à vos risques et périls. Le déverrouillage peut briquer le téléphone, effacer toutes les données, annuler la garantie et déclencher Knox. Nous ne sommes responsables d’aucun brick ni dommage.</string>
     <string name="btn_backup">Sauvegarder les partitions</string>
     <string name="btn_check_root">Vérifier root</string>
     <string name="btn_close">Fermer</string>
@@ -75,6 +76,7 @@
     <string name="payload_disabled">La création de charge est désactivée pour cet appareil.</string>
     <string name="payload_error_failed">Échec de création de la charge : %1$s</string>
     <string name="payload_error_title">Charge non créée</string>
+    <string name="payload_experimental">Expérimental : importez un ancien donneur Snapdragon One UI 7 (paquet BL ou abl.elf brut). Un utilisateur a déverrouillé un Fold 7 avec le mode universel v1.0.1 ; non vérifié indépendamment — l’utilisation d’un donneur d’un autre modèle est à vos risques.</string>
     <string name="payload_field_file">fichier</string>
     <string name="payload_field_sha">sha256</string>
     <string name="payload_field_size">taille</string>

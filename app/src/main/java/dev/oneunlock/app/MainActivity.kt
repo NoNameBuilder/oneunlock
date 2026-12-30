@@ -68,6 +68,7 @@ class MainActivity : AppCompatActivity() {
     private var preflightRaw: Map<String, String>? = null
     private var gates: List<Gate> = emptyList()
     private var acked: Boolean = false
+    private var writeCompleted = false
     private var currentPage = -1
     private var stepIndex = 0
 
@@ -302,15 +303,19 @@ class MainActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------------ payload page
 
+    private fun isExperimentalModel(): Boolean = db.model(device.model)?.tier == "experimental"
+
     private fun expectedProfile(): DonorProfile? {
         val v = verdict ?: return null
         if (!v.canBuildPayload) return null
-        return db.profile(v.profileId) ?: DonorProfile.generic(device.model)
+        return db.profile(v.profileId) ?: DonorProfile.generic(device.model, allowCrossModelDonor = isExperimentalModel())
     }
 
     private fun profileFor(saved: PayloadStore.SavedPayload?): DonorProfile? {
         if (saved == null) return expectedProfile()
-        return db.profile(saved.profileId) ?: if (saved.profileId == "generic") DonorProfile.generic(device.model) else null
+        return db.profile(saved.profileId) ?: if (saved.profileId == "generic") {
+            DonorProfile.generic(device.model, allowCrossModelDonor = isExperimentalModel())
+        } else null
     }
 
     private fun bindPayloadPage() {
@@ -331,7 +336,11 @@ class MainActivity : AppCompatActivity() {
         page.btnPickFile.isEnabled = true
         page.btnPickFile.alpha = 1f
         if (profile.id == "generic") {
-            page.payloadRequirement.text = getString(R.string.payload_universal, device.model.ifBlank { "?" })
+            page.payloadRequirement.text = if (isExperimentalModel()) {
+                getString(R.string.payload_experimental)
+            } else {
+                getString(R.string.payload_universal, device.model.ifBlank { "?" })
+            }
             page.payloadProfileNote.text = getString(
                 R.string.payload_universal_cap, humanSize(profile.maxPartitionBytes.toLong())
             )
@@ -381,6 +390,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 val saved = withContext(Dispatchers.IO) { store.save(result, profile, device.model) }
                 savedPayload = store.current()
+                writeCompleted = false
                 preflightRaw = null
                 gates = emptyList()
                 renderPayloadResult(result, profile, saved)
@@ -499,7 +509,12 @@ class MainActivity : AppCompatActivity() {
             recomputeGates()
         }
         page.btnPrev.setOnClickListener { if (!busy && stepIndex > 0) { stepIndex--; renderStep() } }
-        page.btnNext.setOnClickListener { if (!busy && stepIndex < STEP_COUNT - 1) { stepIndex++; renderStep() } }
+        page.btnNext.setOnClickListener {
+            if (!busy && stepIndex < STEP_COUNT - 1 && currentStepCompleted()) {
+                stepIndex++
+                renderStep()
+            }
+        }
         page.btnPreflight.setOnClickListener { runPreflight() }
         page.btnDryRun.setOnClickListener { runDryRun() }
         page.btnDiagnostics.setOnClickListener { shareDiagnostics() }
@@ -872,6 +887,23 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun backupDone(): Boolean {
+        val f = File(store.backupDir, "toolsfv-orig.bin")
+        return f.isFile && f.length() > 0
+    }
+
+    private fun currentStepCompleted(): Boolean {
+        val v = verdict ?: return false
+        if (v.level == VerdictLevel.UNLOCKED) return true
+        return when (stepIndex) {
+            0 -> savedPayload?.let { payloadMatchesDevice(it) } == true
+            1 -> device.isRooted && device.persistentOemByte?.lowercase() == "01"
+            2 -> backupDone()
+            3 -> writeCompleted && savedPayload?.let { payloadMatchesDevice(it) } == true
+            else -> true
+        }
+    }
+
     private fun updateWriteButton() {
         val page = b.pageUnlock
         val v = verdict
@@ -906,7 +938,7 @@ class MainActivity : AppCompatActivity() {
         page.btnDryRun.alpha = if (busy) 0.45f else 1f
         page.btnPrev.isEnabled = !busy && stepIndex > 0
         page.btnPrev.alpha = if (page.btnPrev.isEnabled) 1f else 0.35f
-        page.btnNext.isEnabled = !busy && stepIndex < STEP_COUNT - 1
+        page.btnNext.isEnabled = !busy && stepIndex < STEP_COUNT - 1 && currentStepCompleted()
         page.btnNext.alpha = if (page.btnNext.isEnabled) 1f else 0.35f
     }
 
@@ -1139,7 +1171,7 @@ class MainActivity : AppCompatActivity() {
         }
         val dialog = AlertDialog.Builder(this)
             .setTitle(getString(R.string.write_dialog_title))
-            .setMessage(getString(R.string.write_dialog_msg, saved.file.name, saved.size, saved.sha256))
+            .setMessage(getString(R.string.write_dialog_msg, saved.file.name, saved.size, saved.sha256) + "\n\n" + getString(R.string.brick_warning))
             .setView(container)
             .setPositiveButton(getString(R.string.write_dialog_positive), null)
             .setNegativeButton(getString(R.string.cancel), null)
@@ -1211,6 +1243,7 @@ class MainActivity : AppCompatActivity() {
                     UnlockOps.write(saved.file.absolutePath, saved.sha256, saved.size.toLong(), store.backupDir)
                 }
                 val out = r.output.trim()
+                if (out.contains("WRITE_GOOD") || out.contains("WRITE_NOT_NEEDED")) writeCompleted = true
                 pageWriteText(when {
                     out.contains("WRITE_GOOD") -> getString(R.string.write_good)
                     out.contains("WRITE_NOT_NEEDED") -> getString(R.string.write_not_needed)
@@ -1251,7 +1284,7 @@ class MainActivity : AppCompatActivity() {
         }
         val dialog = AlertDialog.Builder(this)
             .setTitle(getString(R.string.relock_dialog_title))
-            .setMessage(getString(R.string.relock_dialog_msg))
+            .setMessage(getString(R.string.relock_dialog_msg) + "\n\n" + getString(R.string.brick_warning))
             .setView(container)
             .setPositiveButton(getString(R.string.btn_relock), null)
             .setNegativeButton(getString(R.string.cancel), null)
