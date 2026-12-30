@@ -26,8 +26,7 @@
     <string name="gate_ack_todo">tick the checkbox in step 4</string>
     <string name="gate_backup">toolsfv backup matches the live partition</string>
     <string name="gate_backup2">Second backup copy matches the live partition</string>
-    <string name="gate_battery">Battery at least 50%</string>
-    <string name="gate_charge">Charging or battery at least 75%</string>
+    <string name="gate_battery">Battery at least 25%</string>
     <string name="gate_device">Device allows toolsfv write</string>
     <string name="gate_distinct">toolsfv is separate from bootloader partitions</string>
     <string name="gate_locked">Bootloader is still locked</string>

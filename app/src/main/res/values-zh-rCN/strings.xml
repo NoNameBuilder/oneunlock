@@ -25,8 +25,7 @@
     <string name="gate_ack_todo">请勾选步骤 4 中的复选框</string>
     <string name="gate_backup">toolsfv 备份与当前分区一致</string>
     <string name="gate_backup2">第二份备份与当前分区一致</string>
-    <string name="gate_battery">电量至少 50%</string>
-    <string name="gate_charge">正在充电或电量至少 75%</string>
+    <string name="gate_battery">电量至少 25%</string>
     <string name="gate_device">设备允许写入 toolsfv</string>
     <string name="gate_distinct">toolsfv 与引导程序分区相互独立</string>
     <string name="gate_locked">引导程序仍处于锁定状态</string>

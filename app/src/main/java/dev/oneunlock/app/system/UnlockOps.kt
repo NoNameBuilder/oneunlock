@@ -111,7 +111,7 @@ object UnlockOps {
             if [ "${'$'}(id -u)" != "0" ]; then echo WRITE_STOPPED_NO_ROOT; exit 2; fi
             if [ ! -b "${'$'}D" ]; then echo WRITE_STOPPED_NOT_BLOCK_DEVICE; exit 2; fi
             CAP=${'$'}(cat /sys/class/power_supply/battery/capacity 2>/dev/null || echo -1)
-            if [ "${'$'}CAP" -ge 0 ] && [ "${'$'}CAP" -lt 50 ]; then echo WRITE_STOPPED_LOW_BATTERY; exit 2; fi
+            if [ "${'$'}CAP" -ge 0 ] && [ "${'$'}CAP" -lt 25 ]; then echo WRITE_STOPPED_LOW_BATTERY; exit 2; fi
             REAL=${'$'}(readlink -f "${'$'}D" 2>/dev/null || echo "${'$'}D")
             case "${'$'}REAL" in /dev/block/*) ;; *) echo WRITE_STOPPED_BAD_TARGET; exit 2 ;; esac
             TM=${'$'}(stat -c '%t:%T' "${'$'}REAL" 2>/dev/null || echo x)

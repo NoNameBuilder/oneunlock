@@ -25,8 +25,7 @@
     <string name="gate_ack_todo">marque a caixa no passo 4</string>
     <string name="gate_backup">O backup do toolsfv confere com a partição ativa</string>
     <string name="gate_backup2">O segundo backup confere com a partição ativa</string>
-    <string name="gate_battery">Bateria com pelo menos 50%</string>
-    <string name="gate_charge">Carregando ou bateria com pelo menos 75%</string>
+    <string name="gate_battery">Bateria com pelo menos 25%</string>
     <string name="gate_device">O dispositivo permite gravar no toolsfv</string>
     <string name="gate_distinct">toolsfv é separado das partições do bootloader</string>
     <string name="gate_locked">O bootloader ainda está bloqueado</string>

@@ -25,8 +25,7 @@
     <string name="gate_ack_todo">marca la casilla del paso 4</string>
     <string name="gate_backup">La copia de toolsfv coincide con la partición activa</string>
     <string name="gate_backup2">La segunda copia coincide con la partición activa</string>
-    <string name="gate_battery">Batería al menos 50%</string>
-    <string name="gate_charge">Cargando o batería al menos 75%</string>
+    <string name="gate_battery">Batería al menos 25%</string>
     <string name="gate_device">El dispositivo permite escribir en toolsfv</string>
     <string name="gate_distinct">toolsfv está separado de las particiones del bootloader</string>
     <string name="gate_locked">El bootloader sigue bloqueado</string>

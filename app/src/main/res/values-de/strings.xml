@@ -25,8 +25,7 @@
     <string name="gate_ack_todo">Haken in Schritt 4 setzen</string>
     <string name="gate_backup">toolsfv-Sicherung entspricht der aktiven Partition</string>
     <string name="gate_backup2">Zweite Sicherung entspricht der aktiven Partition</string>
-    <string name="gate_battery">Akku mindestens 50 %</string>
-    <string name="gate_charge">Lädt oder Akku mindestens 75 %</string>
+    <string name="gate_battery">Akku mindestens 25 %</string>
     <string name="gate_device">Gerät erlaubt Schreiben in toolsfv</string>
     <string name="gate_distinct">toolsfv ist getrennt von Bootloader-Partitionen</string>
     <string name="gate_locked">Bootloader ist noch gesperrt</string>

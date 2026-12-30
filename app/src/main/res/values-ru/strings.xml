@@ -25,8 +25,7 @@
     <string name="gate_ack_todo">отметьте флажок на шаге 4</string>
     <string name="gate_backup">Копия toolsfv совпадает с текущим разделом</string>
     <string name="gate_backup2">Вторая резервная копия совпадает с текущим разделом</string>
-    <string name="gate_battery">Батарея не менее 50%</string>
-    <string name="gate_charge">Зарядка или батарея не менее 75%</string>
+    <string name="gate_battery">Батарея не менее 25%</string>
     <string name="gate_device">Устройство допускает запись в toolsfv</string>
     <string name="gate_distinct">toolsfv отделён от разделов загрузчика</string>
     <string name="gate_locked">Загрузчик всё ещё заблокирован</string>

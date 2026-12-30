@@ -588,18 +588,13 @@ class MainActivity : AppCompatActivity() {
         g.add(Gate(getString(R.string.gate_tools), toolsOk, if (toolsOk) "dd, blockdev, sha256sum, od, sync, readlink, stat, df" else "missing: $missingTools"))
 
         val bat = device.batteryPercent
-        g.add(Gate(getString(R.string.gate_battery), bat >= 50, if (bat < 0) getString(R.string.state_unknown) else "$bat%"))
+        g.add(Gate(getString(R.string.gate_battery), bat >= 25, if (bat < 0) getString(R.string.state_unknown) else "$bat%"))
 
         val tempRaw = raw["BAT_TEMP"]?.toIntOrNull() ?: -1
         val tempC = if (tempRaw > 0) tempRaw / 10f else device.batteryTempC.toFloat()
         val tempOk = tempC < 0f || tempC <= 45f
         g.add(Gate(getString(R.string.gate_temp), tempOk, if (tempC < 0f) getString(R.string.state_unknown) else String.format(Locale.US, "%.1f °C", tempC)))
 
-        val statusRaw = raw["BAT_STATUS"].orEmpty().lowercase(Locale.US)
-        val capRaw = raw["BAT_CAP"]?.toIntOrNull()?.takeIf { it >= 0 } ?: device.batteryPercent
-        val isCharging = statusRaw.contains("charging") || statusRaw.contains("full") || device.charging
-        val chargeOk = isCharging || capRaw >= 75
-        g.add(Gate(getString(R.string.gate_charge), chargeOk, "status=" + statusRaw.ifBlank { "?" } + " · " + (if (capRaw >= 0) "$capRaw%" else getString(R.string.state_unknown))))
 
         val payloadSha = raw["PAYLOAD_SHA"] ?: "missing"
         val payloadSize = raw["PAYLOAD_SIZE"]?.toLongOrNull() ?: 0L

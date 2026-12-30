@@ -25,8 +25,7 @@
     <string name="gate_ack_todo">cochez la case à l’étape 4</string>
     <string name="gate_backup">La sauvegarde toolsfv correspond à la partition active</string>
     <string name="gate_backup2">La seconde sauvegarde correspond à la partition active</string>
-    <string name="gate_battery">Batterie au moins 50 %</string>
-    <string name="gate_charge">En charge ou batterie au moins 75 %</string>
+    <string name="gate_battery">Batterie au moins 25 %</string>
     <string name="gate_device">L’appareil autorise l’écriture dans toolsfv</string>
     <string name="gate_distinct">toolsfv est distinct des partitions du bootloader</string>
     <string name="gate_locked">Le bootloader est toujours verrouillé</string>
