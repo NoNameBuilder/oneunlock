@@ -34,16 +34,6 @@
     <string name="gate_payload">Carga verificada no disco</string>
     <string name="gate_root">Shell root (uid=0)</string>
     <string name="gate_target">toolsfv é um dispositivo de bloco do tamanho certo</string>
-    <string name="guide_not_listed_body">%1$s pode funcionar no modo universal se tiver o caminho toolsfv Qualcomm.</string>
-    <string name="guide_not_listed_title">Não está na lista</string>
-    <string name="guide_reason_candidate">Funciona em builds UNPATCHED escaneadas; builds novas podem estar corrigidas. Modo especialista.</string>
-    <string name="guide_reason_confirmed">Confirmado em hardware.</string>
-    <string name="guide_reason_no_donor">Saiu com One UI 8.5 — não existe bootloader One UI 7.</string>
-    <string name="guide_reason_not_applicable">Usa %1$s — sem caminho toolsfv Qualcomm.</string>
-    <string name="guide_reason_ruled_out">O bootloader original não tem caminho toolsfv.</string>
-    <string name="guide_result_donor">Doador necessário: %1$s</string>
-    <string name="guide_search_hint">Buscar modelo ou nome…</string>
-    <string name="guide_warning_short">Desbloquear apaga todos os dados e aciona o Knox para sempre. Não instale atualizações OTA depois.</string>
     <string name="not_backed_up">sem backup</string>
     <string name="not_checked">não verificado</string>
     <string name="nothing_written">nada gravado</string>
@@ -92,9 +82,7 @@
     <string name="row_root">Root</string>
     <string name="row_soc">SoC</string>
     <string name="row_software">Software</string>
-    <string name="section_compatibility">Compatibilidade</string>
-    <string name="section_payload">Carga</string>
-    <string name="section_result">Resultado</string>
+    <string name="section_device">Dispositivo</string>
     <string name="section_software">Software</string>
     <string name="section_status">Status</string>
     <string name="state_locked">Bloqueado</string>
@@ -116,16 +104,11 @@
     <string name="step5_body_short">1. Desligue e desconecte o cabo.\n2. Segure Vol Up + Vol Down e conecte até o aviso aparecer.\n3. Solte, segure Vol Up ~4 s → “Unlock bootloader?”.\n4. Pressione Vol Up = sim. O telefone apaga e reinicia.</string>
     <string name="step5_title">Modo Download</string>
     <string name="step_name_backup">Backup</string>
+    <string name="step_name_payload">Carga</string>
     <string name="step_name_prepare">Preparação</string>
     <string name="step_name_unlock">Desbloquear</string>
     <string name="step_name_write">Gravar</string>
     <string name="step_pager_title">Passo %1$d de %2$d · %3$s</string>
-    <string name="tier_candidate_high">ALTA CONFIANÇA</string>
-    <string name="tier_candidate_likely">CANDIDATO PROVÁVEL</string>
-    <string name="tier_confirmed">CONFIRMADO</string>
-    <string name="tier_no_donor">SEM BOOTLOADER DOADOR</string>
-    <string name="tier_not_applicable">NÃO SE APLICA</string>
-    <string name="tier_ruled_out">DESCARTADO</string>
     <string name="unlock_flow">Desbloqueio</string>
     <string name="value_binary">Bit %1$s</string>
     <string name="verify_not_unlocked">NÃO DESBLOQUEADO</string>

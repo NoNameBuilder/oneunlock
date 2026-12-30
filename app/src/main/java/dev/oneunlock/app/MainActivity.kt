@@ -11,8 +11,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
-import android.view.inputmethod.EditorInfo
-import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -22,7 +20,6 @@ import androidx.core.content.ContextCompat
 import dev.oneunlock.app.core.BuildResult
 import dev.oneunlock.app.core.DeviceDb
 import dev.oneunlock.app.core.DeviceInfo
-import dev.oneunlock.app.core.DeviceModel
 import dev.oneunlock.app.core.DonorProfile
 import dev.oneunlock.app.core.PayloadBuilder
 import dev.oneunlock.app.core.PayloadException
@@ -63,12 +60,9 @@ class MainActivity : AppCompatActivity() {
     private var currentPage = -1
     private var stepIndex = 0
 
-    private val guideLabels = ArrayList<String>()
-    private val guideModels = HashMap<String, DeviceModel>()
-
     companion object {
         private const val REQ_PICK = 4101
-        private const val STEP_COUNT = 4
+        private const val STEP_COUNT = 5
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -86,7 +80,6 @@ class MainActivity : AppCompatActivity() {
         bindDevicePage()
         bindPayloadPage()
         bindUnlockPage()
-        setupGuide()
         renderPreflight()
         renderStep()
         refreshDevice()
@@ -100,8 +93,8 @@ class MainActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ tabs
 
     private fun setupTabs() {
-        val pages = listOf(b.pageDevice.root, b.pagePayload.root, b.pageUnlock.root, b.pageGuide.root)
-        val ids = listOf(R.id.tab_device, R.id.tab_payload, R.id.tab_unlock, R.id.tab_guide)
+        val pages = listOf(b.pageDevice.root, b.pageUnlock.root)
+        val ids = listOf(R.id.tab_device, R.id.tab_unlock)
         b.bottomTab.setOnMenuItemClickListener { item ->
             val idx = ids.indexOf(item.itemId)
             if (idx >= 0) {
@@ -138,8 +131,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun animateCardsIn(page: View) {
-        val scroll = page as? ViewGroup ?: return
-        val inner = scroll.getChildAt(0) as? ViewGroup ?: return
+        val inner = page as? ViewGroup ?: return
         for (i in 0 until inner.childCount) {
             val child = inner.getChildAt(i)
             child.animate().cancel()
@@ -293,12 +285,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun bindPayloadPage() {
-        b.pagePayload.btnPickFile.setOnClickListener { pickPayloadInput() }
+        b.pageUnlock.btnPickFile.setOnClickListener { pickPayloadInput() }
     }
 
     private fun renderPayloadRequirement() {
         val v = verdict ?: return
-        val page = b.pagePayload
+        val page = b.pageUnlock
         val profile = expectedProfile()
         if (profile == null) {
             page.payloadRequirement.text = getString(R.string.payload_disabled)
@@ -346,8 +338,8 @@ class MainActivity : AppCompatActivity() {
         }
         if (busy) return
         busy = true
-        b.pagePayload.btnPickFile.isEnabled = false
-        b.pagePayload.btnPickFile.alpha = 0.45f
+        b.pageUnlock.btnPickFile.isEnabled = false
+        b.pageUnlock.btnPickFile.alpha = 0.45f
         scope.launch {
             try {
                 val result = withContext(Dispatchers.IO) {
@@ -370,8 +362,8 @@ class MainActivity : AppCompatActivity() {
                 showResultSection(getString(R.string.payload_error_title), R.color.verdict_red, getString(R.string.payload_error_failed, e.message ?: e.javaClass.simpleName))
             } finally {
                 busy = false
-                b.pagePayload.btnPickFile.isEnabled = true
-                b.pagePayload.btnPickFile.alpha = 1f
+                b.pageUnlock.btnPickFile.isEnabled = true
+                b.pageUnlock.btnPickFile.alpha = 1f
                 updateWriteButton()
             }
         }
@@ -388,7 +380,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showResultSection(title: String, colorRes: Int, body: String) {
-        val page = b.pagePayload
+        val page = b.pageUnlock
         page.payloadResultSection.visibility = View.VISIBLE
         page.payloadResultTitle.text = title
         page.payloadResultTitle.setTextColor(ContextCompat.getColor(this, colorRes))
@@ -427,7 +419,7 @@ class MainActivity : AppCompatActivity() {
     private fun renderSavedPayload() {
         val saved = savedPayload
         if (saved == null || !payloadMatchesDevice(saved)) {
-            b.pagePayload.payloadResultSection.visibility = View.GONE
+            b.pageUnlock.payloadResultSection.visibility = View.GONE
             updateWriteButton()
             return
         }
@@ -529,9 +521,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderStep() {
         val page = b.pageUnlock
-        val steps = listOf(page.stepPrepare, page.stepBackup, page.stepWrite, page.stepUnlock)
+        val steps = listOf(page.stepPayload, page.stepPrepare, page.stepBackup, page.stepWrite, page.stepUnlock)
         val names = listOf(
-            R.string.step_name_prepare, R.string.step_name_backup,
+            R.string.step_name_payload, R.string.step_name_prepare, R.string.step_name_backup,
             R.string.step_name_write, R.string.step_name_unlock
         )
         page.stepTitle.text = getString(R.string.step_pager_title, stepIndex + 1, STEP_COUNT, getString(names[stepIndex]))
@@ -840,87 +832,6 @@ class MainActivity : AppCompatActivity() {
             renderPreflight()
             updateWriteButton()
         }
-    }
-
-    // ------------------------------------------------------------------ guide page
-
-    private fun setupGuide() {
-        val order = listOf("S23", "S24", "S25", "S26", "Z")
-        val models = db.models.values.sortedWith(
-            compareBy<DeviceModel> { m ->
-                val idx = order.indexOf(m.series)
-                if (idx < 0) 99 else idx
-            }.thenBy { it.name }.thenBy { it.code }
-        )
-        guideLabels.clear()
-        guideModels.clear()
-        for (m in models) {
-            val label = "${m.name} · ${m.code}"
-            guideLabels.add(label)
-            guideModels[label] = m
-        }
-        val adapter = ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, guideLabels)
-        b.pageGuide.guideSearch.setAdapter(adapter)
-        b.pageGuide.guideSearch.setOnItemClickListener { _, _, position, _ ->
-            val label = guideLabels.getOrNull(position) ?: return@setOnItemClickListener
-            b.pageGuide.guideSearch.setText(label)
-            b.pageGuide.guideSearch.setSelection(label.length)
-            renderCompatibility(guideModels[label])
-        }
-        b.pageGuide.guideSearch.setOnEditorActionListener { v, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE) {
-                val text = b.pageGuide.guideSearch.text.toString().trim()
-                val match = guideLabels.firstOrNull { it.equals(text, ignoreCase = true) }
-                if (match != null) renderCompatibility(guideModels[match]) else renderUnknown(text)
-                true
-            } else false
-        }
-    }
-
-    private fun showGuideResult(title: String, colorRes: Int, body: String) {
-        val page = b.pageGuide
-        page.guideResult.visibility = View.VISIBLE
-        page.guideResultTitle.text = title
-        page.guideResultTitle.setTextColor(ContextCompat.getColor(this, colorRes))
-        page.guideResultBody.text = body
-        page.guideResult.alpha = 0f
-        page.guideResult.translationY = dp(8).toFloat()
-        page.guideResult.animate().alpha(1f).translationY(0f).setDuration(200)
-            .setInterpolator(DecelerateInterpolator(1.6f)).start()
-    }
-
-    private fun renderUnknown(text: String) {
-        val name = text.ifBlank { getString(R.string.state_unknown) }
-        showGuideResult(
-            getString(R.string.guide_not_listed_title) + " · " + name,
-            R.color.verdict_amber,
-            getString(R.string.guide_not_listed_body, name)
-        )
-    }
-
-    private fun renderCompatibility(model: DeviceModel?) {
-        if (model == null) {
-            renderUnknown(b.pageGuide.guideSearch.text.toString())
-            return
-        }
-        val profile = db.profile(model.profileId)
-        val (labelRes, colorRes, reason) = when {
-            model.vendor != "qualcomm" -> Triple(R.string.tier_not_applicable, R.color.verdict_gray, getString(R.string.guide_reason_not_applicable, model.soc))
-            model.tier == "ruled_out" -> Triple(R.string.tier_ruled_out, R.color.verdict_gray, getString(R.string.guide_reason_ruled_out))
-            model.tier == "no_donor" -> Triple(R.string.tier_no_donor, R.color.verdict_amber, getString(R.string.guide_reason_no_donor))
-            model.tier == "confirmed" -> Triple(R.string.tier_confirmed, R.color.verdict_green, getString(R.string.guide_reason_confirmed))
-            model.tier == "candidate_high" -> Triple(R.string.tier_candidate_high, R.color.verdict_blue, getString(R.string.guide_reason_candidate))
-            model.tier == "candidate_likely" -> Triple(R.string.tier_candidate_likely, R.color.verdict_blue, getString(R.string.guide_reason_candidate))
-            else -> Triple(R.string.state_unknown, R.color.verdict_gray, "")
-        }
-        val body = buildString {
-            append(model.code)
-            append(" · ")
-            append(model.soc)
-            if (reason.isNotBlank()) append("\n").append(reason)
-            if (profile?.donorBuild != null) append("\n").append(getString(R.string.guide_result_donor, profile.donorBuild))
-        }
-        showGuideResult("${model.name} · ${getString(labelRes)}", colorRes, body)
     }
 
     // ------------------------------------------------------------------ helpers

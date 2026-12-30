@@ -35,16 +35,6 @@
     <string name="gate_payload">Payload verified on disk</string>
     <string name="gate_root">Root shell (uid=0)</string>
     <string name="gate_target">toolsfv is a block device of the right size</string>
-    <string name="guide_not_listed_body">%1$s may still work in universal mode if it has the Qualcomm toolsfv boot path.</string>
-    <string name="guide_not_listed_title">Not in the list</string>
-    <string name="guide_reason_candidate">Works on scanned UNPATCHED builds; newer builds may be patched. Expert mode.</string>
-    <string name="guide_reason_confirmed">Confirmed on hardware.</string>
-    <string name="guide_reason_no_donor">Shipped on One UI 8.5 — no One UI 7 bootloader exists.</string>
-    <string name="guide_reason_not_applicable">Uses %1$s — no Qualcomm toolsfv boot path.</string>
-    <string name="guide_reason_ruled_out">Stock bootloader has no toolsfv load path.</string>
-    <string name="guide_result_donor">Required donor: %1$s</string>
-    <string name="guide_search_hint">Search model or name…</string>
-    <string name="guide_warning_short">Unlocking wipes all data and permanently trips Knox. Never install OTA updates afterwards.</string>
     <string name="not_backed_up">not backed up</string>
     <string name="not_checked">not checked</string>
     <string name="nothing_written">nothing written</string>
@@ -93,9 +83,7 @@
     <string name="row_root">Root</string>
     <string name="row_soc">SoC</string>
     <string name="row_software">Software</string>
-    <string name="section_compatibility">Compatibility</string>
-    <string name="section_payload">Payload</string>
-    <string name="section_result">Result</string>
+    <string name="section_device">Device</string>
     <string name="section_software">Software</string>
     <string name="section_status">Status</string>
     <string name="state_locked">Locked</string>
@@ -117,16 +105,11 @@
     <string name="step5_body_short">1. Power off and unplug.\n2. Hold Vol Up + Vol Down, plug in until the warning appears.\n3. Release, hold Vol Up ~4 s → “Unlock bootloader?”.\n4. Press Vol Up = yes. Phone wipes and restarts.</string>
     <string name="step5_title">Download mode</string>
     <string name="step_name_backup">Backup</string>
+    <string name="step_name_payload">Payload</string>
     <string name="step_name_prepare">Prepare</string>
     <string name="step_name_unlock">Unlock</string>
     <string name="step_name_write">Write</string>
     <string name="step_pager_title">Step %1$d of %2$d · %3$s</string>
-    <string name="tier_candidate_high">HIGH CONFIDENCE</string>
-    <string name="tier_candidate_likely">LIKELY CANDIDATE</string>
-    <string name="tier_confirmed">CONFIRMED</string>
-    <string name="tier_no_donor">NO DONOR LOADER</string>
-    <string name="tier_not_applicable">NOT APPLICABLE</string>
-    <string name="tier_ruled_out">RULED OUT</string>
     <string name="unlock_flow">Unlock flow</string>
     <string name="value_binary">Bit %1$s</string>
     <string name="verify_not_unlocked">NOT UNLOCKED</string>

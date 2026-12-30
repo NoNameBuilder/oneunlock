@@ -1,28 +1,116 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/unlockPageRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/oneunlock_bg"
-    android:fillViewport="true"
-    android:overScrollMode="always"
-    android:scrollbars="vertical">
+    android:orientation="vertical"
+    android:paddingHorizontal="10dp">
 
-    <LinearLayout
-        android:id="@+id/unlockPageRoot"
+    <dev.oneuiproject.oneui.widget.RoundedLinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_card"
         android:orientation="vertical"
-        android:paddingHorizontal="10dp"
-        android:paddingBottom="112dp">
+        android:paddingHorizontal="18dp"
+        android:paddingVertical="16dp">
 
-        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_card"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:background="@drawable/bg_icon_tile"
+                android:backgroundTint="@color/verdict_blue"
+                android:importantForAccessibility="no"
+                android:padding="5dp"
+                android:src="@drawable/ic_sec_unlock" />
+
+            <TextView
+                android:id="@+id/stepTitle"
+                style="@style/OneUnlock.SectionTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="@string/unlock_flow" />
+
+            <dev.oneunlock.app.widget.DottedLeaderView
+                android:layout_width="0dp"
+                android:layout_height="4dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/stepPayload"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/payloadRequirement"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="sec"
+                android:lineSpacingMultiplier="1.14"
+                android:text="@string/checking_device"
+                android:textColor="@color/oneunlock_text_primary"
+                android:textSize="13.5sp" />
+
+            <TextView
+                android:id="@+id/payloadProfileNote"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                style="@style/OneUnlock.CardBody"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnPickFile"
+                style="@style/OneUnlock.ButtonColored"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/btn_import_bl" />
+
+            <LinearLayout
+                android:id="@+id/payloadResultSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/payloadResultTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sec"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/payloadResultBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    style="@style/OneUnlock.Mono" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/stepPrepare"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
             android:orientation="vertical"
-            android:paddingHorizontal="18dp"
-            android:paddingVertical="16dp">
+            android:visibility="gone">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -30,312 +118,274 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <ImageView
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
-                    android:background="@drawable/bg_icon_tile"
-                    android:backgroundTint="@color/verdict_blue"
-                    android:importantForAccessibility="no"
-                    android:padding="5dp"
-                    android:src="@drawable/ic_sec_unlock" />
+                <TextView
+                    style="@style/OneUnlock.StepTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/step1_title" />
 
                 <TextView
-                    android:id="@+id/stepTitle"
-                    style="@style/OneUnlock.SectionTitle"
+                    android:id="@+id/rootStateText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:text="@string/unlock_flow" />
-
-                <dev.oneunlock.app.widget.DottedLeaderView
-                    android:layout_width="0dp"
-                    android:layout_height="4dp"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/stepPrepare"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="vertical">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        style="@style/OneUnlock.StepTitle"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/step1_title" />
-
-                    <TextView
-                        android:id="@+id/rootStateText"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        style="@style/OneUnlock.Mono"
-                        android:text="@string/not_checked" />
-                </LinearLayout>
-
-                <Button
-                    android:id="@+id/btnCheckRoot"
-                    style="@style/OneUnlock.Button"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="@string/btn_check_root" />
-
-                <TextView
-                    style="@style/OneUnlock.StepTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:text="@string/step2_title" />
-
-                <TextView
-                    style="@style/OneUnlock.CardBody"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:textSize="12sp"
-                    android:text="@string/step2_body" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
-
-                    <Button
-                        android:id="@+id/btnEnableOem"
-                        style="@style/OneUnlock.Button"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1.25"
-                        android:minWidth="0dp"
-                        android:paddingHorizontal="6dp"
-                        android:text="@string/btn_enable_switch" />
-
-                    <Button
-                        android:id="@+id/btnOpenDev"
-                        style="@style/OneUnlock.ButtonTransparent"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:layout_weight="1.2"
-                        android:minWidth="0dp"
-                        android:paddingHorizontal="6dp"
-                        android:text="@string/btn_dev_options" />
-
-                    <Button
-                        android:id="@+id/btnVerifyOem"
-                        style="@style/OneUnlock.Button"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:layout_weight="0.85"
-                        android:minWidth="0dp"
-                        android:paddingHorizontal="6dp"
-                        android:text="@string/btn_verify" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/oemStateText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
                     style="@style/OneUnlock.Mono"
                     android:text="@string/not_checked" />
             </LinearLayout>
 
-            <LinearLayout
-                android:id="@+id/stepBackup"
+            <Button
+                android:id="@+id/btnCheckRoot"
+                style="@style/OneUnlock.Button"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="vertical"
-                android:visibility="gone">
+                android:layout_marginTop="6dp"
+                android:text="@string/btn_check_root" />
 
-                <TextView
-                    style="@style/OneUnlock.StepTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/step3_title" />
-
-                <TextView
-                    style="@style/OneUnlock.CardBody"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:textSize="12sp"
-                    android:text="@string/step3_body" />
-
-                <Button
-                    android:id="@+id/btnBackup"
-                    style="@style/OneUnlock.Button"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:text="@string/btn_backup" />
-
-                <TextView
-                    android:id="@+id/backupText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    style="@style/OneUnlock.Mono"
-                    android:text="@string/not_backed_up" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/stepWrite"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <TextView
-                    style="@style/OneUnlock.StepTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/step4_title" />
-
-                <TextView
-                    android:id="@+id/preflightSummary"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:fontFamily="sec"
-                    android:textSize="12.5sp"
-                    android:text="@string/preflight_not_run" />
-
-                <LinearLayout
-                    android:id="@+id/preflightRows"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:orientation="vertical" />
-
-                <Button
-                    android:id="@+id/btnPreflight"
-                    style="@style/OneUnlock.Button"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/btn_run_checks" />
-
-                <CheckBox
-                    android:id="@+id/chkAcknowledge"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:buttonTint="@color/verdict_blue"
-                    android:fontFamily="sec"
-                    android:text="@string/ack_text"
-                    android:textColor="@color/oneunlock_text_primary"
-                    android:textSize="11.5sp" />
-
-                <Button
-                    android:id="@+id/btnWrite"
-                    style="@style/OneUnlock.ButtonColored"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/btn_write" />
-
-                <TextView
-                    android:id="@+id/writeText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    style="@style/OneUnlock.Mono"
-                    android:text="@string/nothing_written" />
-
-                <Button
-                    android:id="@+id/btnRestore"
-                    style="@style/OneUnlock.ButtonTransparent"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="@string/btn_restore" />
-
-                <TextView
-                    android:id="@+id/restoreText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    style="@style/OneUnlock.Mono"
-                    android:text="" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/stepUnlock"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <TextView
-                    style="@style/OneUnlock.StepTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/step5_title" />
-
-                <TextView
-                    style="@style/OneUnlock.CardBody"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:textSize="12.5sp"
-                    android:text="@string/step5_body_short" />
-
-                <Button
-                    android:id="@+id/btnVerifyUnlock"
-                    style="@style/OneUnlock.Button"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:text="@string/btn_verify_unlock" />
-
-                <TextView
-                    android:id="@+id/verifyText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    style="@style/OneUnlock.Mono"
-                    android:text="@string/not_checked" />
-            </LinearLayout>
-
-            <LinearLayout
+            <TextView
+                style="@style/OneUnlock.StepTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
+                android:text="@string/step2_title" />
+
+            <TextView
+                style="@style/OneUnlock.CardBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textSize="12sp"
+                android:text="@string/step2_body" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
                 android:orientation="horizontal">
 
                 <Button
-                    android:id="@+id/btnPrev"
+                    android:id="@+id/btnEnableOem"
+                    style="@style/OneUnlock.Button"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1.25"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="6dp"
+                    android:text="@string/btn_enable_switch" />
+
+                <Button
+                    android:id="@+id/btnOpenDev"
                     style="@style/OneUnlock.ButtonTransparent"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/btn_prev" />
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1.2"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="6dp"
+                    android:text="@string/btn_dev_options" />
 
                 <Button
-                    android:id="@+id/btnNext"
-                    style="@style/OneUnlock.ButtonColored"
+                    android:id="@+id/btnVerifyOem"
+                    style="@style/OneUnlock.Button"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1"
-                    android:text="@string/btn_next" />
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="0.85"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="6dp"
+                    android:text="@string/btn_verify" />
             </LinearLayout>
-        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
-    </LinearLayout>
-</androidx.core.widget.NestedScrollView>
+
+            <TextView
+                android:id="@+id/oemStateText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                style="@style/OneUnlock.Mono"
+                android:text="@string/not_checked" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/stepBackup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                style="@style/OneUnlock.StepTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/step3_title" />
+
+            <TextView
+                style="@style/OneUnlock.CardBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textSize="12sp"
+                android:text="@string/step3_body" />
+
+            <Button
+                android:id="@+id/btnBackup"
+                style="@style/OneUnlock.Button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="@string/btn_backup" />
+
+            <TextView
+                android:id="@+id/backupText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                style="@style/OneUnlock.Mono"
+                android:text="@string/not_backed_up" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/stepWrite"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                style="@style/OneUnlock.StepTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/step4_title" />
+
+            <TextView
+                android:id="@+id/preflightSummary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="sec"
+                android:textSize="12.5sp"
+                android:text="@string/preflight_not_run" />
+
+            <LinearLayout
+                android:id="@+id/preflightRows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="vertical" />
+
+            <Button
+                android:id="@+id/btnPreflight"
+                style="@style/OneUnlock.Button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/btn_run_checks" />
+
+            <CheckBox
+                android:id="@+id/chkAcknowledge"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:buttonTint="@color/verdict_blue"
+                android:fontFamily="sec"
+                android:text="@string/ack_text"
+                android:textColor="@color/oneunlock_text_primary"
+                android:textSize="11.5sp" />
+
+            <Button
+                android:id="@+id/btnWrite"
+                style="@style/OneUnlock.ButtonColored"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/btn_write" />
+
+            <TextView
+                android:id="@+id/writeText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                style="@style/OneUnlock.Mono"
+                android:text="@string/nothing_written" />
+
+            <Button
+                android:id="@+id/btnRestore"
+                style="@style/OneUnlock.ButtonTransparent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/btn_restore" />
+
+            <TextView
+                android:id="@+id/restoreText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                style="@style/OneUnlock.Mono"
+                android:text="" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/stepUnlock"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                style="@style/OneUnlock.StepTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/step5_title" />
+
+            <TextView
+                style="@style/OneUnlock.CardBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textSize="12.5sp"
+                android:text="@string/step5_body_short" />
+
+            <Button
+                android:id="@+id/btnVerifyUnlock"
+                style="@style/OneUnlock.Button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="@string/btn_verify_unlock" />
+
+            <TextView
+                android:id="@+id/verifyText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                style="@style/OneUnlock.Mono"
+                android:text="@string/not_checked" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnPrev"
+                style="@style/OneUnlock.ButtonTransparent"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/btn_prev" />
+
+            <Button
+                android:id="@+id/btnNext"
+                style="@style/OneUnlock.ButtonColored"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:text="@string/btn_next" />
+        </LinearLayout>
+    </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+</LinearLayout>

@@ -34,16 +34,6 @@
     <string name="gate_payload">Нагрузка проверена на диске</string>
     <string name="gate_root">Root-оболочка (uid=0)</string>
     <string name="gate_target">toolsfv — блочное устройство нужного размера</string>
-    <string name="guide_not_listed_body">%1$s может работать в универсальном режиме, если есть путь toolsfv Qualcomm.</string>
-    <string name="guide_not_listed_title">Нет в списке</string>
-    <string name="guide_reason_candidate">Работает на проверенных UNPATCHED-сборках; новые сборки могут быть закрыты. Экспертный режим.</string>
-    <string name="guide_reason_confirmed">Подтверждено на устройстве.</string>
-    <string name="guide_reason_no_donor">Вышел на One UI 8.5 — загрузчика One UI 7 не существует.</string>
-    <string name="guide_reason_not_applicable">Использует %1$s — нет пути toolsfv Qualcomm.</string>
-    <string name="guide_reason_ruled_out">В стоковом загрузчике нет пути toolsfv.</string>
-    <string name="guide_result_donor">Нужный донор: %1$s</string>
-    <string name="guide_search_hint">Поиск модели или названия…</string>
-    <string name="guide_warning_short">Разблокировка стирает все данные и навсегда запускает Knox. Не устанавливайте OTA-обновления после.</string>
     <string name="not_backed_up">нет копии</string>
     <string name="not_checked">не проверено</string>
     <string name="nothing_written">ничего не записано</string>
@@ -92,9 +82,7 @@
     <string name="row_root">Root</string>
     <string name="row_soc">SoC</string>
     <string name="row_software">ПО</string>
-    <string name="section_compatibility">Совместимость</string>
-    <string name="section_payload">Полезная нагрузка</string>
-    <string name="section_result">Результат</string>
+    <string name="section_device">Устройство</string>
     <string name="section_software">ПО</string>
     <string name="section_status">Состояние</string>
     <string name="state_locked">Заблокирован</string>
@@ -116,16 +104,11 @@
     <string name="step5_body_short">1. Выключите телефон и отключите кабель.\n2. Зажмите Vol Up + Vol Down и подключите кабель до предупреждения.\n3. Отпустите, держите Vol Up ~4 с → «Unlock bootloader?».\n4. Нажмите Vol Up = да. Телефон сотрётся и перезагрузится.</string>
     <string name="step5_title">Режим загрузки</string>
     <string name="step_name_backup">Копия</string>
+    <string name="step_name_payload">Нагрузка</string>
     <string name="step_name_prepare">Подготовка</string>
     <string name="step_name_unlock">Разблокировка</string>
     <string name="step_name_write">Запись</string>
     <string name="step_pager_title">Шаг %1$d из %2$d · %3$s</string>
-    <string name="tier_candidate_high">ВЫСОКАЯ ВЕРОЯТНОСТЬ</string>
-    <string name="tier_candidate_likely">ВЕРОЯТНЫЙ КАНДИДАТ</string>
-    <string name="tier_confirmed">ПОДТВЕРЖДЕНО</string>
-    <string name="tier_no_donor">НЕТ ДОНОРСКОГО ЗАГРУЗЧИКА</string>
-    <string name="tier_not_applicable">НЕ ПРИМЕНИМО</string>
-    <string name="tier_ruled_out">ИСКЛЮЧЕНО</string>
     <string name="unlock_flow">Разблокировка</string>
     <string name="value_binary">Бит %1$s</string>
     <string name="verify_not_unlocked">НЕ РАЗБЛОКИРОВАН</string>

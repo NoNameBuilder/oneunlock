@@ -34,16 +34,6 @@
     <string name="gate_payload">Payload verificat pe disc</string>
     <string name="gate_root">Shell root (uid=0)</string>
     <string name="gate_target">toolsfv e bloc de dimensiunea potrivită</string>
-    <string name="guide_not_listed_body">%1$s poate funcționa în mod universal dacă are calea toolsfv Qualcomm.</string>
-    <string name="guide_not_listed_title">Nu e în listă</string>
-    <string name="guide_reason_candidate">Funcționează pe build-urile scanate UNPATCHED; build-urile noi pot fi patch-uite. Mod expert.</string>
-    <string name="guide_reason_confirmed">Confirmat pe hardware.</string>
-    <string name="guide_reason_no_donor">A venit cu One UI 8.5 — nu există bootloader One UI 7.</string>
-    <string name="guide_reason_not_applicable">Folosește %1$s — fără cale toolsfv Qualcomm.</string>
-    <string name="guide_reason_ruled_out">Bootloaderul stock nu are calea toolsfv.</string>
-    <string name="guide_result_donor">Donator necesar: %1$s</string>
-    <string name="guide_search_hint">Caută modelul sau numele…</string>
-    <string name="guide_warning_short">Deblocarea șterge toate datele și arde definitiv Knox. Nu instala actualizări OTA după aceea.</string>
     <string name="not_backed_up">fără copie</string>
     <string name="not_checked">neverificat</string>
     <string name="nothing_written">nimic scris</string>
@@ -92,9 +82,7 @@
     <string name="row_root">Root</string>
     <string name="row_soc">SoC</string>
     <string name="row_software">Software</string>
-    <string name="section_compatibility">Compatibilitate</string>
-    <string name="section_payload">Payload</string>
-    <string name="section_result">Rezultat</string>
+    <string name="section_device">Dispozitiv</string>
     <string name="section_software">Software</string>
     <string name="section_status">Stare</string>
     <string name="state_locked">Blocat</string>
@@ -116,16 +104,11 @@
     <string name="step5_body_short">1. Oprește telefonul și scoate cablul.\n2. Ține Vol Up + Vol Down și conectează cablul până apare avertismentul.\n3. Dă drumul, ține Vol Up ~4 s → „Unlock bootloader?”.\n4. Apasă Vol Up = da. Telefonul se șterge și repornește.</string>
     <string name="step5_title">Mod Download</string>
     <string name="step_name_backup">Copie</string>
+    <string name="step_name_payload">Payload</string>
     <string name="step_name_prepare">Pregătire</string>
     <string name="step_name_unlock">Deblocare</string>
     <string name="step_name_write">Scriere</string>
     <string name="step_pager_title">Pasul %1$d din %2$d · %3$s</string>
-    <string name="tier_candidate_high">ÎNCREDERE MARE</string>
-    <string name="tier_candidate_likely">CANDIDAT PROBABIL</string>
-    <string name="tier_confirmed">CONFIRMAT</string>
-    <string name="tier_no_donor">FĂRĂ BOOTLOADER DONATOR</string>
-    <string name="tier_not_applicable">NU SE APLICĂ</string>
-    <string name="tier_ruled_out">EXCLUS</string>
     <string name="unlock_flow">Flux de deblocare</string>
     <string name="value_binary">Bit %1$s</string>
     <string name="verify_not_unlocked">NEDEBLOCAT</string>

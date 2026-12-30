@@ -34,16 +34,6 @@
     <string name="gate_payload">Charge vérifiée sur le disque</string>
     <string name="gate_root">Shell root (uid=0)</string>
     <string name="gate_target">toolsfv est un périphérique bloc de bonne taille</string>
-    <string name="guide_not_listed_body">%1$s peut fonctionner en mode universel s’il a le chemin toolsfv Qualcomm.</string>
-    <string name="guide_not_listed_title">Absent de la liste</string>
-    <string name="guide_reason_candidate">Fonctionne sur les builds UNPATCHED analysés ; les plus récents peuvent être corrigés. Mode expert.</string>
-    <string name="guide_reason_confirmed">Confirmé sur matériel.</string>
-    <string name="guide_reason_no_donor">Livré avec One UI 8.5 — aucun bootloader One UI 7 n’existe.</string>
-    <string name="guide_reason_not_applicable">Utilise %1$s — pas de chemin toolsfv Qualcomm.</string>
-    <string name="guide_reason_ruled_out">Le bootloader d’origine n’a pas de chemin toolsfv.</string>
-    <string name="guide_result_donor">Donneur requis : %1$s</string>
-    <string name="guide_search_hint">Rechercher un modèle…</string>
-    <string name="guide_warning_short">Le déverrouillage efface toutes les données et déclenche Knox définitivement. N’installez pas de mises à jour OTA ensuite.</string>
     <string name="not_backed_up">non sauvegardé</string>
     <string name="not_checked">non vérifié</string>
     <string name="nothing_written">rien d’écrit</string>
@@ -92,9 +82,7 @@
     <string name="row_root">Root</string>
     <string name="row_soc">SoC</string>
     <string name="row_software">Logiciel</string>
-    <string name="section_compatibility">Compatibilité</string>
-    <string name="section_payload">Charge utile</string>
-    <string name="section_result">Résultat</string>
+    <string name="section_device">Appareil</string>
     <string name="section_software">Logiciel</string>
     <string name="section_status">État</string>
     <string name="state_locked">Verrouillé</string>
@@ -116,16 +104,11 @@
     <string name="step5_body_short">1. Éteignez et débranchez.\n2. Maintenez Vol Up + Vol Down, branchez jusqu’à l’avertissement.\n3. Relâchez, maintenez Vol Up ~4 s → « Unlock bootloader? ».\n4. Appuyez sur Vol Up = oui. Le téléphone s’efface et redémarre.</string>
     <string name="step5_title">Mode Download</string>
     <string name="step_name_backup">Sauvegarde</string>
+    <string name="step_name_payload">Charge</string>
     <string name="step_name_prepare">Préparation</string>
     <string name="step_name_unlock">Déverrouiller</string>
     <string name="step_name_write">Écriture</string>
     <string name="step_pager_title">Étape %1$d sur %2$d · %3$s</string>
-    <string name="tier_candidate_high">FIABLE</string>
-    <string name="tier_candidate_likely">CANDIDAT PROBABLE</string>
-    <string name="tier_confirmed">CONFIRMÉ</string>
-    <string name="tier_no_donor">AUCUN BOOTLOADER DONNEUR</string>
-    <string name="tier_not_applicable">NON APPLICABLE</string>
-    <string name="tier_ruled_out">EXCLU</string>
     <string name="unlock_flow">Déverrouillage</string>
     <string name="value_binary">Bit %1$s</string>
     <string name="verify_not_unlocked">NON DÉVERROUILLÉ</string>

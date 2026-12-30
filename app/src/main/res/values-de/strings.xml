@@ -34,16 +34,6 @@
     <string name="gate_payload">Nutzlast auf dem Speicher geprüft</string>
     <string name="gate_root">Root-Shell (uid=0)</string>
     <string name="gate_target">toolsfv ist ein Blockgerät der richtigen Größe</string>
-    <string name="guide_not_listed_body">%1$s kann im Universalmodus funktionieren, wenn es den Qualcomm-toolsfv-Pfad hat.</string>
-    <string name="guide_not_listed_title">Nicht in der Liste</string>
-    <string name="guide_reason_candidate">Funktioniert auf gescannten UNPATCHED-Builds; neuere können gepatcht sein. Expertenmodus.</string>
-    <string name="guide_reason_confirmed">Auf Hardware bestätigt.</string>
-    <string name="guide_reason_no_donor">Erschien mit One UI 8.5 — kein One UI 7-Bootloader existiert.</string>
-    <string name="guide_reason_not_applicable">Nutzt %1$s — kein Qualcomm-toolsfv-Pfad.</string>
-    <string name="guide_reason_ruled_out">Der Stock-Bootloader hat keinen toolsfv-Pfad.</string>
-    <string name="guide_result_donor">Benötigter Spender: %1$s</string>
-    <string name="guide_search_hint">Modell oder Namen suchen…</string>
-    <string name="guide_warning_short">Entsperren löscht alle Daten und setzt Knox dauerhaft. Danach keine OTA-Updates installieren.</string>
     <string name="not_backed_up">nicht gesichert</string>
     <string name="not_checked">nicht geprüft</string>
     <string name="nothing_written">nichts geschrieben</string>
@@ -92,9 +82,7 @@
     <string name="row_root">Root</string>
     <string name="row_soc">SoC</string>
     <string name="row_software">Software</string>
-    <string name="section_compatibility">Kompatibilität</string>
-    <string name="section_payload">Nutzlast</string>
-    <string name="section_result">Ergebnis</string>
+    <string name="section_device">Gerät</string>
     <string name="section_software">Software</string>
     <string name="section_status">Status</string>
     <string name="state_locked">Gesperrt</string>
@@ -116,16 +104,11 @@
     <string name="step5_body_short">1. Ausschalten und Kabel abziehen.\n2. Vol Up + Vol Down halten, einstecken bis die Warnung erscheint.\n3. Loslassen, Vol Up ~4 s halten → „Unlock bootloader?“.\n4. Vol Up = Ja. Gerät löscht sich und startet neu.</string>
     <string name="step5_title">Download-Modus</string>
     <string name="step_name_backup">Sicherung</string>
+    <string name="step_name_payload">Nutzlast</string>
     <string name="step_name_prepare">Vorbereitung</string>
     <string name="step_name_unlock">Entsperren</string>
     <string name="step_name_write">Schreiben</string>
     <string name="step_pager_title">Schritt %1$d von %2$d · %3$s</string>
-    <string name="tier_candidate_high">HOHE SICHERHEIT</string>
-    <string name="tier_candidate_likely">WAHRSCHEINLICHER KANDIDAT</string>
-    <string name="tier_confirmed">BESTÄTIGT</string>
-    <string name="tier_no_donor">KEIN SPENDER-BOOTLOADER</string>
-    <string name="tier_not_applicable">NICHT ANWENDBAR</string>
-    <string name="tier_ruled_out">AUSGESCHLOSSEN</string>
     <string name="unlock_flow">Entsperrung</string>
     <string name="value_binary">Bit %1$s</string>
     <string name="verify_not_unlocked">NICHT ENTSPERRT</string>

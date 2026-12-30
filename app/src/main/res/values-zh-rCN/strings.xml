@@ -34,16 +34,6 @@
     <string name="gate_payload">负载已通过磁盘校验</string>
     <string name="gate_root">Root shell (uid=0)</string>
     <string name="gate_target">toolsfv 是大小正确的块设备</string>
-    <string name="guide_not_listed_body">如果 %1$s 具备 Qualcomm toolsfv 引导路径，仍可使用通用模式。</string>
-    <string name="guide_not_listed_title">不在列表中</string>
-    <string name="guide_reason_candidate">在已扫描的 UNPATCHED 版本上可用；较新版本可能已修复。专家模式。</string>
-    <string name="guide_reason_confirmed">已在真机上确认。</string>
-    <string name="guide_reason_no_donor">出厂即为 One UI 8.5 — 不存在 One UI 7 引导程序。</string>
-    <string name="guide_reason_not_applicable">使用 %1$s — 没有 Qualcomm toolsfv 引导路径。</string>
-    <string name="guide_reason_ruled_out">原厂引导程序没有 toolsfv 加载路径。</string>
-    <string name="guide_result_donor">所需引导程序：%1$s</string>
-    <string name="guide_search_hint">搜索型号或名称…</string>
-    <string name="guide_warning_short">解锁会清除所有数据并永久触发 Knox。之后请勿安装 OTA 更新。</string>
     <string name="not_backed_up">未备份</string>
     <string name="not_checked">未检查</string>
     <string name="nothing_written">未写入任何内容</string>
@@ -92,9 +82,7 @@
     <string name="row_root">Root</string>
     <string name="row_soc">处理器</string>
     <string name="row_software">软件</string>
-    <string name="section_compatibility">兼容性</string>
-    <string name="section_payload">负载</string>
-    <string name="section_result">结果</string>
+    <string name="section_device">设备</string>
     <string name="section_software">软件</string>
     <string name="section_status">状态</string>
     <string name="state_locked">已锁定</string>
@@ -116,16 +104,11 @@
     <string name="step5_body_short">1. 关机并拔掉数据线。\n2. 按住 Vol Up + Vol Down，插入数据线直到出现警告。\n3. 松开，按住 Vol Up 约 4 秒 → “Unlock bootloader?”。\n4. 按 Vol Up = 是。手机将清除数据并重启。</string>
     <string name="step5_title">下载模式</string>
     <string name="step_name_backup">备份</string>
+    <string name="step_name_payload">负载</string>
     <string name="step_name_prepare">准备</string>
     <string name="step_name_unlock">解锁</string>
     <string name="step_name_write">写入</string>
     <string name="step_pager_title">第 %1$d/%2$d 步 · %3$s</string>
-    <string name="tier_candidate_high">高可信度</string>
-    <string name="tier_candidate_likely">可能适用</string>
-    <string name="tier_confirmed">已确认</string>
-    <string name="tier_no_donor">无可用引导程序</string>
-    <string name="tier_not_applicable">不适用</string>
-    <string name="tier_ruled_out">已排除</string>
     <string name="unlock_flow">解锁流程</string>
     <string name="value_binary">二进制 %1$s</string>
     <string name="verify_not_unlocked">未解锁</string>

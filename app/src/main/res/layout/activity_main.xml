@@ -18,16 +18,8 @@
             layout="@layout/page_device" />
 
         <include
-            android:id="@+id/pagePayload"
-            layout="@layout/page_payload" />
-
-        <include
             android:id="@+id/pageUnlock"
             layout="@layout/page_unlock" />
-
-        <include
-            android:id="@+id/pageGuide"
-            layout="@layout/page_guide" />
     </FrameLayout>
 
     <dev.oneuiproject.oneui.widget.BottomTabLayout
@@ -37,6 +29,6 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal|bottom"
         app:layout_location="bottom_floating_blur"
-        app:maxVisibleTabs="4"
+        app:maxVisibleTabs="2"
         app:menu="@menu/menu_bottom" />
 </dev.oneuiproject.oneui.layout.ToolbarLayout>
