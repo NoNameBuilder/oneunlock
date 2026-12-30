@@ -5,6 +5,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
 import java.util.zip.GZIPInputStream
+import org.tukaani.xz.LZMAInputStream
 import java.util.zip.ZipFile
 
 enum class LoadPathStatus { VERIFIED, NO_LOAD_PATH, NO_QCOMBDS, UNVERIFIED }
@@ -35,6 +36,7 @@ object BlPackageAnalyzer {
     private const val QUEST_LOG = "[QUEST] QuestLoadDebugToolsFv : MountDesiredFVFromPartition returned"
     private const val QUEST_MARKER = "QuestLoadDebugToolsFv"
     private const val QCOMBDS_DLL = "QcomBds.dll"
+    private const val LZMA_SECTION_GUID = "ee4e5898-3914-4259-9d6e-dc7bd79403cf"
     private const val MARKER_TOOLS_FV = "tools.fv"
     private const val MARKER_FV_REGION = "FV_Region"
     private const val MARKER_TOOLSFV = "toolsfv"
@@ -86,9 +88,22 @@ object BlPackageAnalyzer {
         )
     }
 
+    private data class FvData(val data: ByteArray, val base: Int)
+
     fun analyzeUefiImage(image: ByteArray): BlInspection {
-        val dxeFvs = ArrayList<ByteArray>()
+        val dxeFvs = ArrayList<FvData>()
         val seenHashes = HashSet<String>()
+        fun addFv(data: ByteArray, base: Int): Boolean {
+            if (data.size < base + 0x48) return false
+            if (String(data, base + 0x28, 4, Charsets.US_ASCII) != FV_SIG) return false
+            val hlen = u16le(data, base + 0x30)
+            val len = u64le(data, base + 0x20)
+            if (hlen < 0x38 || hlen > 0x1000 || len <= 0x48 || len > Int.MAX_VALUE || base.toLong() + len > data.size.toLong()) return false
+            val h = PayloadBuilder.sha256Hex(data)
+            if (!seenHashes.add(h)) return false
+            dxeFvs.add(FvData(data, base))
+            return true
+        }
         var candidates = 0
         var i = 0
         while (i + 3 <= image.size && candidates < MAX_GZIP_CANDIDATES) {
@@ -100,22 +115,47 @@ object BlPackageAnalyzer {
                     null
                 }
                 if (out != null && out.size > 0x30 && String(out, 0x30, 4, Charsets.US_ASCII) == FV_SIG) {
-                    val h = PayloadBuilder.sha256Hex(out)
-                    if (seenHashes.add(h)) dxeFvs.add(out)
+                    addFv(out, 8)
                 }
             }
             i++
         }
+        var p = 0
+        var rawCount = 0
+        while (p + 0x48 <= image.size && rawCount < MAX_GZIP_CANDIDATES) {
+            if (image[p + 0x28] == '_'.code.toByte() && image[p + 0x29] == 'F'.code.toByte() &&
+                image[p + 0x2a] == 'V'.code.toByte() && image[p + 0x2b] == 'H'.code.toByte()
+            ) {
+                val len = u64le(image, p + 0x20)
+                val hlen = u16le(image, p + 0x30)
+                if (hlen in 0x38..0x1000 && len > 0x48 && len <= Int.MAX_VALUE && p.toLong() + len <= image.size.toLong()) {
+                    rawCount++
+                    val slice = image.copyOfRange(p, p + len.toInt())
+                    addFv(slice, 0)
+                    for (inner in extractLzmaFvs(slice, 0)) {
+                        val innerBase = when {
+                            inner.size >= 0x34 && String(inner, 0x30, 4, Charsets.US_ASCII) == FV_SIG -> 8
+                            inner.size >= 0x2c && String(inner, 0x28, 4, Charsets.US_ASCII) == FV_SIG -> 0
+                            else -> -1
+                        }
+                        if (innerBase >= 0) addFv(inner, innerBase)
+                    }
+                    p += len.toInt()
+                    continue
+                }
+            }
+            p += 4
+        }
         if (dxeFvs.isEmpty()) {
             return BlInspection(
                 loadPath = LoadPathStatus.UNVERIFIED,
-                detail = "No Samsung gzip-compressed DXE firmware volume was found in uefi.elf; the toolsfv load path cannot be verified."
+                detail = "No Samsung DXE firmware volume was found in uefi.elf; the toolsfv load path cannot be verified."
             )
         }
         val candidatesFound = ArrayList<Candidate>()
-        for (fvData in dxeFvs) {
-            val fvHash = PayloadBuilder.sha256Hex(fvData)
-            for (pe in extractPeModules(fvData)) {
+        for (fv in dxeFvs) {
+            val fvHash = PayloadBuilder.sha256Hex(fv.data)
+            for (pe in extractPeModules(fv.data, fv.base)) {
                 if (pe.containsAscii(QUEST_MARKER) || pe.containsAscii(QCOMBDS_DLL)) {
                     candidatesFound.add(Candidate(pe, fvHash))
                 }
@@ -332,10 +372,95 @@ object BlPackageAnalyzer {
         return PeInfo(text, textRva, sections)
     }
 
-    private fun extractPeModules(fvData: ByteArray): List<ByteArray> {
+    private fun extractLzmaFvs(fvData: ByteArray, base: Int): List<ByteArray> {
         val out = ArrayList<ByteArray>()
-        if (fvData.size < 8 + 0x48) return out
-        val base = 8
+        if (fvData.size < base + 0x48) return out
+        if (String(fvData, base + 0x28, 4, Charsets.US_ASCII) != FV_SIG) return out
+        val hlen = u16le(fvData, base + 0x30)
+        if (hlen < 0x38 || hlen > 0x1000) return out
+        val fvLenLong = u64le(fvData, base + 0x20)
+        if (fvLenLong <= 0 || fvLenLong > Int.MAX_VALUE) return out
+        val fvLen = fvLenLong.toInt()
+        if (base.toLong() + fvLen > fvData.size.toLong() || hlen > fvLen) return out
+        val fvEnd = base + fvLen
+        var cursor = alignUp(base + hlen, 8)
+        var files = 0
+        while (cursor + 24 <= fvEnd && files < 4096) {
+            val hdr = fvData.copyOfRange(cursor, cursor + 24)
+            if (hdr.all { (it.toInt() and 0xFF) == 0xFF }) break
+            val fileType = fvData[cursor + 18].toInt() and 0xFF
+            val attrs = fvData[cursor + 19].toInt() and 0xFF
+            var size = u24le(fvData, cursor + 20)
+            var headerSize = 24
+            if (size == 0xFFFFFF) {
+                if ((attrs and 0x01) == 0 || cursor + 32 > fvEnd) break
+                val large = u64le(fvData, cursor + 24)
+                if (large <= 0 || large > Int.MAX_VALUE) break
+                size = large.toInt()
+                headerSize = 32
+            }
+            if (size < headerSize || cursor.toLong() + size > fvEnd.toLong()) break
+            if (fileType != 0xF0) {
+                var sp = cursor + headerSize
+                var guard = 0
+                while (sp + 4 <= cursor + size && guard < 512) {
+                    guard++
+                    var secSize = u24le(fvData, sp)
+                    var secHeader = 4
+                    if (secSize == 0xFFFFFF) {
+                        if (sp + 8 > cursor + size) break
+                        val large = u32le(fvData, sp + 4).toLong() and 0xFFFFFFFFL
+                        if (large <= 0 || large > Int.MAX_VALUE) break
+                        secSize = large.toInt()
+                        secHeader = 8
+                    }
+                    if (secSize < secHeader || sp.toLong() + secSize > cursor.toLong() + size) break
+                    val secType = fvData[sp + 3].toInt() and 0xFF
+                    if (secType == 0x02 && secSize >= 24) {
+                        val guid = fvData.copyOfRange(sp + 4, sp + 20)
+                        if (guid.contentEquals(uuidBytesLe(LZMA_SECTION_GUID))) {
+                            val dataOff = u16le(fvData, sp + 20)
+                            val secAttrs = u16le(fvData, sp + 22)
+                            if (dataOff >= 24 && dataOff < secSize && (secAttrs and 1) != 0) {
+                                val inner = lzmaDecompressBounded(fvData.copyOfRange(sp + dataOff, sp + secSize), MAX_FV_BYTES)
+                                if (inner != null && inner.isNotEmpty()) out.add(inner)
+                            }
+                        }
+                    }
+                    val next = alignUp(sp + secSize, 4)
+                    if (next <= sp) break
+                    sp = next
+                }
+            }
+            val next = alignUp(cursor + size, 8)
+            if (next <= cursor) break
+            cursor = next
+            files++
+        }
+        return out
+    }
+
+    private fun lzmaDecompressBounded(compressed: ByteArray, maxOut: Int): ByteArray? {
+        return try {
+            LZMAInputStream(ByteArrayInputStream(compressed)).use { ins ->
+                val out = ByteArrayOutputStream()
+                val buf = ByteArray(64 * 1024)
+                while (true) {
+                    val r = ins.read(buf)
+                    if (r < 0) break
+                    if (out.size() + r > maxOut) return null
+                    out.write(buf, 0, r)
+                }
+                out.toByteArray()
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun extractPeModules(fvData: ByteArray, base: Int = 8): List<ByteArray> {
+        val out = ArrayList<ByteArray>()
+        if (fvData.size < base + 0x48) return out
         if (String(fvData, base + 0x28, 4, Charsets.US_ASCII) != FV_SIG) return out
         val hlen = u16le(fvData, base + 0x30)
         if (hlen < 0x38 || hlen > 0x1000) return out
@@ -420,7 +545,7 @@ object BlPackageAnalyzer {
                 for (e in entries) {
                     if (e.isDirectory) continue
                     val base = e.name.substringAfterLast('/').lowercase()
-                    if (base in wantedNames) {
+                    if (base in wantedNames && !result.containsKey(base)) {
                         if (e.size > MAX_MEMBER_BYTES) throw PayloadException("${e.name} is too large to inspect.")
                         result[base] = readBounded(zip.getInputStream(e), MAX_MEMBER_BYTES, e.name)
                     }
@@ -464,10 +589,11 @@ object BlPackageAnalyzer {
             } catch (_: NumberFormatException) {
                 throw PayloadException("Bad tar entry size for $name")
             }
-            if (size < 0 || size > MAX_MEMBER_BYTES) throw PayloadException("Tar member $name is too large ($size bytes).")
+            if (size < 0 || size > MAX_INPUT_BYTES) throw PayloadException("Tar member $name is too large ($size bytes).")
             val base = name.substringAfterLast('/').lowercase()
             val padded = ((size + 511) / 512) * 512
-            if (base in wanted) {
+            if (base in wanted && !result.containsKey(base)) {
+                if (size > MAX_MEMBER_BYTES) throw PayloadException("Tar member $name is too large ($size bytes).")
                 val data = ByteArray(size.toInt())
                 var off = 0
                 while (off < data.size) {

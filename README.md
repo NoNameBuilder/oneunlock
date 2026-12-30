@@ -56,7 +56,7 @@ Requires JDK 17+, Android SDK platform 37, and a GitHub token with `read:package
 
 ```bash
 ./build.sh :app:assembleRelease      # app/build/outputs/apk/release/app-release.apk (~3.2 MB, R8)
-./build.sh :app:testDebugUnitTest    # 77 JVM tests
+./build.sh :app:testDebugUnitTest    # 79 JVM tests
 ./build.sh :app:lintRelease
 ```
 

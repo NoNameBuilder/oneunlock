@@ -439,10 +439,11 @@ object PayloadBuilder {
             } catch (_: NumberFormatException) {
                 throw PayloadException("Bad tar entry size for $name")
             }
-            if (size < 0 || size > MAX_ABL_BYTES) throw PayloadException("Tar member $name is too large ($size bytes).")
+            if (size < 0 || size > MAX_INPUT_FILE_BYTES) throw PayloadException("Tar member $name is too large ($size bytes).")
             val padded = ((size + 511) / 512) * 512
             val base = name.substringAfterLast('/')
             if (base in wanted) {
+                if (size > MAX_ABL_BYTES) throw PayloadException("Tar member $name is too large ($size bytes).")
                 val out = ByteArrayOutputStream()
                 var left = size
                 val buf = ByteArray(64 * 1024)

@@ -4,6 +4,7 @@ import dev.oneunlock.app.core.BlPackageAnalyzer
 import dev.oneunlock.app.core.LoadPathStatus
 import dev.oneunlock.app.core.PayloadBuilder
 import dev.oneunlock.app.core.PayloadException
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -12,7 +13,10 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.RandomAccessFile
 import java.util.zip.GZIPOutputStream
+import org.tukaani.xz.LZMA2Options
+import org.tukaani.xz.LZMAOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -157,11 +161,107 @@ class BlPackageAnalyzerTest {
         }
     }
 
+    @Test
+    fun inspectsTarWithOversizedUnrelatedMember() {
+        val fakeElf = minimalElf()
+        val uefi = byteArrayOf(0x7f, 'E'.code.toByte(), 'L'.code.toByte(), 'F'.code.toByte()) + ByteArray(60) + gzip(dxeCore())
+        val file = File.createTempFile("oneunlock-bl", ".tar.md5")
+        try {
+            val hugeSize = 65L * 1024 * 1024
+            val head = tarHeader("NON-HLOS.bin.lz4", hugeSize)
+            val padded = ((hugeSize + 511) / 512) * 512
+            RandomAccessFile(file, "rw").use { raf ->
+                raf.setLength(0)
+                raf.write(head)
+                raf.setLength(512 + padded)
+                raf.seek(512 + padded)
+                raf.write(buildTar(mapOf("abl.elf" to fakeElf, "uefi.elf" to uefi)))
+            }
+            val result = BlPackageAnalyzer.inspect(file)
+            assertEquals(result.detail, LoadPathStatus.VERIFIED, result.loadPath)
+            assertEquals(PayloadBuilder.sha256Hex(fakeElf), result.ablSha256)
+            assertArrayEquals(fakeElf, PayloadBuilder.ablFromFile(file))
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
+    fun verifiesRawFvWithLzmaInnerQcomBds() {
+        val inner = dxeCore()
+        val opts = LZMA2Options()
+        opts.setDictSize(1 shl 24)
+        opts.setLcLp(3, 0)
+        opts.setPb(2)
+        opts.setMode(LZMA2Options.MODE_NORMAL)
+        opts.setNiceLen(64)
+        opts.setMatchFinder(LZMA2Options.MF_BT4)
+        opts.setDepthLimit(0)
+        val compressed = ByteArrayOutputStream()
+        LZMAOutputStream(compressed, opts, inner.size.toLong()).use { it.write(inner) }
+        val comp = compressed.toByteArray()
+        val secSize = 24 + comp.size
+        val ffsSize = 24 + secSize
+        val fvLen = ((0x48 + ffsSize + 511) / 512) * 512
+        val fv = ByteArray(fvLen)
+        fun put32(at: Int, v: Int) {
+            fv[at] = (v and 0xff).toByte()
+            fv[at + 1] = ((v ushr 8) and 0xff).toByte()
+            fv[at + 2] = ((v ushr 16) and 0xff).toByte()
+            fv[at + 3] = ((v ushr 24) and 0xff).toByte()
+        }
+        fun put64(at: Int, v: Long) {
+            for (i in 0..7) fv[at + i] = ((v ushr (8 * i)) and 0xff).toByte()
+        }
+        put64(0x20, fvLen.toLong())
+        "_FVH".toByteArray(Charsets.US_ASCII).let { System.arraycopy(it, 0, fv, 0x28, 4) }
+        fv[0x30] = 0x48
+        put32(0x38, fvLen / 512)
+        put32(0x3c, 512)
+        val ffs = 0x48
+        fv[ffs + 18] = 0x0b
+        fv[ffs + 20] = (ffsSize and 0xff).toByte()
+        fv[ffs + 21] = ((ffsSize ushr 8) and 0xff).toByte()
+        fv[ffs + 22] = ((ffsSize ushr 16) and 0xff).toByte()
+        val sec = ffs + 24
+        fv[sec] = (secSize and 0xff).toByte()
+        fv[sec + 1] = ((secSize ushr 8) and 0xff).toByte()
+        fv[sec + 2] = ((secSize ushr 16) and 0xff).toByte()
+        fv[sec + 3] = 0x02
+        val lzmaGuid = "ee4e5898-3914-4259-9d6e-dc7bd79403cf"
+        val hex = lzmaGuid.replace("-", "")
+        val be = ByteArray(16) { hex.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
+        val guid = ByteArray(16)
+        for (i in 0..3) guid[i] = be[3 - i]
+        guid[4] = be[5]; guid[5] = be[4]; guid[6] = be[7]; guid[7] = be[6]
+        System.arraycopy(be, 8, guid, 8, 8)
+        System.arraycopy(guid, 0, fv, sec + 4, 16)
+        fv[sec + 20] = 24
+        fv[sec + 22] = 1
+        System.arraycopy(comp, 0, fv, sec + 24, comp.size)
+        val result = BlPackageAnalyzer.analyzeUefiImage(fv)
+        assertEquals(result.detail, LoadPathStatus.VERIFIED, result.loadPath)
+        assertTrue(result.hasCodeXref)
+        assertTrue(result.hasBootCall)
+        assertTrue(result.markers.any { it.contains("QuestLoadDebugToolsFv") })
+    }
+
     private fun minimalElf(): ByteArray {
         val b = ByteArray(64)
         b[0] = 0x7f; b[1] = 'E'.code.toByte(); b[2] = 'L'.code.toByte(); b[3] = 'F'.code.toByte()
         b[4] = 1
         return b
+    }
+
+    private fun tarHeader(name: String, size: Long): ByteArray {
+        val head = ByteArray(512)
+        val nameBytes = name.toByteArray(Charsets.UTF_8)
+        System.arraycopy(nameBytes, 0, head, 0, nameBytes.size)
+        val sizeOctal = String.format("%011o", size).toByteArray(Charsets.US_ASCII)
+        System.arraycopy(sizeOctal, 0, head, 124, sizeOctal.size)
+        head[156] = '0'.code.toByte()
+        "ustar".toByteArray(Charsets.US_ASCII).let { System.arraycopy(it, 0, head, 257, it.size) }
+        return head
     }
 
     private fun buildTar(members: Map<String, ByteArray>): ByteArray {
