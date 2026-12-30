@@ -1,12 +1,18 @@
 package dev.oneunlock.app.system
 
+import android.annotation.SuppressLint
 import android.os.Build
 import java.util.concurrent.TimeUnit
 
 object RootShell {
-    private fun waitForCompat(process: Process, timeoutSec: Long): Boolean {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            return waitForCompat(process, timeoutSec)
+    @SuppressLint("NewApi")
+    internal fun waitForCompat(
+        process: Process,
+        timeoutSec: Long,
+        sdkInt: Int = Build.VERSION.SDK_INT
+    ): Boolean {
+        if (sdkInt >= Build.VERSION_CODES.O) {
+            return process.waitFor(timeoutSec, TimeUnit.SECONDS)
         }
         val deadline = System.currentTimeMillis() + timeoutSec * 1000L
         while (System.currentTimeMillis() < deadline) {
@@ -27,20 +33,25 @@ object RootShell {
         val timedOut: Boolean = false
     )
 
+    private fun drain(process: Process): Pair<StringBuilder, Thread> {
+        val out = StringBuilder()
+        val thread = Thread {
+            try {
+                process.inputStream.bufferedReader().use { reader ->
+                    reader.forEachLine { line -> out.appendLine(line) }
+                }
+            } catch (_: Exception) {
+            }
+        }
+        thread.isDaemon = true
+        thread.start()
+        return out to thread
+    }
+
     fun run(cmd: String, timeoutSec: Long = 30): Result {
         return try {
             val process = ProcessBuilder("su", "-c", cmd).redirectErrorStream(true).start()
-            val out = StringBuilder()
-            val drain = Thread {
-                try {
-                    process.inputStream.bufferedReader().use { reader ->
-                        reader.forEachLine { line -> out.appendLine(line) }
-                    }
-                } catch (_: Exception) {
-                }
-            }
-            drain.isDaemon = true
-            drain.start()
+            val (out, drain) = drain(process)
             val finished = waitForCompat(process, timeoutSec)
             if (!finished) {
                 process.destroy()
@@ -63,13 +74,16 @@ object RootShell {
     fun runShell(cmd: String, timeoutSec: Long = 10): Result {
         return try {
             val process = ProcessBuilder("sh", "-c", cmd).redirectErrorStream(true).start()
-            val out = process.inputStream.bufferedReader().readText()
+            val (out, drain) = drain(process)
             val finished = waitForCompat(process, timeoutSec)
             if (!finished) {
                 process.destroy()
-                return Result(false, -1, out + "\n[timed out]")
+                drain.join(1000)
+                return Result(false, -1, out.toString() + "\n[timed out]", timedOut = true)
             }
-            Result(process.exitValue() == 0, process.exitValue(), out)
+            drain.join(2000)
+            val code = process.exitValue()
+            Result(code == 0, code, out.toString())
         } catch (e: Exception) {
             Result(false, -1, "sh failed: ${e.message}")
         }

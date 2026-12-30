@@ -33,7 +33,11 @@ object DeviceDetector {
         val build = props["ro.build.version.incremental"].orEmpty()
         val oneUiRaw = props["ro.build.version.oneui"] ?: props["ro.build.version.sem"] ?: props["ro.build.version.oneui.int"] ?: ""
         val battery = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
-        val batteryPct = battery?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+        val batteryPct = try {
+            battery?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+        } catch (_: Exception) {
+            -1
+        }
         var batteryTempC = -1
         var charging = false
         try {

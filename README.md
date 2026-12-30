@@ -4,7 +4,7 @@ One UI–style Android app (built with [oneui-design](https://github.com/tribalf
 
 It detects the phone, builds the right One UI 7 bootloader payload from the BL package you import for your exact model, and walks the unlock step by step with hard safety gates.
 
-**Download:** [OneUnlock 1.0.0 APK](https://github.com/NoNameBuilder/oneunlock/releases/latest) (signed with a debug keystore; sideload it on the phone).
+**Download:** [OneUnlock 1.0.1 APK](https://github.com/NoNameBuilder/oneunlock/releases/latest) (signed with a debug keystore; sideload it on the phone).
 
 ## How it works
 
@@ -23,6 +23,7 @@ It detects the phone, builds the right One UI 7 bootloader payload from the BL p
 - Animated page transitions, staggered card/row entrances, badge pulse, write-button bounce.
 - Localized UI (system language): English, Romanian, Russian, Spanish, French, German, Portuguese, Chinese (Simplified).
 - Floating icon bottom navigation (Device · Unlock).
+- Adaptive full-bleed square launcher icon (no launcher padding), with themed-icon support.
 
 ## Support
 
@@ -63,7 +64,7 @@ Requires JDK 17+, Android SDK platform 37, and a GitHub token with `read:package
 
 ```bash
 ./build.sh :app:assembleRelease      # app/build/outputs/apk/release/app-release.apk (~3.2 MB, R8)
-./build.sh :app:testDebugUnitTest    # 24 JVM tests
+./build.sh :app:testDebugUnitTest    # 29 JVM tests
 ```
 
 The release APK is signed with the local debug keystore for sideloading; swap in your own keystore before distributing.

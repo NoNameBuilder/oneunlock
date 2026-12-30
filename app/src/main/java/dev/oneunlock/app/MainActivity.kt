@@ -161,7 +161,13 @@ class MainActivity : AppCompatActivity() {
         setBadge(getString(R.string.checking_badge), R.color.badge_gray, pulse = false)
         b.pageDevice.verdictSummary.text = ""
         scope.launch {
-            val info = withContext(Dispatchers.IO) { DeviceDetector.detect(this@MainActivity, checkRoot = true) }
+            val info = try {
+                withContext(Dispatchers.IO) { DeviceDetector.detect(this@MainActivity, checkRoot = true) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                DeviceInfo()
+            }
             device = info
             verdict = VerdictEngine.evaluate(info, db)
             renderDevice()
