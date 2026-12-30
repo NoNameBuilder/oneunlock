@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:overScrollMode="always"
+    android:scrollbars="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="10dp"
+        android:paddingBottom="28dp">
+
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?android:colorBackground"
+            android:orientation="vertical"
+            android:paddingHorizontal="22dp"
+            android:paddingVertical="20dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/OneUnlock.CardTitle"
+                android:text="Build the toolsfv payload" />
+
+            <TextView
+                android:id="@+id/payloadRequirement"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                style="@style/OneUnlock.CardBody"
+                android:text="Checking device…" />
+
+            <TextView
+                android:id="@+id/payloadProfileNote"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                style="@style/OneUnlock.CardBody"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btnPickFile"
+                style="@style/OneUI.ContainedButtonColored"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Choose Samsung BL package" />
+
+            <Button
+                android:id="@+id/btnUseLast"
+                style="@style/OneUI.ContainedButtonTransparent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Use last built payload"
+                android:visibility="gone" />
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+
+        <dev.oneuiproject.oneui.widget.Separator
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Payload" />
+
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+            android:id="@+id/payloadResultCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?android:colorBackground"
+            android:orientation="vertical"
+            android:paddingHorizontal="22dp"
+            android:paddingVertical="20dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/payloadResultTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/OneUnlock.CardTitle"
+                android:text="Payload ready" />
+
+            <TextView
+                android:id="@+id/payloadResultBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                style="@style/OneUnlock.Mono" />
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+
+        <TextView
+            android:id="@+id/payloadLog"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="12dp"
+            android:layout_marginTop="12dp"
+            style="@style/OneUnlock.Mono"
+            android:text="" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

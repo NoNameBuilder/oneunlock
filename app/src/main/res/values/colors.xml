@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="verdict_green">#1B873F</color>
+    <color name="verdict_blue">#1B64DA</color>
+    <color name="verdict_amber">#B26A00</color>
+    <color name="verdict_red">#C62828</color>
+    <color name="verdict_gray">#5F6368</color>
+    <color name="verdict_purple">#6A4BC4</color>
+    <color name="oneunlock_primary_color">#1B64DA</color>
+    <color name="oneunlock_primary_text_color">#FF252525</color>
+    <color name="badge_text">#FFFFFFFF</color>
+</resources>

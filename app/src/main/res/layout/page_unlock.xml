@@ -1,0 +1,335 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:overScrollMode="always"
+    android:scrollbars="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="10dp"
+        android:paddingBottom="28dp">
+
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?android:colorBackground"
+            android:orientation="vertical"
+            android:paddingHorizontal="22dp"
+            android:paddingVertical="18dp">
+
+            <TextView
+                android:id="@+id/unlockBanner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/OneUnlock.CardTitle"
+                android:text="Unlock flow" />
+
+            <TextView
+                android:id="@+id/unlockBannerSub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                style="@style/OneUnlock.CardBody"
+                android:text="Follow the steps in order. Nothing is written until you confirm in step 4." />
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+
+        <dev.oneuiproject.oneui.widget.Separator
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Preflight safety checks" />
+
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?android:colorBackground"
+            android:orientation="vertical"
+            android:paddingHorizontal="22dp"
+            android:paddingVertical="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/OneUnlock.CardBody"
+                android:text="Every check below must pass before the write button unlocks. Nothing is skipped, and the same checks run again inside the write step." />
+
+            <LinearLayout
+                android:id="@+id/preflightRows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="vertical" />
+
+            <Button
+                android:id="@+id/btnPreflight"
+                style="@style/OneUI.ContainedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Run all preflight checks" />
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+
+        <dev.oneuiproject.oneui.widget.Separator
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Step 1 · Root" />
+
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?android:colorBackground"
+            android:orientation="vertical"
+            android:paddingHorizontal="22dp"
+            android:paddingVertical="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/OneUnlock.CardBody"
+                android:text="The write needs root (uid 0). Use a root method you trust for your exact model and firmware; most temporary roots are lost on restart, so do steps 2–4 in one go." />
+
+            <Button
+                android:id="@+id/btnCheckRoot"
+                style="@style/OneUI.ContainedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Check root" />
+
+            <TextView
+                android:id="@+id/rootStateText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                style="@style/OneUnlock.Mono"
+                android:text="not checked" />
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+
+        <dev.oneuiproject.oneui.widget.Separator
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Step 2 · OEM unlocking switch" />
+
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?android:colorBackground"
+            android:orientation="vertical"
+            android:paddingHorizontal="22dp"
+            android:paddingVertical="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/OneUnlock.CardBody"
+                android:text="One UI 8+ hides “OEM unlocking”. In a root shell these two lines bring it back until the next restart:\n\nresetprop ro.boot.other.locked 0\nresetprop -n ro.oem_unlock_supported 1\n\nThen open Developer options and turn “OEM unlocking” on. The last byte of persistent (offset 0x7FFFF) must become 01." />
+
+            <Button
+                android:id="@+id/btnEnableOem"
+                style="@style/OneUI.ContainedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Bring back OEM unlocking (resetprop)" />
+
+            <Button
+                android:id="@+id/btnOpenDev"
+                style="@style/OneUI.ContainedButtonTransparent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Open Developer options" />
+
+            <Button
+                android:id="@+id/btnVerifyOem"
+                style="@style/OneUI.ContainedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Verify OEM unlock state" />
+
+            <TextView
+                android:id="@+id/oemStateText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                style="@style/OneUnlock.Mono"
+                android:text="not checked" />
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+
+        <dev.oneuiproject.oneui.widget.Separator
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Step 3 · Backup" />
+
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?android:colorBackground"
+            android:orientation="vertical"
+            android:paddingHorizontal="22dp"
+            android:paddingVertical="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/OneUnlock.CardBody"
+                android:text="Saves the current toolsfv and persistent partitions with SHA-256 hashes so they can be put back before the unlock." />
+
+            <Button
+                android:id="@+id/btnBackup"
+                style="@style/OneUI.ContainedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Back up toolsfv + persistent" />
+
+            <TextView
+                android:id="@+id/backupText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                style="@style/OneUnlock.Mono"
+                android:text="not backed up" />
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+
+        <dev.oneuiproject.oneui.widget.Separator
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Step 4 · Write to toolsfv" />
+
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?android:colorBackground"
+            android:orientation="vertical"
+            android:paddingHorizontal="22dp"
+            android:paddingVertical="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/OneUnlock.CardBody"
+                android:text="Dangerous step. Writes the payload to /dev/block/by-name/toolsfv, reads it back and checks the SHA-256. If the read-back differs it restores the backup at once. Never restart or power off while it runs. Battery must be ≥ 50%." />
+
+            <CheckBox
+                android:id="@+id/chkAcknowledge"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="I have backed up my data, removed Google and Samsung accounts, set the screen lock to None, and turned Auto Blocker off." />
+
+            <Button
+                android:id="@+id/btnWrite"
+                style="@style/OneUI.ContainedButtonColored"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Write payload to toolsfv" />
+
+            <TextView
+                android:id="@+id/writeText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                style="@style/OneUnlock.Mono"
+                android:text="nothing written" />
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+
+        <dev.oneuiproject.oneui.widget.Separator
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Step 5 · Unlock in Download mode" />
+
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?android:colorBackground"
+            android:orientation="vertical"
+            android:paddingHorizontal="22dp"
+            android:paddingVertical="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/OneUnlock.CardBody"
+                android:text="This erases the whole phone.\n\n1. Take the cable out and switch the phone off.\n2. Hold Volume Up + Volume Down and plug the cable in until the warning screen shows. It now has “Volume up long press: Device unlock mode”.\n3. Let go, hold Volume Up for about 4 seconds until “Unlock bootloader?” appears.\n4. Press Volume Up for yes. The phone restarts, erases itself and boots as new.\n\nIf Download mode refuses to open on One UI 8.5 (blue screen [Reboot Device - D145]), enable Maintenance mode (oneui://maintenance-mode) with “Create log” unchecked, then power off from there." />
+
+            <Button
+                android:id="@+id/btnRestore"
+                style="@style/OneUI.ContainedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="Restore original toolsfv (before unlock only)" />
+
+            <TextView
+                android:id="@+id/restoreText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                style="@style/OneUnlock.Mono"
+                android:text="" />
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+
+        <dev.oneuiproject.oneui.widget.Separator
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Step 6 · Verify" />
+
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?android:colorBackground"
+            android:orientation="vertical"
+            android:paddingHorizontal="22dp"
+            android:paddingVertical="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/OneUnlock.CardBody"
+                android:text="After the wipe and setup, check the boot state. Expected: flash.locked=0, verifiedbootstate=orange, vbmeta.device_state=unlocked and the bootloader reported as the One UI 7 donor." />
+
+            <Button
+                android:id="@+id/btnVerifyUnlock"
+                style="@style/OneUI.ContainedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Verify unlock state" />
+
+            <TextView
+                android:id="@+id/verifyText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                style="@style/OneUnlock.Mono"
+                android:text="not checked" />
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+
+        <dev.oneuiproject.oneui.widget.Separator
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Log" />
+
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?android:colorBackground"
+            android:orientation="vertical"
+            android:paddingHorizontal="22dp"
+            android:paddingVertical="14dp">
+
+            <TextView
+                android:id="@+id/unlockLog"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/OneUnlock.Mono"
+                android:text="" />
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

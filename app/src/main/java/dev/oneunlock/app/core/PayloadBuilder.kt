@@ -1,0 +1,478 @@
+package dev.oneunlock.app.core
+
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.InputStream
+import java.security.MessageDigest
+import java.util.UUID
+import java.util.zip.ZipFile
+
+class PayloadException(message: String) : Exception(message)
+
+data class DonorProfile(
+    val id: String,
+    val displayName: String,
+    val model: String?,
+    val donorBuild: String?,
+    val ablSha256: String?,
+    val ablSize: Int?,
+    val volOffset: Int,
+    val volLength: Int?,
+    val volSha256: String?,
+    val outputName: String,
+    val outputSize: Int?,
+    val outputSha256: String?,
+    val freshGuid: String?,
+    val verified: Boolean,
+    val note: String,
+    val maxPartitionBytes: Int = 2 * 1024 * 1024
+) {
+    companion object {
+        fun generic(): DonorProfile = DonorProfile(
+            id = "generic",
+            displayName = "Expert mode · unverified donor",
+            model = null,
+            donorBuild = null,
+            ablSha256 = null,
+            ablSize = null,
+            volOffset = 0x1000,
+            volLength = null,
+            volSha256 = null,
+            outputName = "toolsfv-custom.bin",
+            outputSize = null,
+            outputSha256 = null,
+            freshGuid = null,
+            verified = false,
+            note = "No known-good hash for this device. The image is checked for FV shape, checksums and 2 MiB fit only."
+        )
+    }
+}
+
+data class BuildResult(
+    val outputName: String,
+    val output: ByteArray,
+    val sha256: String,
+    val size: Int,
+    val diffOffsets: List<Int>,
+    val packedIntact: Boolean,
+    val verifiedExact: Boolean,
+    val sourceVolumeLength: Int,
+    val outputVolumeLength: Int,
+    val warnings: List<String>
+)
+
+object PayloadBuilder {
+    private val LZ4_FRAME_MAGIC = byteArrayOf(0x04, 0x22, 0x4d, 0x18)
+    private val LZ4_BLOCK_MAX = mapOf(4 to (1 shl 16), 5 to (1 shl 18), 6 to (1 shl 20), 7 to (1 shl 22))
+    private const val BLOCK = 0x200
+    private const val FV_SIG = 0x4856465f
+    private const val FFS_SIG = 0x4856465f
+
+    fun sha256Hex(bytes: ByteArray): String {
+        val d = MessageDigest.getInstance("SHA-256").digest(bytes)
+        return d.joinToString("") { "%02x".format(it.toInt() and 0xff) }
+    }
+
+    fun buildFile(file: File, profile: DonorProfile): BuildResult {
+        if (!file.isFile) throw PayloadException("No such file: ${file.name}")
+        val abl = try {
+            ablFromFile(file)
+        } catch (e: PayloadException) {
+            throw e
+        } catch (e: Exception) {
+            throw PayloadException("Stopped while reading ${file.name}: ${e.message ?: e.javaClass.simpleName}. The download may be cut off or damaged.")
+        }
+        return buildAbl(abl, profile)
+    }
+
+    fun buildBytes(input: ByteArray, profile: DonorProfile): BuildResult = buildAbl(ablFromBytes(input), profile)
+
+    fun buildAbl(abl: ByteArray, profile: DonorProfile): BuildResult {
+        if (abl.size < 4 || !(abl[0] == 0x7f.toByte() && abl[1] == 'E'.code.toByte() && abl[2] == 'L'.code.toByte() && abl[3] == 'F'.code.toByte())) {
+            throw PayloadException("That is not an ELF file, so it holds no abl.elf.")
+        }
+        if (profile.ablSize != null && abl.size != profile.ablSize) {
+            throw PayloadException(
+                "Wrong abl.elf for ${profile.displayName}.\nExpected ${profile.ablSize} bytes, sha256 ${profile.ablSha256}.\n" +
+                    "Got ${abl.size} bytes, sha256 ${sha256Hex(abl)}."
+            )
+        }
+        if (profile.ablSha256 != null) {
+            val got = sha256Hex(abl)
+            if (!got.equals(profile.ablSha256, ignoreCase = true)) {
+                throw PayloadException(
+                    "Wrong abl.elf for ${profile.displayName}.\nExpected ${profile.ablSize} bytes, sha256 ${profile.ablSha256}.\n" +
+                        "Got ${abl.size} bytes, sha256 $got."
+                )
+            }
+        }
+
+        val warnings = ArrayList<String>()
+        val vol: ByteArray
+        if (profile.volLength != null) {
+            val end = profile.volOffset + profile.volLength
+            if (profile.volOffset < 0 || end > abl.size) {
+                throw PayloadException("The ABL file is shorter than the expected volume at 0x${profile.volOffset.toString(16)}.")
+            }
+            vol = abl.copyOfRange(profile.volOffset, end)
+            if (profile.volSha256 != null) {
+                val got = sha256Hex(vol)
+                if (!got.equals(profile.volSha256, ignoreCase = true)) {
+                    throw PayloadException("The volume at 0x${profile.volOffset.toString(16)} is not the expected one.\nExpected sha256 ${profile.volSha256}\nGot $got")
+                }
+            }
+        } else {
+            val at = locateVolume(abl, profile.volOffset)
+                ?: throw PayloadException("No Samsung outer firmware volume (FV header) was found in this abl.elf.")
+            val len = u64le(abl, at + 0x20)
+            if (len <= 0 || len > abl.size - at || len > Int.MAX_VALUE) {
+                throw PayloadException("The firmware volume at 0x${at.toString(16)} has an implausible length 0x${len.toString(16)}.")
+            }
+            vol = abl.copyOfRange(at, at + len.toInt())
+            warnings.add("Expert mode: this donor was not verified against a known-good hash.")
+        }
+
+        val guidBytes = if (profile.freshGuid != null) uuidBytesLe(profile.freshGuid) else uuidBytesLe(UUID.randomUUID().toString())
+        val (out, end) = repackVolume(vol, guidBytes)
+        if (out.size > profile.maxPartitionBytes) {
+            throw PayloadException(
+                "The repacked volume is ${out.size} bytes, larger than the ${profile.maxPartitionBytes}-byte toolsfv partition. This ABL cannot be used."
+            )
+        }
+        val gotSha = sha256Hex(out)
+        if (profile.outputSize != null && out.size != profile.outputSize) {
+            throw PayloadException(
+                "The result is not the expected file.\nExpected ${profile.outputSize} bytes, sha256 ${profile.outputSha256 ?: "(any)"}.\nGot ${out.size} bytes, sha256 $gotSha. Nothing was written."
+            )
+        }
+        if (profile.outputSha256 != null && !gotSha.equals(profile.outputSha256, ignoreCase = true)) {
+            throw PayloadException(
+                "The result is not the verified file.\nExpected ${profile.outputSize} bytes, sha256 ${profile.outputSha256}.\nGot ${out.size} bytes, sha256 $gotSha. Nothing was written."
+            )
+        }
+        val diff = ArrayList<Int>()
+        for (i in out.indices) {
+            if (out[i] != vol[i]) diff.add(i)
+        }
+        val packedStart = 0x48 + 24
+        val packedIntact = out.size >= end && vol.size >= end &&
+            out.copyOfRange(packedStart, end).contentEquals(vol.copyOfRange(packedStart, end))
+        if (!packedIntact) {
+            warnings.add("The packed payload inside the volume differs from the source; do not use this image.")
+        }
+        val verifiedExact = profile.outputSha256 != null && gotSha.equals(profile.outputSha256, ignoreCase = true)
+        return BuildResult(
+            outputName = profile.outputName,
+            output = out,
+            sha256 = gotSha,
+            size = out.size,
+            diffOffsets = diff,
+            packedIntact = packedIntact,
+            verifiedExact = verifiedExact,
+            sourceVolumeLength = vol.size,
+            outputVolumeLength = out.size,
+            warnings = warnings
+        )
+    }
+
+    private fun locateVolume(abl: ByteArray, preferred: Int): Int? {
+        fun ok(at: Int): Boolean {
+            if (at < 0 || at + 0x48 > abl.size) return false
+            if (u32le(abl, at + 0x28) != FV_SIG) return false
+            if (u16le(abl, at + 0x30) != 0x48) return false
+            val len = u64le(abl, at + 0x20)
+            if (len <= 0x48 || at + len > abl.size) return false
+            val blocks = u32le(abl, at + 0x38)
+            val block = u32le(abl, at + 0x3c)
+            return block == BLOCK && blocks.toLong() * BLOCK == len
+        }
+        if (ok(preferred)) return preferred
+        var at = 0
+        while (at + 0x48 <= abl.size) {
+            if (abl[at + 0x28] == '_'.code.toByte() && abl[at + 0x29] == 'F'.code.toByte() &&
+                abl[at + 0x2a] == 'V'.code.toByte() && abl[at + 0x2b] == 'H'.code.toByte() && ok(at)
+            ) return at
+            at += 8
+        }
+        return null
+    }
+
+    private fun repackVolume(vol: ByteArray, freshGuidBytes: ByteArray): Pair<ByteArray, Int> {
+        if (vol.size < 0x48) throw PayloadException("The volume is too small to be a firmware volume.")
+        val length = u64le(vol, 0x20)
+        val sig = u32le(vol, 0x28)
+        val hlen = u16le(vol, 0x30)
+        val blocks = u32le(vol, 0x38)
+        val block = u32le(vol, 0x3c)
+        if (sig != FV_SIG || hlen != 0x48 || block != BLOCK || blocks.toLong() * BLOCK != length || length != vol.size.toLong() || words(vol, 0, hlen) != 0) {
+            throw PayloadException("The volume is not the shape of Samsung's outer firmware volume.")
+        }
+        if (hlen + 24 > vol.size) throw PayloadException("The volume header is truncated.")
+        val size = (vol[hlen + 20].toInt() and 0xff) or ((vol[hlen + 21].toInt() and 0xff) shl 8) or ((vol[hlen + 22].toInt() and 0xff) shl 16)
+        val end = hlen + size
+        if (end > vol.size) throw PayloadException("The packed file ends past the volume (0x${end.toString(16)} > 0x${vol.size.toString(16)}).")
+        if ((vol[hlen + 16].toInt() and 0xff) != fileSum(vol, hlen, hlen + 24)) {
+            throw PayloadException("The packed file header checksum is wrong; this is not Samsung's outer volume.")
+        }
+        for (i in end until vol.size) {
+            if ((vol[i].toInt() and 0xff) != 0xff) throw PayloadException("The empty space after the packed file is not 0xFF as expected.")
+        }
+        val newLen = ((end + BLOCK - 1) / BLOCK) * BLOCK
+        if (newLen < end) throw PayloadException("Could not align the volume length.")
+        val out = ByteArray(newLen)
+        System.arraycopy(vol, 0, out, 0, end)
+        for (i in end until newLen) out[i] = 0xff.toByte()
+        putU64le(out, 0x20, newLen.toLong())
+        putU32le(out, 0x38, newLen / BLOCK)
+        System.arraycopy(freshGuidBytes, 0, out, hlen, 16)
+        out[hlen + 16] = fileSum(out, hlen, hlen + 24).toByte()
+        putU16le(out, 0x32, 0)
+        putU16le(out, 0x32, (-words(out, 0, hlen)) and 0xffff)
+        return out to end
+    }
+
+    private fun words(b: ByteArray, from: Int, to: Int): Int {
+        var sum = 0
+        var i = from
+        while (i + 1 < to) {
+            sum += u16le(b, i)
+            i += 2
+        }
+        if (i < to) sum += (b[i].toInt() and 0xff)
+        return sum and 0xffff
+    }
+
+    private fun fileSum(b: ByteArray, from: Int, to: Int): Int {
+        var sum = 0
+        for (i in from until to) {
+            val v = if (i - from == 16 || i - from == 17 || i - from == 23) 0 else (b[i].toInt() and 0xff)
+            sum = (sum + v) and 0xff
+        }
+        return (-sum) and 0xff
+    }
+
+    private fun uuidBytesLe(text: String): ByteArray {
+        val hex = text.replace("-", "")
+        if (hex.length != 32) throw PayloadException("Bad GUID: $text")
+        val be = ByteArray(16) { hex.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
+        val out = ByteArray(16)
+        for (i in 0..3) out[i] = be[3 - i]
+        out[4] = be[5]; out[5] = be[4]
+        out[6] = be[7]; out[7] = be[6]
+        System.arraycopy(be, 8, out, 8, 8)
+        return out
+    }
+
+    // ------------------------------------------------------------------ input handling
+
+    fun ablFromFile(file: File): ByteArray {
+        val head = ByteArray(4)
+        file.inputStream().use { it.read(head) }
+        if (head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte() && head[2] == 3.toByte() && head[3] == 4.toByte()) {
+            ZipFile(file).use { zip ->
+                val names = zip.entries().asSequence().map { it.name }.toList()
+                var candidates = names.filter { n ->
+                    val lower = n.lowercase()
+                    (lower.endsWith(".tar.md5") || lower.endsWith(".tar")) &&
+                        File(n).name.uppercase().startsWith("BL_")
+                }
+                if (candidates.isEmpty()) candidates = names.filter { it.lowercase().endsWith(".tar.md5") || it.lowercase().endsWith(".tar") }
+                if (candidates.isEmpty()) {
+                    val direct = names.firstOrNull { it.lowercase().endsWith("abl.elf.lz4") || it.lowercase().endsWith("abl.elf") }
+                        ?: throw PayloadException("${file.name} holds no BL package (BL_*.tar.md5) or abl.elf.")
+                    return zip.getInputStream(zip.getEntry(direct)).use { decodeStreamToAbl(it) }
+                }
+                if (candidates.size > 1) throw PayloadException("${file.name} holds more than one BL package: ${candidates.sorted().joinToString(", ")}")
+                val entry = zip.getEntry(candidates[0])
+                return zip.getInputStream(entry).use { tarInputStream ->
+                    val member = readTarMember(tarInputStream, setOf("abl.elf.lz4", "abl.elf"))
+                        ?: throw PayloadException("${candidates[0]} holds no member abl.elf.lz4")
+                    ensureElf(member, file.name)
+                }
+            }
+        }
+        val data = file.readBytes()
+        return ablFromBytes(data, file.name)
+    }
+
+    fun ablFromBytes(data: ByteArray, name: String = "input"): ByteArray {
+        if (data.size >= 4 && data[0] == 0x7f.toByte() && data[1] == 'E'.code.toByte() && data[2] == 'L'.code.toByte() && data[3] == 'F'.code.toByte()) return data
+        if (data.size > 262 && String(data, 257, 5, Charsets.US_ASCII) == "ustar" && firstTarName(data).isNotEmpty()) {
+            val member = readTarMember(ByteArrayInputStream(data), setOf("abl.elf.lz4", "abl.elf"))
+                ?: throw PayloadException("$name holds no member abl.elf.lz4")
+            return ensureElf(member, name)
+        }
+        val out = lz4Decode(data) ?: throw PayloadException("$name is not an ELF file, an lz4 file, a tar or a zip")
+        return ensureElf(out, name)
+    }
+
+    private fun decodeStreamToAbl(stream: InputStream): ByteArray {
+        val bytes = stream.readBytes()
+        return ablFromBytes(bytes, "zip entry")
+    }
+
+    private fun ensureElf(abl: ByteArray, where: String): ByteArray {
+        if (abl.size >= 4 && abl[0] == 0x7f.toByte() && abl[1] == 'E'.code.toByte() && abl[2] == 'L'.code.toByte() && abl[3] == 'F'.code.toByte()) return abl
+        return lz4Decode(abl) ?: throw PayloadException("$where: the unpacked data is not an ELF file, so it holds no abl.elf.")
+    }
+
+    private fun firstTarName(data: ByteArray): String = String(data, 0, 100, Charsets.UTF_8).substringBefore('\u0000')
+
+    private fun readTarMember(stream: InputStream, wanted: Set<String>): ByteArray? {
+        val head = ByteArray(512)
+        while (true) {
+            var got = 0
+            while (got < 512) {
+                val r = stream.read(head, got, 512 - got)
+                if (r < 0) break
+                got += r
+            }
+            if (got < 512) return null
+            if (head.all { it == 0.toByte() }) return null
+            val name = String(head, 0, 100, Charsets.UTF_8).substringBefore('\u0000')
+            val sizeField = String(head, 124, 12, Charsets.US_ASCII).substringBefore('\u0000').trim()
+            val size = if (sizeField.isEmpty()) 0L else sizeField.toLong(8)
+            val padded = ((size + 511) / 512) * 512
+            if (name in wanted) {
+                val out = ByteArrayOutputStream()
+                var left = size
+                val buf = ByteArray(64 * 1024)
+                while (left > 0) {
+                    val r = stream.read(buf, 0, minOf(buf.size.toLong(), left).toInt())
+                    if (r < 0) break
+                    out.write(buf, 0, r)
+                    left -= r
+                }
+                return out.toByteArray()
+            }
+            var skip = padded
+            val buf = ByteArray(64 * 1024)
+            while (skip > 0) {
+                val r = stream.read(buf, 0, minOf(buf.size.toLong(), skip).toInt())
+                if (r < 0) break
+                skip -= r
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ LZ4 (port of make-file.py)
+
+    private fun lz4BlockDecode(src: ByteArray, limit: Int? = null): ByteArray {
+        val out = ByteArrayOutputStream()
+        var s = 0
+        val n = src.size
+        while (s < n && (limit == null || out.size() < limit)) {
+            var tok = src[s].toInt() and 0xff
+            s++
+            var lit = tok ushr 4
+            if (lit == 15) {
+                while (true) {
+                    if (s >= n) throw PayloadException("LZ4: block ends inside a literal length")
+                    val b = src[s].toInt() and 0xff
+                    s++
+                    lit += b
+                    if (b != 255) break
+                }
+            }
+            if (s + lit > n) throw PayloadException("LZ4: block ends inside its literals")
+            out.write(src, s, lit)
+            s += lit
+            if (s >= n) break
+            if (s + 2 > n) throw PayloadException("LZ4: block ends inside an offset")
+            val off = (src[s].toInt() and 0xff) or ((src[s + 1].toInt() and 0xff) shl 8)
+            s += 2
+            var m = tok and 15
+            if (m == 15) {
+                while (true) {
+                    if (s >= n) throw PayloadException("LZ4: block ends inside a match length")
+                    val b = src[s].toInt() and 0xff
+                    s++
+                    m += b
+                    if (b != 255) break
+                }
+            }
+            m += 4
+            val cur = out.toByteArray()
+            if (off == 0 || off > cur.size) throw PayloadException("LZ4: match points before the start of the block")
+            var start = cur.size - off
+            if (start + m <= cur.size) {
+                out.write(cur, start, m)
+            } else {
+                for (i in 0 until m) {
+                    val srcIdx = start + i
+                    if (srcIdx < cur.size) out.write(cur[srcIdx].toInt()) else {
+                        val tmp = out.toByteArray()
+                        out.write(tmp[srcIdx].toInt())
+                    }
+                }
+            }
+        }
+        return out.toByteArray()
+    }
+
+    private fun lz4FrameBlocks(data: ByteArray, at: Int, blockMax: Int): ByteArray? {
+        val out = ByteArrayOutputStream()
+        var p = at
+        val n = data.size
+        while (true) {
+            if (p + 4 > n) return null
+            val size = u32le(data, p)
+            p += 4
+            if (size == 0) {
+                return if (n - p == 0 || n - p == 4) out.toByteArray() else null
+            }
+            if (size < 0 || size > n - p) return null
+            val block = try {
+                lz4BlockDecode(data.copyOfRange(p, p + size), blockMax)
+            } catch (e: PayloadException) {
+                return null
+            }
+            out.write(block)
+            p += size
+        }
+    }
+
+    fun lz4Decode(data: ByteArray): ByteArray? {
+        val isFrame = data.size >= 4 && data[0] == LZ4_FRAME_MAGIC[0] && data[1] == LZ4_FRAME_MAGIC[1] && data[2] == LZ4_FRAME_MAGIC[2] && data[3] == LZ4_FRAME_MAGIC[3]
+        if (!isFrame) {
+            return try {
+                lz4BlockDecode(data)
+            } catch (e: PayloadException) {
+                null
+            }
+        }
+        if (data.size < 6) return null
+        val blockMax = LZ4_BLOCK_MAX[(data[5].toInt() ushr 4) and 0xf] ?: return null
+        var at = 6
+        if ((data[4].toInt() and 0x04) != 0) at += 4
+        if ((data[4].toInt() and 0x01) != 0) at += 8
+        for (start in at until at + 24) {
+            val out = lz4FrameBlocks(data, start, blockMax)
+            if (out != null && out.isNotEmpty()) return out
+        }
+        return null
+    }
+
+    private fun u16le(b: ByteArray, o: Int): Int = (b[o].toInt() and 0xff) or ((b[o + 1].toInt() and 0xff) shl 8)
+    private fun u32le(b: ByteArray, o: Int): Int = (b[o].toInt() and 0xff) or ((b[o + 1].toInt() and 0xff) shl 8) or
+        ((b[o + 2].toInt() and 0xff) shl 16) or ((b[o + 3].toInt() and 0xff) shl 24)
+    private fun u64le(b: ByteArray, o: Int): Long {
+        var v = 0L
+        for (i in 7 downTo 0) v = (v shl 8) or (b[o + i].toLong() and 0xff)
+        return v
+    }
+    private fun putU16le(b: ByteArray, o: Int, v: Int) {
+        b[o] = (v and 0xff).toByte()
+        b[o + 1] = ((v ushr 8) and 0xff).toByte()
+    }
+    private fun putU32le(b: ByteArray, o: Int, v: Int) {
+        b[o] = (v and 0xff).toByte()
+        b[o + 1] = ((v ushr 8) and 0xff).toByte()
+        b[o + 2] = ((v ushr 16) and 0xff).toByte()
+        b[o + 3] = ((v ushr 24) and 0xff).toByte()
+    }
+    private fun putU64le(b: ByteArray, o: Int, v: Long) {
+        for (i in 0..7) b[o + i] = ((v ushr (8 * i)) and 0xff).toByte()
+    }
+}
