@@ -45,6 +45,11 @@ class VerdictEngineTest {
         assertNotNull(db.model("SM-S948B"))
         assertTrue(db.scannedBuilds.size >= 40)
         assertNotNull(db.profile("s24u_byh2"))
+        assertNotNull(db.profile("s24u_byda"))
+        assertEquals("85aed2f2d4b8ccf977e23f0666c87516e384862e824ff3ad946ba2ea61cea49f", db.profile("s24u_byda")!!.outputSha256)
+        assertEquals(4096, db.profile("s24u_byda")!!.alignBytes)
+        assertNotNull(db.profile("s24u_byda")!!.donorUrl)
+        assertEquals("s24u_byda", db.model("SM-S928B")!!.autoProfileId)
         assertEquals("39f35bd87824a86d390f4e885d3895a3f2c97e05b4b441b957d58f3556a21361", db.profile("s24u_byh2")!!.outputSha256)
         assertEquals(741376, db.profile("s24u_byh2")!!.outputSize)
     }

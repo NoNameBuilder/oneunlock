@@ -11,7 +11,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingHorizontal="10dp"
-        android:paddingBottom="28dp">
+        android:paddingBottom="112dp">
 
         <dev.oneuiproject.oneui.widget.RoundedLinearLayout
             android:layout_width="match_parent"
@@ -44,11 +44,29 @@
                 android:textSize="13sp" />
 
             <Button
-                android:id="@+id/btnPickFile"
+                android:id="@+id/btnAutoBuild"
                 style="@style/OneUI.ContainedButtonColored"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
+                android:text="Download donor &amp; build automatically"
+                android:visibility="gone" />
+
+            <ProgressBar
+                android:id="@+id/payloadProgress"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:max="100"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/btnPickFile"
+                style="@style/OneUI.ContainedButtonColored"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
                 android:text="Choose Samsung BL package" />
 
             <Button

@@ -26,6 +26,7 @@ import dev.oneunlock.app.core.VerdictEngine
 import dev.oneunlock.app.core.VerdictLevel
 import dev.oneunlock.app.databinding.ActivityMainBinding
 import dev.oneunlock.app.system.DeviceDetector
+import dev.oneunlock.app.system.DonorDownloader
 import dev.oneunlock.app.system.PayloadStore
 import dev.oneunlock.app.system.RootShell
 import dev.oneunlock.app.system.UnlockOps
@@ -91,20 +92,20 @@ class MainActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ tabs
 
     private fun setupTabs() {
-        val titles = listOf("Device", "Payload", "Unlock", "Guide")
-        titles.forEach { title ->
-            b.tabLayout.addTab(b.tabLayout.newTab().setText(title))
-        }
         val pages = listOf(b.pageDevice.root, b.pagePayload.root, b.pageUnlock.root, b.pageGuide.root)
-        b.tabLayout.addOnTabSelectedListener(object : com.google.android.material.tabs.TabLayout.OnTabSelectedListener {
-            override fun onTabSelected(tab: com.google.android.material.tabs.TabLayout.Tab) {
-                val idx = tab.position
-                pages.forEachIndexed { i, v -> v.visibility = if (i == idx) View.VISIBLE else View.GONE }
-            }
-            override fun onTabUnselected(tab: com.google.android.material.tabs.TabLayout.Tab) {}
-            override fun onTabReselected(tab: com.google.android.material.tabs.TabLayout.Tab) {}
-        })
-        pages.forEachIndexed { i, v -> v.visibility = if (i == 0) View.VISIBLE else View.GONE }
+        val ids = listOf(R.id.tab_device, R.id.tab_payload, R.id.tab_unlock, R.id.tab_guide)
+        fun show(idx: Int) {
+            pages.forEachIndexed { i, v -> v.visibility = if (i == idx) View.VISIBLE else View.GONE }
+        }
+        b.bottomTab.setOnMenuItemClickListener { item ->
+            val idx = ids.indexOf(item.itemId)
+            if (idx >= 0) {
+                show(idx)
+                true
+            } else false
+        }
+        b.bottomTab.setSelectedItem(ids[0])
+        show(0)
     }
 
     // ------------------------------------------------------------------ device page
@@ -199,15 +200,31 @@ class MainActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------------ payload page
 
+    private fun acceptedProfiles(): List<DonorProfile> {
+        val v = verdict ?: return emptyList()
+        if (!v.canBuildPayload) return emptyList()
+        val list = ArrayList<DonorProfile>()
+        db.profile(v.profileId)?.let { list.add(it) }
+        val model = db.model(device.model)
+        db.profile(model?.autoProfileId)?.let { p -> if (list.none { it.id == p.id }) list.add(p) }
+        if (list.isEmpty()) list.add(DonorProfile.generic())
+        return list
+    }
+
     private fun expectedProfile(): DonorProfile? {
-        val v = verdict ?: return null
-        if (!v.canBuildPayload) return null
-        val profile = db.profile(v.profileId)
-        return profile ?: DonorProfile.generic()
+        val list = acceptedProfiles()
+        return list.firstOrNull { it.id != "generic" } ?: list.firstOrNull()
+    }
+
+    private fun autoProfile(): DonorProfile? {
+        val model = db.model(device.model) ?: return null
+        val p = db.profile(model.autoProfileId) ?: return null
+        return if (p.donorUrl != null) p else null
     }
 
     private fun bindPayloadPage() {
         b.pagePayload.btnPickFile.setOnClickListener { pickPayloadInput() }
+        b.pagePayload.btnAutoBuild.setOnClickListener { startAutoBuild() }
         b.pagePayload.btnUseLast.setOnClickListener {
             savedPayload = store.current()
             preflightRaw = null
@@ -232,6 +249,20 @@ class MainActivity : AppCompatActivity() {
         }
         page.btnPickFile.isEnabled = true
         page.btnPickFile.alpha = 1f
+        val auto = autoProfile()
+        if (auto != null) {
+            page.btnAutoBuild.visibility = View.VISIBLE
+            page.btnAutoBuild.isEnabled = true
+            page.btnAutoBuild.alpha = 1f
+            page.btnAutoBuild.text = "Download ${auto.donorBuild ?: "One UI 7 donor"} & build automatically"
+            page.payloadRequirement.text =
+                "One tap: download Samsung's own One UI 7 ${auto.donorBuild ?: ""} abl.elf from keyarr/oems24-audit, verify it against the pinned SHA-256, and build the payload."
+            page.payloadProfileNote.text =
+                "${auto.note}\n\nOr pick the hardware-tested BYH2 BL package manually below (the exact file from the s24u-unlock run)."
+            page.btnPickFile.text = "Pick BL package manually (BYH2, hardware-tested)"
+            return
+        }
+        page.btnAutoBuild.visibility = View.GONE
         if (profile.id == "generic") {
             page.payloadRequirement.text =
                 "Universal / expert mode: pick a One UI 7 abl.elf built for ${device.model.ifBlank { "your exact model" }} — raw abl.elf, abl.elf.lz4, BL_*.tar.md5 or the zip that holds it."
@@ -302,6 +333,67 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun startAutoBuild() {
+        val profile = autoProfile()
+        if (profile == null) {
+            payloadLog("No automatic donor URL is configured for this device.")
+            return
+        }
+        if (busy) return
+        val v = verdict
+        if (v == null || !v.canBuildPayload) {
+            payloadLog("Payload building is disabled for this device.")
+            return
+        }
+        val sha = profile.ablSha256 ?: return
+        busy = true
+        val page = b.pagePayload
+        page.btnAutoBuild.isEnabled = false
+        page.btnAutoBuild.alpha = 0.45f
+        page.btnPickFile.isEnabled = false
+        page.btnPickFile.alpha = 0.45f
+        page.payloadProgress.visibility = View.VISIBLE
+        page.payloadProgress.progress = 0
+        page.payloadLog.text = "Downloading donor abl.elf…"
+        scope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    val urls = listOfNotNull(profile.donorUrl, profile.donorUrlFallback)
+                    val file = DonorDownloader.download(urls, sha, profile.ablSize, cacheDir) { pct ->
+                        runOnUiThread {
+                            if (pct >= 0) page.payloadProgress.progress = pct
+                            page.payloadLog.text = if (pct >= 0) "Downloading donor abl.elf… $pct%" else "Downloading donor abl.elf…"
+                        }
+                    }
+                    try {
+                        runOnUiThread { page.payloadLog.text = "Verifying and repacking…" }
+                        PayloadBuilder.buildFile(file, profile)
+                    } finally {
+                        file.delete()
+                    }
+                }
+                val saved = withContext(Dispatchers.IO) { store.save(result, profile, device.model) }
+                savedPayload = store.current()
+                preflightRaw = null
+                gates = emptyList()
+                renderPayloadResult(result, profile, saved)
+                renderPreflight()
+            } catch (e: PayloadException) {
+                renderPayloadError(e.message ?: "Automatic payload build failed")
+            } catch (e: Exception) {
+                renderPayloadError("Automatic payload build failed: ${e.message ?: e.javaClass.simpleName}")
+            } finally {
+                busy = false
+                page.payloadProgress.visibility = View.GONE
+                page.btnAutoBuild.isEnabled = true
+                page.btnAutoBuild.alpha = 1f
+                page.btnPickFile.isEnabled = true
+                page.btnPickFile.alpha = 1f
+                updateWriteButton()
+            }
+        }
+    }
+
     private fun copyUriToCache(uri: Uri): File {
         val rawName = uri.lastPathSegment?.substringAfterLast('/') ?: "input.bin"
         val safe = rawName.replace(Regex("[^A-Za-z0-9._-]"), "_")
@@ -349,12 +441,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun payloadMatchesDevice(saved: PayloadStore.SavedPayload): Boolean {
-        val profile = expectedProfile() ?: return false
         if (saved.deviceModel != device.model || device.model.isBlank()) return false
-        return when {
-            profile.id == "generic" -> saved.profileId == "generic"
-            else -> saved.profileId == profile.id
-        }
+        val accepted = acceptedProfiles()
+        if (accepted.isEmpty()) return false
+        if (accepted.none { it.id == saved.profileId }) return false
+        val profile = accepted.first { it.id == saved.profileId }
+        return profile.id == "generic" || saved.verified
     }
 
     private fun renderSavedPayload() {
@@ -506,7 +598,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun evaluateGates(raw: Map<String, String>, saved: PayloadStore.SavedPayload?): List<Gate> {
         val v = verdict
-        val profile = expectedProfile()
+        val profile = if (saved != null) acceptedProfiles().firstOrNull { it.id == saved.profileId } else expectedProfile()
         val g = ArrayList<Gate>()
 
         // 1. Device verdict
@@ -534,9 +626,11 @@ class MainActivity : AppCompatActivity() {
                 payloadOk = false; payloadDetail = "file size changed ($payloadSize vs ${saved.size})"
             } else if (saved.size <= 0 || saved.size % 512 != 0) {
                 payloadOk = false; payloadDetail = "size ${saved.size} is not a multiple of the 512-byte FV block"
-            } else if (profile != null && profile.id != "generic" && !saved.verified) {
+            } else if (profile == null) {
+                payloadOk = false; payloadDetail = "payload profile does not match this device"
+            } else if (profile.id != "generic" && !saved.verified) {
                 payloadOk = false; payloadDetail = "payload is not the pinned verified hash for this profile"
-            } else if (profile != null && profile.id == "generic" && saved.profileId != "generic") {
+            } else if (profile.id == "generic" && saved.profileId != "generic") {
                 payloadOk = false; payloadDetail = "payload profile does not match"
             }
         }

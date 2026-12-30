@@ -1,1 +1,4 @@
-# Keep nothing special; the app has no reflection-based model layer.
+# App entry points and data classes
+-keep class dev.oneunlock.app.** { *; }
+-keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod
+-dontwarn org.jetbrains.annotations.**

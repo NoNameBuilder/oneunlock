@@ -9,6 +9,26 @@
   ],
   "profiles": [
     {
+      "id": "s24u_byda",
+      "displayName": "Galaxy S24 Ultra · One UI 7 S928BXXU4BYDA",
+      "model": "SM-S928B",
+      "donorBuild": "S928BXXU4BYDA",
+      "ablSha256": "1d466d64d9952629b4570770294b1f52bb53cd8faacdba76cd4e91a168bade2f",
+      "ablSize": 2441528,
+      "volOffset": 4096,
+      "volLength": 2433024,
+      "volSha256": "5e999a1495996e6a3c64faa3be7f3b1ebd670fbd7b651327395fef1750882a34",
+      "outputName": "toolsfv-byda.bin",
+      "outputSize": 741376,
+      "outputSha256": "85aed2f2d4b8ccf977e23f0666c87516e384862e824ff3ad946ba2ea61cea49f",
+      "freshGuid": "f4685549-03e1-5a1c-af1c-56354101d731",
+      "alignBytes": 4096,
+      "verified": true,
+      "donorUrl": "https://raw.githubusercontent.com/keyarr/oems24-audit/main/partitions/abl-oneui7.elf",
+      "donorUrlFallback": "https://cdn.jsdelivr.net/gh/keyarr/oems24-audit@main/partitions/abl-oneui7.elf",
+      "note": "One-tap donor: Samsung's own One UI 7 BYDA abl.elf, tracked in keyarr/oems24-audit. Downloaded file is verified against the pinned ABL SHA-256 and the output against the pinned 741,376-byte toolsfv hash (matches oems24-audit toolsfv-byda.bin)."
+    },
+    {
       "id": "s24u_byh2",
       "displayName": "Galaxy S24 Ultra · One UI 7 S928BXXS4BYH2",
       "model": "SM-S928B",
@@ -44,144 +64,1178 @@
     }
   ],
   "models": [
-    { "code": "SM-S911B", "name": "Galaxy S23", "series": "S23", "soc": "Snapdragon 8 Gen 2 (SM8550)", "vendor": "qualcomm", "tier": "ruled_out", "profileId": null, "note": "Offline scan of S911BXXSAFZI1: stock uefi.elf has no QuestLoadDebugToolsFv path (NO-LOAD-PATH). The toolsfv route is closed on this model." },
-    { "code": "SM-S911U", "name": "Galaxy S23", "series": "S23", "soc": "Snapdragon 8 Gen 2 (SM8550)", "vendor": "qualcomm", "tier": "ruled_out", "profileId": null, "note": "Shares the S23 (SM-S911B) boot chain, which returns NO-LOAD-PATH." },
-    { "code": "SM-S911U1", "name": "Galaxy S23", "series": "S23", "soc": "Snapdragon 8 Gen 2 (SM8550)", "vendor": "qualcomm", "tier": "ruled_out", "profileId": null, "note": "Shares the S23 (SM-S911B) boot chain, which returns NO-LOAD-PATH." },
-    { "code": "SM-S911W", "name": "Galaxy S23", "series": "S23", "soc": "Snapdragon 8 Gen 2 (SM8550)", "vendor": "qualcomm", "tier": "ruled_out", "profileId": null, "note": "Shares the S23 (SM-S911B) boot chain, which returns NO-LOAD-PATH." },
-    { "code": "SM-S9110", "name": "Galaxy S23", "series": "S23", "soc": "Snapdragon 8 Gen 2 (SM8550)", "vendor": "qualcomm", "tier": "ruled_out", "profileId": null, "note": "Shares the S23 (SM-S911B) boot chain, which returns NO-LOAD-PATH." },
-    { "code": "SM-S911N", "name": "Galaxy S23", "series": "S23", "soc": "Snapdragon 8 Gen 2 (SM8550)", "vendor": "qualcomm", "tier": "ruled_out", "profileId": null, "note": "Shares the S23 (SM-S911B) boot chain, which returns NO-LOAD-PATH." },
-
-    { "code": "SM-S916B", "name": "Galaxy S23+", "series": "S23", "soc": "Snapdragon 8 Gen 2 (SM8550)", "vendor": "qualcomm", "tier": "ruled_out", "profileId": null, "note": "Offline scans of S916BXXSAFZI1 and S916BXXS8DYG2: NO-LOAD-PATH." },
-    { "code": "SM-S916U", "name": "Galaxy S23+", "series": "S23", "soc": "Snapdragon 8 Gen 2 (SM8550)", "vendor": "qualcomm", "tier": "ruled_out", "profileId": null, "note": "Shares the S23+ boot chain, which returns NO-LOAD-PATH." },
-    { "code": "SM-S916U1", "name": "Galaxy S23+", "series": "S23", "soc": "Snapdragon 8 Gen 2 (SM8550)", "vendor": "qualcomm", "tier": "ruled_out", "profileId": null, "note": "Shares the S23+ boot chain, which returns NO-LOAD-PATH." },
-    { "code": "SM-S916W", "name": "Galaxy S23+", "series": "S23", "soc": "Snapdragon 8 Gen 2 (SM8550)", "vendor": "qualcomm", "tier": "ruled_out", "profileId": null, "note": "Shares the S23+ boot chain, which returns NO-LOAD-PATH." },
-    { "code": "SM-S9160", "name": "Galaxy S23+", "series": "S23", "soc": "Snapdragon 8 Gen 2 (SM8550)", "vendor": "qualcomm", "tier": "ruled_out", "profileId": null, "note": "Shares the S23+ boot chain, which returns NO-LOAD-PATH." },
-    { "code": "SM-S916N", "name": "Galaxy S23+", "series": "S23", "soc": "Snapdragon 8 Gen 2 (SM8550)", "vendor": "qualcomm", "tier": "ruled_out", "profileId": null, "note": "Shares the S23+ boot chain, which returns NO-LOAD-PATH." },
-
-    { "code": "SM-S918B", "name": "Galaxy S23 Ultra", "series": "S23", "soc": "Snapdragon 8 Gen 2 (SM8550)", "vendor": "qualcomm", "tier": "ruled_out", "profileId": null, "note": "Offline scans of S918BXXSAFZI1 and S918BXXS8DYF1: NO-LOAD-PATH." },
-    { "code": "SM-S918U", "name": "Galaxy S23 Ultra", "series": "S23", "soc": "Snapdragon 8 Gen 2 (SM8550)", "vendor": "qualcomm", "tier": "ruled_out", "profileId": null, "note": "Shares the S23 Ultra boot chain, which returns NO-LOAD-PATH." },
-    { "code": "SM-S918U1", "name": "Galaxy S23 Ultra", "series": "S23", "soc": "Snapdragon 8 Gen 2 (SM8550)", "vendor": "qualcomm", "tier": "ruled_out", "profileId": null, "note": "Shares the S23 Ultra boot chain, which returns NO-LOAD-PATH." },
-    { "code": "SM-S918W", "name": "Galaxy S23 Ultra", "series": "S23", "soc": "Snapdragon 8 Gen 2 (SM8550)", "vendor": "qualcomm", "tier": "ruled_out", "profileId": null, "note": "Shares the S23 Ultra boot chain, which returns NO-LOAD-PATH." },
-    { "code": "SM-S9180", "name": "Galaxy S23 Ultra", "series": "S23", "soc": "Snapdragon 8 Gen 2 (SM8550)", "vendor": "qualcomm", "tier": "ruled_out", "profileId": null, "note": "Shares the S23 Ultra boot chain, which returns NO-LOAD-PATH." },
-    { "code": "SM-S918N", "name": "Galaxy S23 Ultra", "series": "S23", "soc": "Snapdragon 8 Gen 2 (SM8550)", "vendor": "qualcomm", "tier": "ruled_out", "profileId": null, "note": "Shares the S23 Ultra boot chain, which returns NO-LOAD-PATH." },
-
-    { "code": "SM-S921B", "name": "Galaxy S24", "series": "S24", "soc": "Exynos 2400", "vendor": "exynos", "tier": "not_applicable", "profileId": null, "note": "Exynos has no Qualcomm QcomBds / toolsfv boot path. The toolsfv route does not apply." },
-    { "code": "SM-S921U", "name": "Galaxy S24", "series": "S24", "soc": "Snapdragon 8 Gen 3 (SM8650)", "vendor": "qualcomm", "tier": "candidate_high", "profileId": null, "note": "Snapdragon SKU, same SoC and boot chain family as the confirmed S24 Ultra. Stock uefi.elf is UNPATCHED on listed builds. Needs an owned-spare smoke test and a One UI 7 ABL donor for SM-S921U." },
-    { "code": "SM-S921U1", "name": "Galaxy S24", "series": "S24", "soc": "Snapdragon 8 Gen 3 (SM8650)", "vendor": "qualcomm", "tier": "candidate_high", "profileId": null, "note": "Snapdragon SKU. Scanned builds S921U1UES4BYG2 and S921U1UES6DZH3 are UNPATCHED with a 590,336 B quest.fv; S921U1UES6EZJ1 is PATCHED. Needs a One UI 7 ABL donor for SM-S921U1." },
-    { "code": "SM-S921W", "name": "Galaxy S24", "series": "S24", "soc": "Snapdragon 8 Gen 3 (SM8650)", "vendor": "qualcomm", "tier": "candidate_high", "profileId": null, "note": "Snapdragon SKU, same boot chain family as the confirmed S24 Ultra. Needs an owned-spare smoke test and a One UI 7 ABL donor." },
-    { "code": "SM-S9210", "name": "Galaxy S24", "series": "S24", "soc": "Snapdragon 8 Gen 3 (SM8650)", "vendor": "qualcomm", "tier": "candidate_high", "profileId": null, "note": "Snapdragon SKU, same boot chain family as the confirmed S24 Ultra. Needs an owned-spare smoke test and a One UI 7 ABL donor." },
-
-    { "code": "SM-S926B", "name": "Galaxy S24+", "series": "S24", "soc": "Exynos 2400", "vendor": "exynos", "tier": "not_applicable", "profileId": null, "note": "Exynos has no Qualcomm QcomBds / toolsfv boot path. The toolsfv route does not apply." },
-    { "code": "SM-S926U", "name": "Galaxy S24+", "series": "S24", "soc": "Snapdragon 8 Gen 3 (SM8650)", "vendor": "qualcomm", "tier": "candidate_high", "profileId": null, "note": "Snapdragon SKU, same boot chain family as the confirmed S24 Ultra. Needs an owned-spare smoke test and a One UI 7 ABL donor for SM-S926U." },
-    { "code": "SM-S926U1", "name": "Galaxy S24+", "series": "S24", "soc": "Snapdragon 8 Gen 3 (SM8650)", "vendor": "qualcomm", "tier": "candidate_high", "profileId": null, "note": "Scanned builds S926U1UES4CZA1 and S926U1UES6DZH3 are UNPATCHED with a 590,336 B quest.fv. Needs a One UI 7 ABL donor for SM-S926U1." },
-    { "code": "SM-S926W", "name": "Galaxy S24+", "series": "S24", "soc": "Snapdragon 8 Gen 3 (SM8650)", "vendor": "qualcomm", "tier": "candidate_high", "profileId": null, "note": "Snapdragon SKU, same boot chain family as the confirmed S24 Ultra. Needs an owned-spare smoke test and a One UI 7 ABL donor." },
-    { "code": "SM-S9260", "name": "Galaxy S24+", "series": "S24", "soc": "Snapdragon 8 Gen 3 (SM8650)", "vendor": "qualcomm", "tier": "candidate_high", "profileId": null, "note": "Snapdragon SKU, same boot chain family as the confirmed S24 Ultra. Needs an owned-spare smoke test and a One UI 7 ABL donor." },
-
-    { "code": "SM-S928B", "name": "Galaxy S24 Ultra", "series": "S24", "soc": "Snapdragon 8 Gen 3 (SM8650)", "vendor": "qualcomm", "tier": "confirmed", "profileId": "s24u_byh2", "note": "Confirmed on hardware (S928BXXU5DZDP, binary 5). Guide target: binary 5 or 6 with One UI 7 S928BXXS4BYH2 ABL in toolsfv." },
-    { "code": "SM-S928U", "name": "Galaxy S24 Ultra", "series": "S24", "soc": "Snapdragon 8 Gen 3 (SM8650)", "vendor": "qualcomm", "tier": "candidate_high", "profileId": null, "note": "Same model family as the confirmed SM-S928B. Offline scans: S928USQS6DZI1 UNPATCHED, S928USQS6EZK1 PATCHED. Needs a smoke test and a One UI 7 ABL donor for SM-S928U." },
-    { "code": "SM-S928U1", "name": "Galaxy S24 Ultra", "series": "S24", "soc": "Snapdragon 8 Gen 3 (SM8650)", "vendor": "qualcomm", "tier": "candidate_high", "profileId": null, "note": "Scanned builds S928U1UES4BYF5 and S928U1UES6DZH3 are UNPATCHED; S928U1UES6DZH3 has a 590,336 B quest.fv. Needs a One UI 7 ABL donor for SM-S928U1." },
-    { "code": "SM-S928W", "name": "Galaxy S24 Ultra", "series": "S24", "soc": "Snapdragon 8 Gen 3 (SM8650)", "vendor": "qualcomm", "tier": "candidate_high", "profileId": null, "note": "Same model family as the confirmed SM-S928B. Needs an owned-spare smoke test and a One UI 7 ABL donor." },
-    { "code": "SM-S9280", "name": "Galaxy S24 Ultra", "series": "S24", "soc": "Snapdragon 8 Gen 3 (SM8650)", "vendor": "qualcomm", "tier": "candidate_high", "profileId": null, "note": "Same model family as the confirmed SM-S928B. Needs an owned-spare smoke test and a One UI 7 ABL donor." },
-    { "code": "SM-S928N", "name": "Galaxy S24 Ultra", "series": "S24", "soc": "Snapdragon 8 Gen 3 (SM8650)", "vendor": "qualcomm", "tier": "candidate_high", "profileId": null, "note": "Same model family as the confirmed SM-S928B. Needs an owned-spare smoke test and a One UI 7 ABL donor." },
-
-    { "code": "SM-S931B", "name": "Galaxy S25", "series": "S25", "soc": "Snapdragon 8 Elite (SM8750)", "vendor": "qualcomm", "tier": "candidate_likely", "profileId": null, "note": "Scanned S931BXXS8BZB5 and S931BXXSCCZH1 are UNPATCHED; S931BXXSDDZJ1 is PATCHED. Needs an owned-spare smoke test and a One UI 7 ABL donor for SM-S931B." },
-    { "code": "SM-S931U", "name": "Galaxy S25", "series": "S25", "soc": "Snapdragon 8 Elite (SM8750)", "vendor": "qualcomm", "tier": "candidate_likely", "profileId": null, "note": "Scanned S931USQSDDZJ1 is PATCHED. Older builds are unchecked; needs a stock BL scan and a One UI 7 ABL donor." },
-    { "code": "SM-S931U1", "name": "Galaxy S25", "series": "S25", "soc": "Snapdragon 8 Elite (SM8750)", "vendor": "qualcomm", "tier": "candidate_likely", "profileId": null, "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor." },
-    { "code": "SM-S931W", "name": "Galaxy S25", "series": "S25", "soc": "Snapdragon 8 Elite (SM8750)", "vendor": "qualcomm", "tier": "candidate_likely", "profileId": null, "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor." },
-    { "code": "SM-S9310", "name": "Galaxy S25", "series": "S25", "soc": "Snapdragon 8 Elite (SM8750)", "vendor": "qualcomm", "tier": "candidate_likely", "profileId": null, "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor." },
-    { "code": "SM-S931N", "name": "Galaxy S25", "series": "S25", "soc": "Snapdragon 8 Elite (SM8750)", "vendor": "qualcomm", "tier": "candidate_likely", "profileId": null, "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor." },
-
-    { "code": "SM-S936B", "name": "Galaxy S25+", "series": "S25", "soc": "Snapdragon 8 Elite (SM8750)", "vendor": "qualcomm", "tier": "candidate_likely", "profileId": null, "note": "Scanned S936BXXS5AYF6 is UNPATCHED with a 590,336 B quest.fv. Needs an owned-spare smoke test and a One UI 7 ABL donor for SM-S936B." },
-    { "code": "SM-S936U", "name": "Galaxy S25+", "series": "S25", "soc": "Snapdragon 8 Elite (SM8750)", "vendor": "qualcomm", "tier": "candidate_likely", "profileId": null, "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor." },
-    { "code": "SM-S936U1", "name": "Galaxy S25+", "series": "S25", "soc": "Snapdragon 8 Elite (SM8750)", "vendor": "qualcomm", "tier": "candidate_likely", "profileId": null, "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor." },
-    { "code": "SM-S936W", "name": "Galaxy S25+", "series": "S25", "soc": "Snapdragon 8 Elite (SM8750)", "vendor": "qualcomm", "tier": "candidate_likely", "profileId": null, "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor." },
-    { "code": "SM-S9360", "name": "Galaxy S25+", "series": "S25", "soc": "Snapdragon 8 Elite (SM8750)", "vendor": "qualcomm", "tier": "candidate_likely", "profileId": null, "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor." },
-    { "code": "SM-S936N", "name": "Galaxy S25+", "series": "S25", "soc": "Snapdragon 8 Elite (SM8750)", "vendor": "qualcomm", "tier": "candidate_likely", "profileId": null, "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor." },
-
-    { "code": "SM-S938B", "name": "Galaxy S25 Ultra", "series": "S25", "soc": "Snapdragon 8 Elite (SM8750)", "vendor": "qualcomm", "tier": "candidate_likely", "profileId": null, "note": "Scanned S938BXXS4AYF2 is UNPATCHED with a 590,336 B quest.fv; S938BXXSDDZJ1 is PATCHED. Needs an owned-spare smoke test and a One UI 7 ABL donor for SM-S938B." },
-    { "code": "SM-S938U", "name": "Galaxy S25 Ultra", "series": "S25", "soc": "Snapdragon 8 Elite (SM8750)", "vendor": "qualcomm", "tier": "candidate_likely", "profileId": null, "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor." },
-    { "code": "SM-S938U1", "name": "Galaxy S25 Ultra", "series": "S25", "soc": "Snapdragon 8 Elite (SM8750)", "vendor": "qualcomm", "tier": "candidate_likely", "profileId": null, "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor." },
-    { "code": "SM-S938W", "name": "Galaxy S25 Ultra", "series": "S25", "soc": "Snapdragon 8 Elite (SM8750)", "vendor": "qualcomm", "tier": "candidate_likely", "profileId": null, "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor." },
-    { "code": "SM-S9380", "name": "Galaxy S25 Ultra", "series": "S25", "soc": "Snapdragon 8 Elite (SM8750)", "vendor": "qualcomm", "tier": "candidate_likely", "profileId": null, "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor." },
-    { "code": "SM-S938N", "name": "Galaxy S25 Ultra", "series": "S25", "soc": "Snapdragon 8 Elite (SM8750)", "vendor": "qualcomm", "tier": "candidate_likely", "profileId": null, "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor." },
-
-    { "code": "SM-S937B", "name": "Galaxy S25 Edge", "series": "S25", "soc": "Snapdragon 8 Elite (SM8750)", "vendor": "qualcomm", "tier": "candidate_likely", "profileId": null, "note": "Scanned S937BXXS2AYG8 is UNPATCHED with a 590,336 B quest.fv. Needs an owned-spare smoke test and a One UI 7 ABL donor for SM-S937B." },
-    { "code": "SM-S937U", "name": "Galaxy S25 Edge", "series": "S25", "soc": "Snapdragon 8 Elite (SM8750)", "vendor": "qualcomm", "tier": "candidate_likely", "profileId": null, "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor." },
-    { "code": "SM-S937U1", "name": "Galaxy S25 Edge", "series": "S25", "soc": "Snapdragon 8 Elite (SM8750)", "vendor": "qualcomm", "tier": "candidate_likely", "profileId": null, "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor." },
-    { "code": "SM-S937W", "name": "Galaxy S25 Edge", "series": "S25", "soc": "Snapdragon 8 Elite (SM8750)", "vendor": "qualcomm", "tier": "candidate_likely", "profileId": null, "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor." },
-    { "code": "SM-S9370", "name": "Galaxy S25 Edge", "series": "S25", "soc": "Snapdragon 8 Elite (SM8750)", "vendor": "qualcomm", "tier": "candidate_likely", "profileId": null, "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor." },
-    { "code": "SM-S937N", "name": "Galaxy S25 Edge", "series": "S25", "soc": "Snapdragon 8 Elite (SM8750)", "vendor": "qualcomm", "tier": "candidate_likely", "profileId": null, "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor." },
-
-    { "code": "SM-S942B", "name": "Galaxy S26", "series": "S26", "soc": "Exynos 2600", "vendor": "exynos", "tier": "not_applicable", "profileId": null, "note": "Exynos has no Qualcomm QcomBds / toolsfv boot path." },
-    { "code": "SM-S942U", "name": "Galaxy S26", "series": "S26", "soc": "Snapdragon 8 Elite Gen 5 (SM8850)", "vendor": "qualcomm", "tier": "no_donor", "profileId": null, "note": "The S26 shipped on One UI 8.5 (e.g. S942BXXS1AZC7 / S948BXXS1AZC7). No One UI 7 firmware ever existed for this model, so there is no Samsung bootloader with the working unlock screen to place in toolsfv." },
-    { "code": "SM-S942U1", "name": "Galaxy S26", "series": "S26", "soc": "Snapdragon 8 Elite Gen 5 (SM8850)", "vendor": "qualcomm", "tier": "no_donor", "profileId": null, "note": "The S26 shipped on One UI 8.5. No One UI 7 firmware ever existed for this model, so there is no unlock-capable donor ABL." },
-    { "code": "SM-S942W", "name": "Galaxy S26", "series": "S26", "soc": "Snapdragon 8 Elite Gen 5 (SM8850)", "vendor": "qualcomm", "tier": "no_donor", "profileId": null, "note": "The S26 shipped on One UI 8.5. No One UI 7 firmware ever existed for this model, so there is no unlock-capable donor ABL." },
-    { "code": "SM-S9420", "name": "Galaxy S26", "series": "S26", "soc": "Snapdragon 8 Elite Gen 5 (SM8850)", "vendor": "qualcomm", "tier": "no_donor", "profileId": null, "note": "The S26 shipped on One UI 8.5. No One UI 7 firmware ever existed for this model, so there is no unlock-capable donor ABL." },
-
-    { "code": "SM-S946B", "name": "Galaxy S26+", "series": "S26", "soc": "Exynos 2600", "vendor": "exynos", "tier": "not_applicable", "profileId": null, "note": "Exynos has no Qualcomm QcomBds / toolsfv boot path." },
-    { "code": "SM-S946U", "name": "Galaxy S26+", "series": "S26", "soc": "Snapdragon 8 Elite Gen 5 (SM8850)", "vendor": "qualcomm", "tier": "no_donor", "profileId": null, "note": "The S26+ shipped on One UI 8.5. No One UI 7 firmware ever existed for this model, so there is no unlock-capable donor ABL." },
-    { "code": "SM-S946U1", "name": "Galaxy S26+", "series": "S26", "soc": "Snapdragon 8 Elite Gen 5 (SM8850)", "vendor": "qualcomm", "tier": "no_donor", "profileId": null, "note": "The S26+ shipped on One UI 8.5. No One UI 7 firmware ever existed for this model, so there is no unlock-capable donor ABL." },
-    { "code": "SM-S946W", "name": "Galaxy S26+", "series": "S26", "soc": "Snapdragon 8 Elite Gen 5 (SM8850)", "vendor": "qualcomm", "tier": "no_donor", "profileId": null, "note": "The S26+ shipped on One UI 8.5. No One UI 7 firmware ever existed for this model, so there is no unlock-capable donor ABL." },
-    { "code": "SM-S9460", "name": "Galaxy S26+", "series": "S26", "soc": "Snapdragon 8 Elite Gen 5 (SM8850)", "vendor": "qualcomm", "tier": "no_donor", "profileId": null, "note": "The S26+ shipped on One UI 8.5. No One UI 7 firmware ever existed for this model, so there is no unlock-capable donor ABL." },
-
-    { "code": "SM-S948B", "name": "Galaxy S26 Ultra", "series": "S26", "soc": "Snapdragon 8 Elite Gen 5 (SM8850)", "vendor": "qualcomm", "tier": "no_donor", "profileId": null, "note": "Shipped on One UI 8.5 (S948BXXS1AZC7, binary 1). No One UI 7 firmware ever existed for this model, so there is no Samsung bootloader with the working unlock screen to place in toolsfv." },
-    { "code": "SM-S948U", "name": "Galaxy S26 Ultra", "series": "S26", "soc": "Snapdragon 8 Elite Gen 5 (SM8850)", "vendor": "qualcomm", "tier": "no_donor", "profileId": null, "note": "Shipped on One UI 8.5. No One UI 7 firmware ever existed for this model, so there is no unlock-capable donor ABL." },
-    { "code": "SM-S948U1", "name": "Galaxy S26 Ultra", "series": "S26", "soc": "Snapdragon 8 Elite Gen 5 (SM8850)", "vendor": "qualcomm", "tier": "no_donor", "profileId": null, "note": "Shipped on One UI 8.5. No One UI 7 firmware ever existed for this model, so there is no unlock-capable donor ABL." },
-    { "code": "SM-S948W", "name": "Galaxy S26 Ultra", "series": "S26", "soc": "Snapdragon 8 Elite Gen 5 (SM8850)", "vendor": "qualcomm", "tier": "no_donor", "profileId": null, "note": "Shipped on One UI 8.5. No One UI 7 firmware ever existed for this model, so there is no unlock-capable donor ABL." },
-    { "code": "SM-S9480", "name": "Galaxy S26 Ultra", "series": "S26", "soc": "Snapdragon 8 Elite Gen 5 (SM8850)", "vendor": "qualcomm", "tier": "no_donor", "profileId": null, "note": "Shipped on One UI 8.5. No One UI 7 firmware ever existed for this model, so there is no unlock-capable donor ABL." },
-    { "code": "SM-S948N", "name": "Galaxy S26 Ultra", "series": "S26", "soc": "Snapdragon 8 Elite Gen 5 (SM8850)", "vendor": "qualcomm", "tier": "no_donor", "profileId": null, "note": "Shipped on One UI 8.5. No One UI 7 firmware ever existed for this model, so there is no unlock-capable donor ABL." },
-
-    { "code": "SM-F956B", "name": "Galaxy Z Fold 6", "series": "Z", "soc": "Snapdragon 8 Gen 3 (SM8650)", "vendor": "qualcomm", "tier": "confirmed", "profileId": "fold6_bygb", "note": "Confirmed on hardware by getyahrootback (F956BXXS4DZI1, One UI 8.5) with One UI 7 F956BXXU2BYGB ABL in toolsfv." }
+    {
+      "code": "SM-S911B",
+      "name": "Galaxy S23",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null,
+      "note": "Offline scan of S911BXXSAFZI1: stock uefi.elf has no QuestLoadDebugToolsFv path (NO-LOAD-PATH). The toolsfv route is closed on this model."
+    },
+    {
+      "code": "SM-S911U",
+      "name": "Galaxy S23",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null,
+      "note": "Shares the S23 (SM-S911B) boot chain, which returns NO-LOAD-PATH."
+    },
+    {
+      "code": "SM-S911U1",
+      "name": "Galaxy S23",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null,
+      "note": "Shares the S23 (SM-S911B) boot chain, which returns NO-LOAD-PATH."
+    },
+    {
+      "code": "SM-S911W",
+      "name": "Galaxy S23",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null,
+      "note": "Shares the S23 (SM-S911B) boot chain, which returns NO-LOAD-PATH."
+    },
+    {
+      "code": "SM-S9110",
+      "name": "Galaxy S23",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null,
+      "note": "Shares the S23 (SM-S911B) boot chain, which returns NO-LOAD-PATH."
+    },
+    {
+      "code": "SM-S911N",
+      "name": "Galaxy S23",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null,
+      "note": "Shares the S23 (SM-S911B) boot chain, which returns NO-LOAD-PATH."
+    },
+    {
+      "code": "SM-S916B",
+      "name": "Galaxy S23+",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null,
+      "note": "Offline scans of S916BXXSAFZI1 and S916BXXS8DYG2: NO-LOAD-PATH."
+    },
+    {
+      "code": "SM-S916U",
+      "name": "Galaxy S23+",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null,
+      "note": "Shares the S23+ boot chain, which returns NO-LOAD-PATH."
+    },
+    {
+      "code": "SM-S916U1",
+      "name": "Galaxy S23+",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null,
+      "note": "Shares the S23+ boot chain, which returns NO-LOAD-PATH."
+    },
+    {
+      "code": "SM-S916W",
+      "name": "Galaxy S23+",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null,
+      "note": "Shares the S23+ boot chain, which returns NO-LOAD-PATH."
+    },
+    {
+      "code": "SM-S9160",
+      "name": "Galaxy S23+",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null,
+      "note": "Shares the S23+ boot chain, which returns NO-LOAD-PATH."
+    },
+    {
+      "code": "SM-S916N",
+      "name": "Galaxy S23+",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null,
+      "note": "Shares the S23+ boot chain, which returns NO-LOAD-PATH."
+    },
+    {
+      "code": "SM-S918B",
+      "name": "Galaxy S23 Ultra",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null,
+      "note": "Offline scans of S918BXXSAFZI1 and S918BXXS8DYF1: NO-LOAD-PATH."
+    },
+    {
+      "code": "SM-S918U",
+      "name": "Galaxy S23 Ultra",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null,
+      "note": "Shares the S23 Ultra boot chain, which returns NO-LOAD-PATH."
+    },
+    {
+      "code": "SM-S918U1",
+      "name": "Galaxy S23 Ultra",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null,
+      "note": "Shares the S23 Ultra boot chain, which returns NO-LOAD-PATH."
+    },
+    {
+      "code": "SM-S918W",
+      "name": "Galaxy S23 Ultra",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null,
+      "note": "Shares the S23 Ultra boot chain, which returns NO-LOAD-PATH."
+    },
+    {
+      "code": "SM-S9180",
+      "name": "Galaxy S23 Ultra",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null,
+      "note": "Shares the S23 Ultra boot chain, which returns NO-LOAD-PATH."
+    },
+    {
+      "code": "SM-S918N",
+      "name": "Galaxy S23 Ultra",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 2 (SM8550)",
+      "vendor": "qualcomm",
+      "tier": "ruled_out",
+      "profileId": null,
+      "note": "Shares the S23 Ultra boot chain, which returns NO-LOAD-PATH."
+    },
+    {
+      "code": "SM-S921B",
+      "name": "Galaxy S24",
+      "series": "S24",
+      "soc": "Exynos 2400",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null,
+      "note": "Exynos has no Qualcomm QcomBds / toolsfv boot path. The toolsfv route does not apply."
+    },
+    {
+      "code": "SM-S921U",
+      "name": "Galaxy S24",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null,
+      "note": "Snapdragon SKU, same SoC and boot chain family as the confirmed S24 Ultra. Stock uefi.elf is UNPATCHED on listed builds. Needs an owned-spare smoke test and a One UI 7 ABL donor for SM-S921U."
+    },
+    {
+      "code": "SM-S921U1",
+      "name": "Galaxy S24",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null,
+      "note": "Snapdragon SKU. Scanned builds S921U1UES4BYG2 and S921U1UES6DZH3 are UNPATCHED with a 590,336 B quest.fv; S921U1UES6EZJ1 is PATCHED. Needs a One UI 7 ABL donor for SM-S921U1."
+    },
+    {
+      "code": "SM-S921W",
+      "name": "Galaxy S24",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null,
+      "note": "Snapdragon SKU, same boot chain family as the confirmed S24 Ultra. Needs an owned-spare smoke test and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S9210",
+      "name": "Galaxy S24",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null,
+      "note": "Snapdragon SKU, same boot chain family as the confirmed S24 Ultra. Needs an owned-spare smoke test and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S926B",
+      "name": "Galaxy S24+",
+      "series": "S24",
+      "soc": "Exynos 2400",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null,
+      "note": "Exynos has no Qualcomm QcomBds / toolsfv boot path. The toolsfv route does not apply."
+    },
+    {
+      "code": "SM-S926U",
+      "name": "Galaxy S24+",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null,
+      "note": "Snapdragon SKU, same boot chain family as the confirmed S24 Ultra. Needs an owned-spare smoke test and a One UI 7 ABL donor for SM-S926U."
+    },
+    {
+      "code": "SM-S926U1",
+      "name": "Galaxy S24+",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null,
+      "note": "Scanned builds S926U1UES4CZA1 and S926U1UES6DZH3 are UNPATCHED with a 590,336 B quest.fv. Needs a One UI 7 ABL donor for SM-S926U1."
+    },
+    {
+      "code": "SM-S926W",
+      "name": "Galaxy S24+",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null,
+      "note": "Snapdragon SKU, same boot chain family as the confirmed S24 Ultra. Needs an owned-spare smoke test and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S9260",
+      "name": "Galaxy S24+",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null,
+      "note": "Snapdragon SKU, same boot chain family as the confirmed S24 Ultra. Needs an owned-spare smoke test and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S928B",
+      "name": "Galaxy S24 Ultra",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "confirmed",
+      "profileId": "s24u_byh2",
+      "note": "Confirmed on hardware (S928BXXU5DZDP, binary 5). Guide target: binary 5 or 6 with One UI 7 S928BXXS4BYH2 ABL in toolsfv.",
+      "autoProfileId": "s24u_byda"
+    },
+    {
+      "code": "SM-S928U",
+      "name": "Galaxy S24 Ultra",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null,
+      "note": "Same model family as the confirmed SM-S928B. Offline scans: S928USQS6DZI1 UNPATCHED, S928USQS6EZK1 PATCHED. Needs a smoke test and a One UI 7 ABL donor for SM-S928U."
+    },
+    {
+      "code": "SM-S928U1",
+      "name": "Galaxy S24 Ultra",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null,
+      "note": "Scanned builds S928U1UES4BYF5 and S928U1UES6DZH3 are UNPATCHED; S928U1UES6DZH3 has a 590,336 B quest.fv. Needs a One UI 7 ABL donor for SM-S928U1."
+    },
+    {
+      "code": "SM-S928W",
+      "name": "Galaxy S24 Ultra",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null,
+      "note": "Same model family as the confirmed SM-S928B. Needs an owned-spare smoke test and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S9280",
+      "name": "Galaxy S24 Ultra",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null,
+      "note": "Same model family as the confirmed SM-S928B. Needs an owned-spare smoke test and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S928N",
+      "name": "Galaxy S24 Ultra",
+      "series": "S24",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "candidate_high",
+      "profileId": null,
+      "note": "Same model family as the confirmed SM-S928B. Needs an owned-spare smoke test and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S931B",
+      "name": "Galaxy S25",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Scanned S931BXXS8BZB5 and S931BXXSCCZH1 are UNPATCHED; S931BXXSDDZJ1 is PATCHED. Needs an owned-spare smoke test and a One UI 7 ABL donor for SM-S931B."
+    },
+    {
+      "code": "SM-S931U",
+      "name": "Galaxy S25",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Scanned S931USQSDDZJ1 is PATCHED. Older builds are unchecked; needs a stock BL scan and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S931U1",
+      "name": "Galaxy S25",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S931W",
+      "name": "Galaxy S25",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S9310",
+      "name": "Galaxy S25",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S931N",
+      "name": "Galaxy S25",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S936B",
+      "name": "Galaxy S25+",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Scanned S936BXXS5AYF6 is UNPATCHED with a 590,336 B quest.fv. Needs an owned-spare smoke test and a One UI 7 ABL donor for SM-S936B."
+    },
+    {
+      "code": "SM-S936U",
+      "name": "Galaxy S25+",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S936U1",
+      "name": "Galaxy S25+",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S936W",
+      "name": "Galaxy S25+",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S9360",
+      "name": "Galaxy S25+",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S936N",
+      "name": "Galaxy S25+",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S938B",
+      "name": "Galaxy S25 Ultra",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Scanned S938BXXS4AYF2 is UNPATCHED with a 590,336 B quest.fv; S938BXXSDDZJ1 is PATCHED. Needs an owned-spare smoke test and a One UI 7 ABL donor for SM-S938B."
+    },
+    {
+      "code": "SM-S938U",
+      "name": "Galaxy S25 Ultra",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S938U1",
+      "name": "Galaxy S25 Ultra",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S938W",
+      "name": "Galaxy S25 Ultra",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S9380",
+      "name": "Galaxy S25 Ultra",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S938N",
+      "name": "Galaxy S25 Ultra",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S937B",
+      "name": "Galaxy S25 Edge",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Scanned S937BXXS2AYG8 is UNPATCHED with a 590,336 B quest.fv. Needs an owned-spare smoke test and a One UI 7 ABL donor for SM-S937B."
+    },
+    {
+      "code": "SM-S937U",
+      "name": "Galaxy S25 Edge",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S937U1",
+      "name": "Galaxy S25 Edge",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S937W",
+      "name": "Galaxy S25 Edge",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S9370",
+      "name": "Galaxy S25 Edge",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S937N",
+      "name": "Galaxy S25 Edge",
+      "series": "S25",
+      "soc": "Snapdragon 8 Elite (SM8750)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Older builds unchecked; needs a stock BL scan and a One UI 7 ABL donor."
+    },
+    {
+      "code": "SM-S942B",
+      "name": "Galaxy S26",
+      "series": "S26",
+      "soc": "Exynos 2600",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null,
+      "note": "Exynos has no Qualcomm QcomBds / toolsfv boot path."
+    },
+    {
+      "code": "SM-S942U",
+      "name": "Galaxy S26",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null,
+      "note": "The S26 shipped on One UI 8.5 (e.g. S942BXXS1AZC7 / S948BXXS1AZC7). No One UI 7 firmware ever existed for this model, so there is no Samsung bootloader with the working unlock screen to place in toolsfv."
+    },
+    {
+      "code": "SM-S942U1",
+      "name": "Galaxy S26",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null,
+      "note": "The S26 shipped on One UI 8.5. No One UI 7 firmware ever existed for this model, so there is no unlock-capable donor ABL."
+    },
+    {
+      "code": "SM-S942W",
+      "name": "Galaxy S26",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null,
+      "note": "The S26 shipped on One UI 8.5. No One UI 7 firmware ever existed for this model, so there is no unlock-capable donor ABL."
+    },
+    {
+      "code": "SM-S9420",
+      "name": "Galaxy S26",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null,
+      "note": "The S26 shipped on One UI 8.5. No One UI 7 firmware ever existed for this model, so there is no unlock-capable donor ABL."
+    },
+    {
+      "code": "SM-S946B",
+      "name": "Galaxy S26+",
+      "series": "S26",
+      "soc": "Exynos 2600",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null,
+      "note": "Exynos has no Qualcomm QcomBds / toolsfv boot path."
+    },
+    {
+      "code": "SM-S946U",
+      "name": "Galaxy S26+",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null,
+      "note": "The S26+ shipped on One UI 8.5. No One UI 7 firmware ever existed for this model, so there is no unlock-capable donor ABL."
+    },
+    {
+      "code": "SM-S946U1",
+      "name": "Galaxy S26+",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null,
+      "note": "The S26+ shipped on One UI 8.5. No One UI 7 firmware ever existed for this model, so there is no unlock-capable donor ABL."
+    },
+    {
+      "code": "SM-S946W",
+      "name": "Galaxy S26+",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null,
+      "note": "The S26+ shipped on One UI 8.5. No One UI 7 firmware ever existed for this model, so there is no unlock-capable donor ABL."
+    },
+    {
+      "code": "SM-S9460",
+      "name": "Galaxy S26+",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null,
+      "note": "The S26+ shipped on One UI 8.5. No One UI 7 firmware ever existed for this model, so there is no unlock-capable donor ABL."
+    },
+    {
+      "code": "SM-S948B",
+      "name": "Galaxy S26 Ultra",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null,
+      "note": "Shipped on One UI 8.5 (S948BXXS1AZC7, binary 1). No One UI 7 firmware ever existed for this model, so there is no Samsung bootloader with the working unlock screen to place in toolsfv."
+    },
+    {
+      "code": "SM-S948U",
+      "name": "Galaxy S26 Ultra",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null,
+      "note": "Shipped on One UI 8.5. No One UI 7 firmware ever existed for this model, so there is no unlock-capable donor ABL."
+    },
+    {
+      "code": "SM-S948U1",
+      "name": "Galaxy S26 Ultra",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null,
+      "note": "Shipped on One UI 8.5. No One UI 7 firmware ever existed for this model, so there is no unlock-capable donor ABL."
+    },
+    {
+      "code": "SM-S948W",
+      "name": "Galaxy S26 Ultra",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null,
+      "note": "Shipped on One UI 8.5. No One UI 7 firmware ever existed for this model, so there is no unlock-capable donor ABL."
+    },
+    {
+      "code": "SM-S9480",
+      "name": "Galaxy S26 Ultra",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null,
+      "note": "Shipped on One UI 8.5. No One UI 7 firmware ever existed for this model, so there is no unlock-capable donor ABL."
+    },
+    {
+      "code": "SM-S948N",
+      "name": "Galaxy S26 Ultra",
+      "series": "S26",
+      "soc": "Snapdragon 8 Elite Gen 5 (SM8850)",
+      "vendor": "qualcomm",
+      "tier": "no_donor",
+      "profileId": null,
+      "note": "Shipped on One UI 8.5. No One UI 7 firmware ever existed for this model, so there is no unlock-capable donor ABL."
+    },
+    {
+      "code": "SM-F956B",
+      "name": "Galaxy Z Fold 6",
+      "series": "Z",
+      "soc": "Snapdragon 8 Gen 3 (SM8650)",
+      "vendor": "qualcomm",
+      "tier": "confirmed",
+      "profileId": "fold6_bygb",
+      "note": "Confirmed on hardware by getyahrootback (F956BXXS4DZI1, One UI 8.5) with One UI 7 F956BXXU2BYGB ABL in toolsfv.",
+      "autoProfileId": null
+    },
+    {
+      "code": "SM-S711B",
+      "name": "Galaxy S23 FE",
+      "series": "S23",
+      "soc": "Exynos 2200",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null,
+      "note": "Exynos has no Qualcomm QcomBds / toolsfv boot path."
+    },
+    {
+      "code": "SM-S711U",
+      "name": "Galaxy S23 FE",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 1 (SM8450)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Unscanned FE build: confirm the stock uefi.elf has the QuestLoadDebugToolsFv path before writing, then use universal/expert mode with a One UI 7 ABL for this exact model."
+    },
+    {
+      "code": "SM-S711U1",
+      "name": "Galaxy S23 FE",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 1 (SM8450)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Unscanned FE build: confirm the stock uefi.elf has the QuestLoadDebugToolsFv path before writing, then use universal/expert mode with a One UI 7 ABL for this exact model."
+    },
+    {
+      "code": "SM-S711W",
+      "name": "Galaxy S23 FE",
+      "series": "S23",
+      "soc": "Snapdragon 8 Gen 1 (SM8450)",
+      "vendor": "qualcomm",
+      "tier": "candidate_likely",
+      "profileId": null,
+      "note": "Unscanned FE build: confirm the stock uefi.elf has the QuestLoadDebugToolsFv path before writing, then use universal/expert mode with a One UI 7 ABL for this exact model."
+    },
+    {
+      "code": "SM-S721B",
+      "name": "Galaxy S24 FE",
+      "series": "S24",
+      "soc": "Exynos 2400e",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null,
+      "note": "Exynos in all regions (including US) — no Qualcomm toolsfv boot path."
+    },
+    {
+      "code": "SM-S721U",
+      "name": "Galaxy S24 FE",
+      "series": "S24",
+      "soc": "Exynos 2400e",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null,
+      "note": "Exynos in all regions (including US) — no Qualcomm toolsfv boot path."
+    },
+    {
+      "code": "SM-S721U1",
+      "name": "Galaxy S24 FE",
+      "series": "S24",
+      "soc": "Exynos 2400e",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null,
+      "note": "Exynos in all regions (including US) — no Qualcomm toolsfv boot path."
+    },
+    {
+      "code": "SM-S721W",
+      "name": "Galaxy S24 FE",
+      "series": "S24",
+      "soc": "Exynos 2400e",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null,
+      "note": "Exynos in all regions (including US) — no Qualcomm toolsfv boot path."
+    },
+    {
+      "code": "SM-S731B",
+      "name": "Galaxy S25 FE",
+      "series": "S25",
+      "soc": "Exynos 2400",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null,
+      "note": "Exynos in all regions (including US) — no Qualcomm toolsfv boot path."
+    },
+    {
+      "code": "SM-S731U",
+      "name": "Galaxy S25 FE",
+      "series": "S25",
+      "soc": "Exynos 2400",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null,
+      "note": "Exynos in all regions (including US) — no Qualcomm toolsfv boot path."
+    },
+    {
+      "code": "SM-S731U1",
+      "name": "Galaxy S25 FE",
+      "series": "S25",
+      "soc": "Exynos 2400",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null,
+      "note": "Exynos in all regions (including US) — no Qualcomm toolsfv boot path."
+    },
+    {
+      "code": "SM-S731W",
+      "name": "Galaxy S25 FE",
+      "series": "S25",
+      "soc": "Exynos 2400",
+      "vendor": "exynos",
+      "tier": "not_applicable",
+      "profileId": null,
+      "note": "Exynos in all regions (including US) — no Qualcomm toolsfv boot path."
+    }
   ],
   "scannedBuilds": {
-    "S921U1UES4BYG2": { "model": "SM-S921U1", "uefi": "UNPATCHED", "abl": "NO-LOAD-PATH", "result": "UNPATCHED" },
-    "S921U1UES6DZH3": { "model": "SM-S921U1", "uefi": "UNPATCHED", "abl": "NO-LOAD-PATH", "result": "UNPATCHED" },
-    "S926U1UES4CZA1": { "model": "SM-S926U1", "uefi": "UNPATCHED", "abl": "NO-LOAD-PATH", "result": "UNPATCHED" },
-    "S926U1UES6DZH3": { "model": "SM-S926U1", "uefi": "UNPATCHED", "abl": "NO-LOAD-PATH", "result": "UNPATCHED" },
-    "S928U1UES4BYF5": { "model": "SM-S928U1", "uefi": "UNPATCHED", "abl": "NO-LOAD-PATH", "result": "UNPATCHED" },
-    "S928U1UES6DZH3": { "model": "SM-S928U1", "uefi": "UNPATCHED", "abl": "NO-LOAD-PATH", "result": "UNPATCHED" },
-    "S931BXXS8BZB5": { "model": "SM-S931B", "uefi": "UNPATCHED", "abl": "NO-LOAD-PATH", "result": "UNPATCHED" },
-    "S931BXXSCCZH1": { "model": "SM-S931B", "uefi": "UNPATCHED", "abl": "NO-LOAD-PATH", "result": "UNPATCHED" },
-    "S936BXXS5AYF6": { "model": "SM-S936B", "uefi": "UNPATCHED", "abl": "NO-LOAD-PATH", "result": "UNPATCHED" },
-    "S937BXXS2AYG8": { "model": "SM-S937B", "uefi": "UNPATCHED", "abl": "NO-LOAD-PATH", "result": "UNPATCHED" },
-    "S938BXXS4AYF2": { "model": "SM-S938B", "uefi": "UNPATCHED", "abl": "NO-LOAD-PATH", "result": "UNPATCHED" },
-    "S928BXXU5DZDP": { "model": "SM-S928B", "uefi": "UNPATCHED", "abl": "NO-LOAD-PATH", "result": "UNPATCHED", "note": "Reference SM-S928B unit; unlocked on hardware 2026-12-27." },
-    "S928BXXS6DZG1": { "model": "SM-S928B", "uefi": "UNPATCHED", "abl": "NO-LOAD-PATH", "result": "UNPATCHED", "note": "Step 0 build in the s24u-unlock guide (binary 6)." },
-    "S928BXXS6DZI1": { "model": "SM-S928B", "uefi": "UNPATCHED", "abl": "NO-LOAD-PATH", "result": "UNPATCHED" },
-    "S928USQS6DZI1": { "model": "SM-S928U", "uefi": "UNPATCHED", "abl": "NO-LOAD-PATH", "result": "UNPATCHED" },
-    "S928USQS6EZK1": { "model": "SM-S928U", "uefi": "PATCHED", "abl": "NO-LOAD-PATH", "result": "PATCHED" },
-    "S921USQS6DZI1": { "model": "SM-S921U", "uefi": "UNPATCHED", "abl": "NO-LOAD-PATH", "result": "UNPATCHED" },
-    "S926USQS6DZI1": { "model": "SM-S926U", "uefi": "UNPATCHED", "abl": "NO-LOAD-PATH", "result": "UNPATCHED" },
-    "F956BXXS4DZI1": { "model": "SM-F956B", "uefi": "UNPATCHED", "abl": "NO-LOAD-PATH", "result": "UNPATCHED", "note": "Confirmed on hardware by getyahrootback 2026-12-28." },
-    "F741BXXS4DZI1": { "model": "SM-F741B", "uefi": "UNPATCHED", "abl": "NO-LOAD-PATH", "result": "UNPATCHED" },
-    "F956BXXS4EZL1": { "model": "SM-F956B", "uefi": "PATCHED", "abl": "NO-LOAD-PATH", "result": "PATCHED" },
-    "F741BXXS4EZJ1": { "model": "SM-F741B", "uefi": "PATCHED", "abl": "NO-LOAD-PATH", "result": "PATCHED" },
-    "F741USQS4EZJ1": { "model": "SM-F741U", "uefi": "PATCHED", "abl": "NO-LOAD-PATH", "result": "PATCHED" },
-    "F741U1UES4EZJ1": { "model": "SM-F741U1", "uefi": "PATCHED", "abl": "NO-LOAD-PATH", "result": "PATCHED" },
-    "F956U1UEU4EZIH": { "model": "SM-F956U1", "uefi": "PATCHED", "abl": "NO-LOAD-PATH", "result": "PATCHED" },
-    "F956USQS4EZJ1": { "model": "SM-F956U", "uefi": "PATCHED", "abl": "NO-LOAD-PATH", "result": "PATCHED" },
-    "F956NKSS4EZK1": { "model": "SM-F956N", "uefi": "PATCHED", "abl": "NO-LOAD-PATH", "result": "PATCHED" },
-    "F9560ZSS4EZK1": { "model": "SM-F9560", "uefi": "PATCHED", "abl": "NO-LOAD-PATH", "result": "PATCHED" },
-    "F956U1UES3CZC5": { "model": "SM-F956U1", "uefi": "NOT_SCANNED", "abl": "NOT_SCANNED", "result": "NOT_SCANNED" },
-    "S908U1UESAGZK7": { "model": "SM-S908U1", "uefi": "PATCHED-ONLY-STRING", "abl": "NO-LOAD-PATH", "result": "PATCHED" },
-    "S921U1UES6EZJ1": { "model": "SM-S921U1", "uefi": "PATCHED", "abl": "NO-LOAD-PATH", "result": "PATCHED" },
-    "S931USQSDDZJ1": { "model": "SM-S931U", "uefi": "PATCHED", "abl": "NO-LOAD-PATH", "result": "PATCHED" },
-    "S931BXXSDDZJ1": { "model": "SM-S931B", "uefi": "PATCHED", "abl": "NO-LOAD-PATH", "result": "PATCHED" },
-    "S938BXXSDDZJ1": { "model": "SM-S938B", "uefi": "PATCHED", "abl": "NO-LOAD-PATH", "result": "PATCHED" },
-    "F721BXXSCIZK4": { "model": "SM-F721B", "uefi": "PATCHED-ONLY-STRING", "abl": "NO-LOAD-PATH", "result": "PATCHED" },
-    "F711BXXSJJZH3": { "model": "SM-F711B", "uefi": "NOT_SCANNED", "abl": "NO-LOAD-PATH", "result": "NO-LOAD-PATH" },
-    "F926BXXSJJZH3": { "model": "SM-F926B", "uefi": "NOT_SCANNED", "abl": "NO-LOAD-PATH", "result": "NO-LOAD-PATH" },
-    "F936BXXSCIZH3": { "model": "SM-F936B", "uefi": "NO-LOAD-PATH", "abl": "NO-LOAD-PATH", "result": "NO-LOAD-PATH" },
-    "G996U1UESJHZB1": { "model": "SM-G996U1", "uefi": "NOT_SCANNED", "abl": "NO-LOAD-PATH", "result": "NO-LOAD-PATH" },
-    "G998U1UESJHZB1": { "model": "SM-G998U1", "uefi": "NOT_SCANNED", "abl": "NO-LOAD-PATH", "result": "NO-LOAD-PATH" },
-    "S901U1UESAGZH3": { "model": "SM-S901U1", "uefi": "NO-LOAD-PATH", "abl": "NO-LOAD-PATH", "result": "NO-LOAD-PATH" },
-    "S906U1UESAGZH3": { "model": "SM-S906U1", "uefi": "NO-LOAD-PATH", "abl": "NO-LOAD-PATH", "result": "NO-LOAD-PATH" },
-    "S911BXXSAFZI1": { "model": "SM-S911B", "uefi": "NO-LOAD-PATH", "abl": "NO-LOAD-PATH", "result": "NO-LOAD-PATH" },
-    "S916BXXS8DYG2": { "model": "SM-S916B", "uefi": "NO-LOAD-PATH", "abl": "NO-LOAD-PATH", "result": "NO-LOAD-PATH" },
-    "S916BXXSAFZI1": { "model": "SM-S916B", "uefi": "NO-LOAD-PATH", "abl": "NO-LOAD-PATH", "result": "NO-LOAD-PATH" },
-    "S918BXXS8DYF1": { "model": "SM-S918B", "uefi": "NO-LOAD-PATH", "abl": "NO-LOAD-PATH", "result": "NO-LOAD-PATH" },
-    "S918BXXSAFZI1": { "model": "SM-S918B", "uefi": "NO-LOAD-PATH", "abl": "NO-LOAD-PATH", "result": "NO-LOAD-PATH" },
-    "S948BXXS1AZC7": { "model": "SM-S948B", "uefi": "NOT_SCANNED", "abl": "NOT_SCANNED", "result": "TOO_NEW", "note": "Galaxy S26 Ultra launch build, One UI 8.5. No One UI 7 donor exists for S26." },
-    "S942BXXS1AZC7": { "model": "SM-S942B", "uefi": "NOT_SCANNED", "abl": "NOT_SCANNED", "result": "TOO_NEW", "note": "Galaxy S26 launch build, One UI 8.5. No One UI 7 donor exists for S26." }
+    "S921U1UES4BYG2": {
+      "model": "SM-S921U1",
+      "uefi": "UNPATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "UNPATCHED"
+    },
+    "S921U1UES6DZH3": {
+      "model": "SM-S921U1",
+      "uefi": "UNPATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "UNPATCHED"
+    },
+    "S926U1UES4CZA1": {
+      "model": "SM-S926U1",
+      "uefi": "UNPATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "UNPATCHED"
+    },
+    "S926U1UES6DZH3": {
+      "model": "SM-S926U1",
+      "uefi": "UNPATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "UNPATCHED"
+    },
+    "S928U1UES4BYF5": {
+      "model": "SM-S928U1",
+      "uefi": "UNPATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "UNPATCHED"
+    },
+    "S928U1UES6DZH3": {
+      "model": "SM-S928U1",
+      "uefi": "UNPATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "UNPATCHED"
+    },
+    "S931BXXS8BZB5": {
+      "model": "SM-S931B",
+      "uefi": "UNPATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "UNPATCHED"
+    },
+    "S931BXXSCCZH1": {
+      "model": "SM-S931B",
+      "uefi": "UNPATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "UNPATCHED"
+    },
+    "S936BXXS5AYF6": {
+      "model": "SM-S936B",
+      "uefi": "UNPATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "UNPATCHED"
+    },
+    "S937BXXS2AYG8": {
+      "model": "SM-S937B",
+      "uefi": "UNPATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "UNPATCHED"
+    },
+    "S938BXXS4AYF2": {
+      "model": "SM-S938B",
+      "uefi": "UNPATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "UNPATCHED"
+    },
+    "S928BXXU5DZDP": {
+      "model": "SM-S928B",
+      "uefi": "UNPATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "UNPATCHED",
+      "note": "Reference SM-S928B unit; unlocked on hardware 2026-12-27."
+    },
+    "S928BXXS6DZG1": {
+      "model": "SM-S928B",
+      "uefi": "UNPATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "UNPATCHED",
+      "note": "Step 0 build in the s24u-unlock guide (binary 6)."
+    },
+    "S928BXXS6DZI1": {
+      "model": "SM-S928B",
+      "uefi": "UNPATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "UNPATCHED"
+    },
+    "S928USQS6DZI1": {
+      "model": "SM-S928U",
+      "uefi": "UNPATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "UNPATCHED"
+    },
+    "S928USQS6EZK1": {
+      "model": "SM-S928U",
+      "uefi": "PATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "PATCHED"
+    },
+    "S921USQS6DZI1": {
+      "model": "SM-S921U",
+      "uefi": "UNPATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "UNPATCHED"
+    },
+    "S926USQS6DZI1": {
+      "model": "SM-S926U",
+      "uefi": "UNPATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "UNPATCHED"
+    },
+    "F956BXXS4DZI1": {
+      "model": "SM-F956B",
+      "uefi": "UNPATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "UNPATCHED",
+      "note": "Confirmed on hardware by getyahrootback 2026-12-28."
+    },
+    "F741BXXS4DZI1": {
+      "model": "SM-F741B",
+      "uefi": "UNPATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "UNPATCHED"
+    },
+    "F956BXXS4EZL1": {
+      "model": "SM-F956B",
+      "uefi": "PATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "PATCHED"
+    },
+    "F741BXXS4EZJ1": {
+      "model": "SM-F741B",
+      "uefi": "PATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "PATCHED"
+    },
+    "F741USQS4EZJ1": {
+      "model": "SM-F741U",
+      "uefi": "PATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "PATCHED"
+    },
+    "F741U1UES4EZJ1": {
+      "model": "SM-F741U1",
+      "uefi": "PATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "PATCHED"
+    },
+    "F956U1UEU4EZIH": {
+      "model": "SM-F956U1",
+      "uefi": "PATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "PATCHED"
+    },
+    "F956USQS4EZJ1": {
+      "model": "SM-F956U",
+      "uefi": "PATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "PATCHED"
+    },
+    "F956NKSS4EZK1": {
+      "model": "SM-F956N",
+      "uefi": "PATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "PATCHED"
+    },
+    "F9560ZSS4EZK1": {
+      "model": "SM-F9560",
+      "uefi": "PATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "PATCHED"
+    },
+    "F956U1UES3CZC5": {
+      "model": "SM-F956U1",
+      "uefi": "NOT_SCANNED",
+      "abl": "NOT_SCANNED",
+      "result": "NOT_SCANNED"
+    },
+    "S908U1UESAGZK7": {
+      "model": "SM-S908U1",
+      "uefi": "PATCHED-ONLY-STRING",
+      "abl": "NO-LOAD-PATH",
+      "result": "PATCHED"
+    },
+    "S921U1UES6EZJ1": {
+      "model": "SM-S921U1",
+      "uefi": "PATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "PATCHED"
+    },
+    "S931USQSDDZJ1": {
+      "model": "SM-S931U",
+      "uefi": "PATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "PATCHED"
+    },
+    "S931BXXSDDZJ1": {
+      "model": "SM-S931B",
+      "uefi": "PATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "PATCHED"
+    },
+    "S938BXXSDDZJ1": {
+      "model": "SM-S938B",
+      "uefi": "PATCHED",
+      "abl": "NO-LOAD-PATH",
+      "result": "PATCHED"
+    },
+    "F721BXXSCIZK4": {
+      "model": "SM-F721B",
+      "uefi": "PATCHED-ONLY-STRING",
+      "abl": "NO-LOAD-PATH",
+      "result": "PATCHED"
+    },
+    "F711BXXSJJZH3": {
+      "model": "SM-F711B",
+      "uefi": "NOT_SCANNED",
+      "abl": "NO-LOAD-PATH",
+      "result": "NO-LOAD-PATH"
+    },
+    "F926BXXSJJZH3": {
+      "model": "SM-F926B",
+      "uefi": "NOT_SCANNED",
+      "abl": "NO-LOAD-PATH",
+      "result": "NO-LOAD-PATH"
+    },
+    "F936BXXSCIZH3": {
+      "model": "SM-F936B",
+      "uefi": "NO-LOAD-PATH",
+      "abl": "NO-LOAD-PATH",
+      "result": "NO-LOAD-PATH"
+    },
+    "G996U1UESJHZB1": {
+      "model": "SM-G996U1",
+      "uefi": "NOT_SCANNED",
+      "abl": "NO-LOAD-PATH",
+      "result": "NO-LOAD-PATH"
+    },
+    "G998U1UESJHZB1": {
+      "model": "SM-G998U1",
+      "uefi": "NOT_SCANNED",
+      "abl": "NO-LOAD-PATH",
+      "result": "NO-LOAD-PATH"
+    },
+    "S901U1UESAGZH3": {
+      "model": "SM-S901U1",
+      "uefi": "NO-LOAD-PATH",
+      "abl": "NO-LOAD-PATH",
+      "result": "NO-LOAD-PATH"
+    },
+    "S906U1UESAGZH3": {
+      "model": "SM-S906U1",
+      "uefi": "NO-LOAD-PATH",
+      "abl": "NO-LOAD-PATH",
+      "result": "NO-LOAD-PATH"
+    },
+    "S911BXXSAFZI1": {
+      "model": "SM-S911B",
+      "uefi": "NO-LOAD-PATH",
+      "abl": "NO-LOAD-PATH",
+      "result": "NO-LOAD-PATH"
+    },
+    "S916BXXS8DYG2": {
+      "model": "SM-S916B",
+      "uefi": "NO-LOAD-PATH",
+      "abl": "NO-LOAD-PATH",
+      "result": "NO-LOAD-PATH"
+    },
+    "S916BXXSAFZI1": {
+      "model": "SM-S916B",
+      "uefi": "NO-LOAD-PATH",
+      "abl": "NO-LOAD-PATH",
+      "result": "NO-LOAD-PATH"
+    },
+    "S918BXXS8DYF1": {
+      "model": "SM-S918B",
+      "uefi": "NO-LOAD-PATH",
+      "abl": "NO-LOAD-PATH",
+      "result": "NO-LOAD-PATH"
+    },
+    "S918BXXSAFZI1": {
+      "model": "SM-S918B",
+      "uefi": "NO-LOAD-PATH",
+      "abl": "NO-LOAD-PATH",
+      "result": "NO-LOAD-PATH"
+    },
+    "S948BXXS1AZC7": {
+      "model": "SM-S948B",
+      "uefi": "NOT_SCANNED",
+      "abl": "NOT_SCANNED",
+      "result": "TOO_NEW",
+      "note": "Galaxy S26 Ultra launch build, One UI 8.5. No One UI 7 donor exists for S26."
+    },
+    "S942BXXS1AZC7": {
+      "model": "SM-S942B",
+      "uefi": "NOT_SCANNED",
+      "abl": "NOT_SCANNED",
+      "result": "TOO_NEW",
+      "note": "Galaxy S26 launch build, One UI 8.5. No One UI 7 donor exists for S26."
+    }
   }
 }

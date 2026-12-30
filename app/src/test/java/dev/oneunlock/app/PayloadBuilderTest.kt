@@ -65,6 +65,35 @@ class PayloadBuilderTest {
     }
 
     @Test
+    fun bydaWith4096AlignmentMatchesOems24AuditPinnedHash() {
+        val profile = DonorProfile(
+            id = "s24u_byda",
+            displayName = "Galaxy S24 Ultra · One UI 7 S928BXXU4BYDA",
+            model = "SM-S928B",
+            donorBuild = "S928BXXU4BYDA",
+            ablSha256 = bydaSha,
+            ablSize = 2441528,
+            volOffset = 0x1000,
+            volLength = 0x252000,
+            volSha256 = bydaVolSha,
+            outputName = "toolsfv-byda.bin",
+            outputSize = 741376,
+            outputSha256 = "85aed2f2d4b8ccf977e23f0666c87516e384862e824ff3ad946ba2ea61cea49f",
+            freshGuid = "f4685549-03e1-5a1c-af1c-56354101d731",
+            verified = true,
+            note = "",
+            alignBytes = 4096
+        )
+        val result = PayloadBuilder.buildAbl(byda(), profile)
+        assertEquals(741376, result.size)
+        assertEquals("85aed2f2d4b8ccf977e23f0666c87516e384862e824ff3ad946ba2ea61cea49f", result.sha256)
+        assertTrue(result.diffOffsets.size in 20..32)
+        assertTrue(result.packedIntact)
+        assertTrue(result.verifiedExact)
+        assertEquals(0, result.size % 4096)
+    }
+
+    @Test
     fun outputVolumeHeaderIsValid() {
         val result = PayloadBuilder.buildAbl(byda(), bydaProfile())
         val out = result.output

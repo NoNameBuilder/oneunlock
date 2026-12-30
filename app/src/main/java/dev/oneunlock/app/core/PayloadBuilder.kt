@@ -26,6 +26,9 @@ data class DonorProfile(
     val freshGuid: String?,
     val verified: Boolean,
     val note: String,
+    val alignBytes: Int = 512,
+    val donorUrl: String? = null,
+    val donorUrlFallback: String? = null,
     val maxPartitionBytes: Int = 2 * 1024 * 1024
 ) {
     companion object {
@@ -134,7 +137,10 @@ object PayloadBuilder {
         }
 
         val guidBytes = if (profile.freshGuid != null) uuidBytesLe(profile.freshGuid) else uuidBytesLe(UUID.randomUUID().toString())
-        val (out, end) = repackVolume(vol, guidBytes)
+        if (profile.alignBytes != 512 && profile.alignBytes != 4096) {
+            throw PayloadException("Unsupported volume alignment: ${profile.alignBytes}")
+        }
+        val (out, end) = repackVolume(vol, guidBytes, profile.alignBytes)
         if (out.size > profile.maxPartitionBytes) {
             throw PayloadException(
                 "The repacked volume is ${out.size} bytes, larger than the ${profile.maxPartitionBytes}-byte toolsfv partition. This ABL cannot be used."
@@ -198,7 +204,7 @@ object PayloadBuilder {
         return null
     }
 
-    private fun repackVolume(vol: ByteArray, freshGuidBytes: ByteArray): Pair<ByteArray, Int> {
+    private fun repackVolume(vol: ByteArray, freshGuidBytes: ByteArray, align: Int = BLOCK): Pair<ByteArray, Int> {
         if (vol.size < 0x48) throw PayloadException("The volume is too small to be a firmware volume.")
         val length = u64le(vol, 0x20)
         val sig = u32le(vol, 0x28)
@@ -218,7 +224,7 @@ object PayloadBuilder {
         for (i in end until vol.size) {
             if ((vol[i].toInt() and 0xff) != 0xff) throw PayloadException("The empty space after the packed file is not 0xFF as expected.")
         }
-        val newLen = ((end + BLOCK - 1) / BLOCK) * BLOCK
+        val newLen = ((end + align - 1) / align) * align
         if (newLen < end) throw PayloadException("Could not align the volume length.")
         val out = ByteArray(newLen)
         System.arraycopy(vol, 0, out, 0, end)

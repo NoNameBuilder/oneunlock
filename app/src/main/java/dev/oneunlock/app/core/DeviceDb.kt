@@ -70,7 +70,8 @@ data class DeviceModel(
     val vendor: String,
     val tier: String,
     val profileId: String?,
-    val note: String
+    val note: String,
+    val autoProfileId: String? = null
 )
 
 data class ScannedBuild(
@@ -119,7 +120,10 @@ class DeviceDb(
                     outputSha256 = optStr("outputSha256"),
                     freshGuid = optStr("freshGuid"),
                     verified = o.optBoolean("verified", false),
-                    note = o.optString("note", "")
+                    note = o.optString("note", ""),
+                    alignBytes = o.optInt("alignBytes", 512),
+                    donorUrl = if (o.isNull("donorUrl")) null else o.getString("donorUrl"),
+                    donorUrlFallback = if (o.isNull("donorUrlFallback")) null else o.getString("donorUrlFallback")
                 )
                 profiles[p.id] = p
             }
@@ -135,7 +139,8 @@ class DeviceDb(
                     vendor = o.getString("vendor"),
                     tier = o.getString("tier"),
                     profileId = if (o.isNull("profileId")) null else o.getString("profileId"),
-                    note = o.optString("note", "")
+                    note = o.optString("note", ""),
+                    autoProfileId = if (o.isNull("autoProfileId")) null else o.getString("autoProfileId")
                 )
                 models[m.code] = m
             }
