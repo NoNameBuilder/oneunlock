@@ -3,7 +3,6 @@
     android:id="@+id/devicePageRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/oneunlock_bg"
     android:orientation="vertical"
     android:paddingHorizontal="10dp">
 
@@ -48,7 +47,7 @@
                     android:paddingVertical="2dp"
                     android:text="@string/checking_badge"
                     android:textColor="@color/badge_text"
-                    android:textSize="9.5sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -83,36 +82,30 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:orientation="vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-            <LinearLayout
-                android:layout_width="match_parent"
+            <ImageView
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:background="@drawable/bg_icon_tile"
+                android:backgroundTint="@color/verdict_green"
+                android:importantForAccessibility="no"
+                android:padding="5dp"
+                android:src="@drawable/ic_sec_payload" />
+
+            <TextView
+                style="@style/OneUnlock.SectionTitle"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_marginStart="8dp"
+                android:text="@string/section_software" />
 
-                <ImageView
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
-                    android:background="@drawable/bg_icon_tile"
-                    android:backgroundTint="@color/verdict_green"
-                    android:importantForAccessibility="no"
-                    android:padding="5dp"
-                    android:src="@drawable/ic_sec_payload" />
-
-                <TextView
-                    style="@style/OneUnlock.SectionTitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:text="@string/section_software" />
-
-                <dev.oneunlock.app.widget.DottedLeaderView
-                    android:layout_width="0dp"
-                    android:layout_height="4dp"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1" />
-            </LinearLayout>
+            <dev.oneunlock.app.widget.DottedLeaderView
+                android:layout_width="0dp"
+                android:layout_height="4dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1" />
         </LinearLayout>
 
         <LinearLayout
@@ -126,36 +119,30 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:orientation="vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-            <LinearLayout
-                android:layout_width="match_parent"
+            <ImageView
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:background="@drawable/bg_icon_tile"
+                android:backgroundTint="@color/verdict_amber"
+                android:importantForAccessibility="no"
+                android:padding="5dp"
+                android:src="@drawable/ic_sec_boot" />
+
+            <TextView
+                style="@style/OneUnlock.SectionTitle"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_marginStart="8dp"
+                android:text="@string/section_status" />
 
-                <ImageView
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
-                    android:background="@drawable/bg_icon_tile"
-                    android:backgroundTint="@color/verdict_amber"
-                    android:importantForAccessibility="no"
-                    android:padding="5dp"
-                    android:src="@drawable/ic_sec_boot" />
-
-                <TextView
-                    style="@style/OneUnlock.SectionTitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:text="@string/section_status" />
-
-                <dev.oneunlock.app.widget.DottedLeaderView
-                    android:layout_width="0dp"
-                    android:layout_height="4dp"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1" />
-            </LinearLayout>
+            <dev.oneunlock.app.widget.DottedLeaderView
+                android:layout_width="0dp"
+                android:layout_height="4dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1" />
         </LinearLayout>
 
         <LinearLayout

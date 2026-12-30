@@ -6,21 +6,15 @@
     <color name="oneunlock_text_primary">#FF111111</color>
     <color name="oneunlock_text_secondary">#FF6B6B70</color>
     <color name="oneunlock_dotted">#FFB8B8BD</color>
-    <color name="oneunlock_divider">#FFE4E4E7</color>
-    <color name="oneunlock_accent">#FF2B6FE3</color>
 
     <color name="verdict_green">#FF1B873F</color>
     <color name="verdict_blue">#FF1B64DA</color>
     <color name="verdict_amber">#FFB26A00</color>
     <color name="verdict_red">#FFC62828</color>
-    <color name="verdict_gray">#FF5F6368</color>
-    <color name="verdict_purple">#FF6A4BC4</color>
     <color name="badge_text">#FFFFFFFF</color>
     <color name="badge_green">#FF1E8E4E</color>
     <color name="badge_blue">#FF2B6FE3</color>
     <color name="badge_amber">#FFC77A00</color>
     <color name="badge_red">#FFD64545</color>
     <color name="badge_gray">#FF5F6368</color>
-    <color name="oneunlock_primary_color">#FF2B6FE3</color>
-    <color name="oneunlock_primary_text_color">#FFFFFFFF</color>
 </resources>

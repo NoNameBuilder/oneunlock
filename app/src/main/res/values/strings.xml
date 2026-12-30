@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OneUnlock</string>
+    <string name="app_name" translatable="false">OneUnlock</string>
     <string name="ack_text">I backed up my data, removed Google and Samsung accounts, set screen lock to None and turned Auto Blocker off.</string>
     <string name="backup_failed">Backup failed</string>
     <string name="backup_running">backing up…</string>

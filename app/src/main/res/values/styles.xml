@@ -21,12 +21,6 @@
         <item name="android:textColor">@color/oneunlock_text_primary</item>
     </style>
 
-    <style name="OneUnlock.CardTitle" parent="">
-        <item name="android:textSize">15sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:fontFamily">sec</item>
-        <item name="android:textColor">@color/oneunlock_text_primary</item>
-    </style>
 
     <style name="OneUnlock.CardBody" parent="">
         <item name="android:textSize">13sp</item>
@@ -69,7 +63,8 @@
 
     <style name="OneUnlock.Button" parent="@style/OneUI.ContainedButton">
         <item name="android:minHeight">40dp</item>
-        <item name="android:paddingHorizontal">14dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
         <item name="android:fontFamily">sec</item>
         <item name="android:theme">@style/OneUnlock.ButtonTheme</item>
     </style>

@@ -1,8 +1,25 @@
 package dev.oneunlock.app.system
 
+import android.os.Build
 import java.util.concurrent.TimeUnit
 
 object RootShell {
+    private fun waitForCompat(process: Process, timeoutSec: Long): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            return waitForCompat(process, timeoutSec)
+        }
+        val deadline = System.currentTimeMillis() + timeoutSec * 1000L
+        while (System.currentTimeMillis() < deadline) {
+            try {
+                process.exitValue()
+                return true
+            } catch (_: IllegalThreadStateException) {
+                Thread.sleep(50)
+            }
+        }
+        return false
+    }
+
     data class Result(
         val ok: Boolean,
         val exit: Int,
@@ -24,7 +41,7 @@ object RootShell {
             }
             drain.isDaemon = true
             drain.start()
-            val finished = process.waitFor(timeoutSec, TimeUnit.SECONDS)
+            val finished = waitForCompat(process, timeoutSec)
             if (!finished) {
                 process.destroy()
                 drain.join(1500)
@@ -47,7 +64,7 @@ object RootShell {
         return try {
             val process = ProcessBuilder("sh", "-c", cmd).redirectErrorStream(true).start()
             val out = process.inputStream.bufferedReader().readText()
-            val finished = process.waitFor(timeoutSec, TimeUnit.SECONDS)
+            val finished = waitForCompat(process, timeoutSec)
             if (!finished) {
                 process.destroy()
                 return Result(false, -1, out + "\n[timed out]")
