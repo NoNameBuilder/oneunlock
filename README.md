@@ -4,6 +4,8 @@ One UI–style Android app (built with [oneui-design](https://github.com/tribalf
 
 It detects the phone, builds the right One UI 7 bootloader payload from the BL package you import for your exact model, and walks the unlock step by step with hard safety gates.
 
+**Download:** [OneUnlock 1.0.0 APK](https://github.com/NoNameBuilder/oneunlock/releases/latest) (signed with a debug keystore; sideload it on the phone).
+
 ## How it works
 
 1. **Detect** — reads everything from the phone at runtime (`ro.product.marketname`, `ro.product.model`, `ro.build.version.incremental`, `ro.build.version.oneui`, `ro.soc.model`, boot props, battery, partitions). Nothing about the device is hardcoded in the UI.
