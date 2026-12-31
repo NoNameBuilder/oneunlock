@@ -1,5 +1,6 @@
 package dev.oneunlock.app.system
 
+import android.annotation.SuppressLint
 import android.content.Context
 import dev.oneunlock.app.core.BuildResult
 import dev.oneunlock.app.core.DonorProfile
@@ -30,6 +31,13 @@ class PayloadStore(context: Context) {
 
     val backupDir: String
         get() = backupRoot.absolutePath
+
+    @SuppressLint("ApplySharedPref")
+    fun saveBackupSha(sha: String) {
+        prefs.edit().putString("backup_sha", sha.lowercase()).commit()
+    }
+
+    fun backupSha(): String = prefs.getString("backup_sha", "")?.lowercase().orEmpty()
 
     private fun migrateLegacyBackup() {
         val legacy = appContext.getExternalFilesDir(null)?.let { File(it, "backup") } ?: return

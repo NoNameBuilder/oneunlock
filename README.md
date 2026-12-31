@@ -2,7 +2,7 @@
 
 One UI–style Android app ([oneui-design](https://github.com/tribalfs/oneui-design)) that unlocks the bootloader of Qualcomm Samsung Galaxy phones via the **toolsfv** method ([rabaimor/s24u-unlock](https://github.com/rabaimor/s24u-unlock), [keyarr/oems24-audit](https://github.com/keyarr/oems24-audit/issues/10), CVE-2026-25302).
 
-It detects the phone, verifies the imported BL package's QcomBds `toolsfv` load path, builds a One UI 7 donor payload or a pinned patched LinuxLoader, and walks the unlock with 18 hard safety gates. S23-style bootloaders without the `QuestLoadDebugToolsFv` load path are refused. It can also show whether the phone is on original stock firmware and re-lock after an unlock.
+It detects the phone, verifies the imported BL package's QcomBds `toolsfv` load path, builds a One UI 7 donor payload or a pinned patched LinuxLoader, and walks the unlock with 21 hard safety gates. S23-style bootloaders without the `QuestLoadDebugToolsFv` load path are refused. It can also show whether the phone is on original stock firmware and re-lock after an unlock.
 
 **Download:** [latest APK](https://github.com/NoNameBuilder/oneunlock/releases/latest) (debug-signed; sideload it).
 
@@ -45,9 +45,9 @@ For `S928BXXU5DZDP` on SM-S928B, the app can patch the LinuxLoader PE inside the
 ## Safety
 
 - Use at your own risk: unlocking can brick the phone, wipe data, void the warranty and trip Knox. We are not responsible for any bricks or damage.
-- 18 gates run before writing and again right before the `dd`: verdict, root, required root tools, battery ≥ 25%, temperature ≤ 45 °C, payload on disk + pinned profile hash/size, FV/FFS structure, verified BL package load path, 2 MiB `toolsfv` target of the right size and distinct from all other partitions, OEM byte `01`, two matching full-size backups, free space, no pending OTA, acknowledgement, locked bootloader, and original stock firmware (release-keys, `user`, enforcing verity, green verified boot, bootloader matching build PDA).
+- 21 gates run before writing and again right before the `dd`: verdict, root, required root tools, battery over 60%, temperature 0–45 °C, payload on disk + pinned profile hash/size, FV/FFS structure, verified BL package load path, a named, writable `toolsfv` block device of the right size and distinct from all other partitions, OEM byte `01`, two matching full-size backups, free space, no pending OTA/recovery update, screen lock None, Auto Blocker off, Knox Guard Completed, acknowledgement, explicitly locked bootloader (`ro.boot.flash.locked=1`), and original stock firmware (release-keys, `user`, enforcing verity, green verified boot, parsed build with bootloader matching build PDA).
 - Write is idempotent, keeps the screen on, checks the untouched tail before/after, reads back the prefix, and auto-restores + verifies on mismatch. The write is bound to the exact block-device path and size validated in the preflight/recheck, and the write confirmation shows that target. Restore requires the backup size to equal the `toolsfv` partition and verifies its readback.
-- A backup only reports success after its SHA-256 and size match the live `toolsfv` partition. Payloads are bound to the detected model and rechecked against the pinned profile hash/size; donor packages are checked by model and pinned build; a generic BL package must carry a matching `BL_<model/build>` name; FV/FFS marker (`0xAA`) and type (`0x0B`) are enforced; backups live in internal app storage with atomic saves.
+- A backup only reports success after its SHA-256 and size match the live `toolsfv` partition, and that verified SHA-256 is stored and required again on write, restore and re-lock. A backup left by an older app version must be re-verified with **Backup** before writing. Payloads are bound to the detected model and rechecked against the pinned profile hash/size; donor packages are checked by model and pinned build; a generic BL package must carry a matching `BL_<model/build>` name; FV/FFS marker (`0xAA`) and type (`0x0B`) are enforced; backups live in internal app storage with atomic saves.
 - A crash log is saved on the next launch and can be shared with diagnostics.
 
 ## Build
@@ -56,7 +56,7 @@ Requires JDK 17+, Android SDK platform 37, and a GitHub token with `read:package
 
 ```bash
 ./build.sh :app:assembleRelease      # app/build/outputs/apk/release/app-release.apk (~3.2 MB, R8)
-./build.sh :app:testDebugUnitTest    # 79 JVM tests
+./build.sh :app:testDebugUnitTest    # 80 JVM tests
 ./build.sh :app:lintRelease
 ```
 

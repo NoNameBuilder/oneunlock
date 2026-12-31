@@ -63,4 +63,11 @@ class FirmwareStatusTest {
     fun relockedDeviceWithTrippedWarrantyBitIsStillOriginalFirmware() {
         assertEquals(FirmwareStatus.ORIGINAL, stock().copy(warrantyBit = "1", ulcnt = "6").firmwareStatus)
     }
+
+    @Test
+    fun unparseableBuildIsUnknownAndNeverMatchesBootloader() {
+        val d = stock().copy(build = "garbage", bootloader = "garbage")
+        assertFalse(d.bootloaderMatchesBuild)
+        assertEquals(FirmwareStatus.UNKNOWN, d.firmwareStatus)
+    }
 }

@@ -50,7 +50,7 @@
     <string name="gate_ack_todo">tick the checkbox in step 4</string>
     <string name="gate_backup">toolsfv backup matches the live partition</string>
     <string name="gate_backup2">Second backup copy matches the live partition</string>
-    <string name="gate_battery">Battery at least 25%</string>
+    <string name="gate_battery">Battery over 60%</string>
     <string name="gate_device">Device allows toolsfv write</string>
     <string name="gate_distinct">toolsfv is separate from bootloader partitions</string>
     <string name="gate_firmware">Original stock firmware</string>
@@ -59,12 +59,12 @@
     <string name="gate_no_backup">no backup yet</string>
     <string name="gate_no_payload">no payload built for this device</string>
     <string name="gate_oem">OEM unlocking enabled (persistent byte 01)</string>
-    <string name="gate_ota">No pending OTA package</string>
+    <string name="gate_ota">No pending OTA or recovery update</string>
     <string name="gate_payload">Payload verified on disk</string>
     <string name="gate_root">Root shell (uid=0)</string>
     <string name="gate_space">Enough free storage for backups</string>
     <string name="gate_structure">Payload structure valid (FV/FFS header, checksum, GUID)</string>
-    <string name="gate_target">toolsfv is a block device of the right size</string>
+    <string name="gate_target">toolsfv is a named, writable block device of the right size</string>
     <string name="gate_temp">Battery temperature safe (≤ 45 °C)</string>
     <string name="gate_tools">Required root tools available</string>
     <string name="load_path_unverified_short">not verified; re-import the full BL package</string>
@@ -180,4 +180,7 @@
     <string name="write_restored">WRITE DIFFERS — the original toolsfv was restored from backup and verified. Do not restart until you read the log.</string>
     <string name="write_stopped">WRITE STOPPED — nothing was written. See the log for the failed safety check.</string>
     <string name="write_writing">WRITING… do not restart or power off</string>
+    <string name="gate_screen_lock">Screen lock is None</string>
+    <string name="gate_auto_blocker">Auto Blocker is off</string>
+    <string name="gate_knox">Knox Guard is Completed</string>
 </resources>

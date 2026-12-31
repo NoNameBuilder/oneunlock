@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.provider.Settings
 import android.text.InputType
 import android.view.Gravity
@@ -456,7 +457,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun copyUriToCache(uri: Uri): File {
-        val rawName = uri.lastPathSegment?.substringAfterLast('/') ?: "input.bin"
+        val displayName = try {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        } catch (_: Exception) {
+            null
+        }
+        val rawName = displayName?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
+            ?: uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
+            ?: "input.bin"
         val safe = rawName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "input.bin" }
         val out = File(cacheDir, "picked_$safe")
         try {
@@ -527,7 +537,9 @@ class MainActivity : AppCompatActivity() {
         if (!saved.loadPathVerified) return false
         val profile = expectedProfile()
         if (profile != null && saved.profileId == profile.id) {
-            if (profile.id == "generic") return true
+            if (profile.id == "generic") {
+                return saved.size in 1..profile.maxPartitionBytes && saved.size % 512 == 0
+            }
             val pinned = profile.outputSha256 ?: return false
             val size = profile.outputSize ?: return false
             return saved.verified && saved.size == size && saved.sha256.equals(pinned, ignoreCase = true)
@@ -670,7 +682,9 @@ class MainActivity : AppCompatActivity() {
                 try {
                     val r = withContext(Dispatchers.IO) { UnlockOps.backup(store.backupDir) }
                     val out = r.output.trim()
-                    page.backupText.text = if (r.ok && out.contains("toolsfv-orig.bin") && out.contains("BACKUP_VERIFIED=1")) {
+                    val backupSha = Regex("BACKUP_SHA=([0-9a-fA-F]{64})").find(out)?.groupValues?.get(1)?.lowercase()
+                    page.backupText.text = if (r.ok && out.contains("toolsfv-orig.bin") && out.contains("BACKUP_VERIFIED=1") && backupSha != null) {
+                        store.saveBackupSha(backupSha)
                         getString(R.string.backup_saved, store.backupDir) + "\n\n" + out
                     } else {
                         getString(R.string.backup_failed) + ":\n" + out
@@ -799,14 +813,14 @@ class MainActivity : AppCompatActivity() {
 
         val toolsOk = raw["TOOLS_OK"] == "1"
         val missingTools = raw["TOOLS_MISSING"].orEmpty().trim()
-        g.add(Gate(getString(R.string.gate_tools), toolsOk, if (toolsOk) "dd, blockdev, sha256sum, od, sync, readlink, stat, cut, tr, wc, awk, df, mv, head, cat, ls, id" else "missing: $missingTools"))
+        g.add(Gate(getString(R.string.gate_tools), toolsOk, if (toolsOk) "dd, blockdev, sha256sum, od, sync, readlink, stat, cut, tr, wc, awk, df, mv, head, cat, ls, id, getprop, dumpsys, settings" else "missing: $missingTools"))
 
         val batRaw = raw["BAT_CAP"]?.toIntOrNull() ?: -1
-        val bat = if (batRaw in 0..100) batRaw else device.batteryPercent
-        g.add(Gate(getString(R.string.gate_battery), bat >= 25, if (bat < 0) getString(R.string.state_unknown) else "$bat%"))
+        val bat = if (batRaw in 0..100) batRaw else -1
+        g.add(Gate(getString(R.string.gate_battery), bat > 60, if (bat < 0) getString(R.string.state_unknown) else "$bat%"))
 
         val tempRaw = raw["BAT_TEMP"]?.toIntOrNull() ?: -1
-        val tempC = if (tempRaw > 0) tempRaw / 10f else device.batteryTempC.toFloat()
+        val tempC = if (tempRaw in -500..1000) tempRaw / 10f else -1f
         val tempOk = tempC in 0f..45f
         g.add(Gate(getString(R.string.gate_temp), tempOk, if (tempC < 0f) getString(R.string.state_unknown) else String.format(Locale.US, "%.1f °C", tempC)))
 
@@ -851,8 +865,14 @@ class MainActivity : AppCompatActivity() {
 
         val isBlock = raw["TARGET_BLOCK"] == "1"
         val targetSize = raw["TARGET_SIZE"]?.toLongOrNull() ?: 0L
-        var targetOk = isBlock && targetSize > 0 && saved != null && targetSize >= saved.size.toLong()
-        var targetDetail = "block=$isBlock size=" + (if (targetSize > 0) humanSize(targetSize) else getString(R.string.state_unknown))
+        val targetPartName = raw["TARGET_PARTNAME"].orEmpty()
+        val targetRo = raw["TARGET_RO"].orEmpty()
+        val targetSectors = raw["TARGET_SECTORS"]?.toLongOrNull() ?: -1L
+        var targetOk = isBlock && targetSize > 0 && saved != null && targetSize >= saved.size.toLong() &&
+            targetPartName == "toolsfv" && targetRo == "0" && targetSectors > 0 && targetSectors * 512L == targetSize
+        var targetDetail = "block=$isBlock part=" + targetPartName.ifBlank { "?" } + " ro=" + targetRo.ifBlank { "?" } +
+            " size=" + (if (targetSize > 0) humanSize(targetSize) else getString(R.string.state_unknown)) +
+            " sectors=$targetSectors"
         if (profile?.partitionSizeBytes != null && targetSize != profile.partitionSizeBytes) {
             targetOk = false
             targetDetail = "expected " + humanSize(profile.partitionSizeBytes) + ", got " + humanSize(targetSize)
@@ -876,10 +896,14 @@ class MainActivity : AppCompatActivity() {
         val curSha = raw["TOOLSFV_SHA"] ?: "missing"
         val backupSha = raw["BACKUP_SHA"] ?: "missing"
         val backupSize = raw["BACKUP_SIZE"]?.toLongOrNull() ?: 0L
-        val backupOk = backupSha != "missing" && backupSha == curSha && backupSize == targetSize && backupSize > 0
+        val storedBackupSha = store.backupSha()
+        val backupOk = backupSha != "missing" && backupSha == curSha && backupSize == targetSize && backupSize > 0 &&
+            storedBackupSha == backupSha
         val backupDetail = if (backupSha == "missing") getString(R.string.gate_no_backup) else
             if (backupSha != curSha) "backup does not match current toolsfv" else
-                if (backupSize != targetSize) "backup size differs from partition" else "sha256 " + backupSha.take(16) + "… matches current toolsfv"
+                if (backupSize != targetSize) "backup size differs from partition" else
+                    if (storedBackupSha != backupSha) "backup checksum not stored; run Backup again" else
+                        "sha256 " + backupSha.take(16) + "… matches current toolsfv"
         g.add(Gate(getString(R.string.gate_backup), backupOk, backupDetail))
 
         val backup2Sha = raw["BACKUP2_SHA"] ?: "missing"
@@ -896,14 +920,27 @@ class MainActivity : AppCompatActivity() {
         g.add(Gate(getString(R.string.gate_space), freeBytes >= needBytes, "free=" + humanSize(freeBytes) + " · need=" + humanSize(needBytes)))
 
         val otaCount = raw["OTA_COUNT"]?.toIntOrNull() ?: -1
-        g.add(Gate(getString(R.string.gate_ota), otaCount == 0, if (otaCount < 0) "?" else "$otaCount /data/ota_package"))
+        g.add(Gate(getString(R.string.gate_ota), otaCount == 0, if (otaCount < 0) "?" else "$otaCount pending update file(s)"))
+
+        val lockType = raw["LOCK_TYPE"].orEmpty()
+        g.add(Gate(getString(R.string.gate_screen_lock), lockType == "NONE", "CredentialType=" + lockType.ifBlank { "?" }))
+
+        val abMain = raw["AB_MAIN"].orEmpty()
+        val abAuto = raw["AB_AUTO"].orEmpty()
+        val abStrict = raw["AB_STRICT"].orEmpty()
+        val abOk = abMain == "0" && abAuto == "0" && (abStrict == "0" || abStrict == "null")
+        g.add(Gate(getString(R.string.gate_auto_blocker), abOk, "main=" + abMain.ifBlank { "?" } + " auto=" + abAuto.ifBlank { "?" } + " strict=" + abStrict.ifBlank { "?" }))
+
+        val knoxKg = raw["KNOX_KG"].orEmpty()
+        g.add(Gate(getString(R.string.gate_knox), knoxKg == "Completed", "knox.kg.state=" + knoxKg.ifBlank { "?" }))
 
         g.add(Gate(
             getString(R.string.gate_ack), acked,
             getString(if (acked) R.string.gate_ack_confirmed else R.string.gate_ack_todo)
         ))
 
-        g.add(Gate(getString(R.string.gate_locked), !device.isUnlocked, "flash.locked=" + device.flashLocked.ifBlank { "?" }))
+        val lockedOk = device.flashLocked == "1" && !device.isUnlocked
+        g.add(Gate(getString(R.string.gate_locked), lockedOk, "flash.locked=" + device.flashLocked.ifBlank { "?" } + " unlocked=" + device.isUnlocked))
         val fwStatus = device.firmwareStatus
         val fwLabel = when (fwStatus) {
             FirmwareStatus.ORIGINAL -> getString(R.string.fw_original)
@@ -1342,7 +1379,7 @@ class MainActivity : AppCompatActivity() {
         scope.launch {
             try {
                 val r = withContext(Dispatchers.IO) {
-                    UnlockOps.write(saved.file.absolutePath, saved.sha256, saved.size.toLong(), store.backupDir, targetReal, targetSize)
+                    UnlockOps.write(saved.file.absolutePath, saved.sha256, saved.size.toLong(), store.backupDir, targetReal, targetSize, store.backupSha())
                 }
                 val out = r.output.trim()
                 if (out.contains("WRITE_GOOD") || out.contains("WRITE_NOT_NEEDED")) writeCompleted = true
@@ -1424,7 +1461,7 @@ class MainActivity : AppCompatActivity() {
                     page.verifyText.text = getString(R.string.relock_not_unlocked)
                     return@launch
                 }
-                val r = withContext(Dispatchers.IO) { UnlockOps.restore(store.backupDir) }
+                val r = withContext(Dispatchers.IO) { UnlockOps.restore(store.backupDir, expectUnlocked = true, expectedBackupSha = store.backupSha()) }
                 val out = r.output.trim()
                 when {
                     out.contains("RESTORE_GOOD") -> {
@@ -1480,7 +1517,7 @@ class MainActivity : AppCompatActivity() {
         page.restoreText.text = getString(R.string.restore_running)
         scope.launch {
             try {
-                val r = withContext(Dispatchers.IO) { UnlockOps.restore(store.backupDir) }
+                val r = withContext(Dispatchers.IO) { UnlockOps.restore(store.backupDir, expectUnlocked = false, expectedBackupSha = store.backupSha()) }
                 val out = r.output.trim()
                 page.restoreText.text = when {
                     out.contains("RESTORE_GOOD") -> getString(R.string.restore_good)

@@ -49,7 +49,7 @@
     <string name="gate_ack_todo">отметьте флажок на шаге 4</string>
     <string name="gate_backup">Копия toolsfv совпадает с текущим разделом</string>
     <string name="gate_backup2">Вторая резервная копия совпадает с текущим разделом</string>
-    <string name="gate_battery">Батарея не менее 25%</string>
+    <string name="gate_battery">Батарея более 60%</string>
     <string name="gate_device">Устройство допускает запись в toolsfv</string>
     <string name="gate_distinct">toolsfv отделён от разделов загрузчика</string>
     <string name="gate_firmware">Оригинальная стоковая прошивка</string>
@@ -58,12 +58,12 @@
     <string name="gate_no_backup">копии ещё нет</string>
     <string name="gate_no_payload">нагрузка для этого устройства не собрана</string>
     <string name="gate_oem">OEM-разблокировка включена (байт 01)</string>
-    <string name="gate_ota">Нет ожидающего OTA-пакета</string>
+    <string name="gate_ota">Нет ожидающего OTA- или recovery-обновления</string>
     <string name="gate_payload">Нагрузка проверена на диске</string>
     <string name="gate_root">Root-оболочка (uid=0)</string>
     <string name="gate_space">Достаточно места для копий</string>
     <string name="gate_structure">Структура нагрузки корректна (заголовок FV/FFS, сумма, GUID)</string>
-    <string name="gate_target">toolsfv — блочное устройство нужного размера</string>
+    <string name="gate_target">toolsfv — именованное записываемое блочное устройство нужного размера</string>
     <string name="gate_temp">Температура батареи в норме (≤ 45 °C)</string>
     <string name="gate_tools">Нужные root-утилиты доступны</string>
     <string name="load_path_unverified_short">не проверено; импортируйте полный пакет BL заново</string>
@@ -179,4 +179,7 @@
     <string name="write_restored">ЗАПИСЬ ОТЛИЧАЕТСЯ — исходный toolsfv восстановлен из копии и проверен. Не перезагружайте, пока не прочитаете журнал.</string>
     <string name="write_stopped">ЗАПИСЬ ОСТАНОВЛЕНА — ничего не записано. См. журнал.</string>
     <string name="write_writing">ЗАПИСЬ… не перезагружайте и не выключайте</string>
+    <string name="gate_screen_lock">Блокировка экрана — None</string>
+    <string name="gate_auto_blocker">Auto Blocker выключен</string>
+    <string name="gate_knox">Knox Guard — Completed</string>
 </resources>

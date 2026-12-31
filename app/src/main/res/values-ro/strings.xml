@@ -49,7 +49,7 @@
     <string name="gate_ack_todo">bifează caseta din pasul 4</string>
     <string name="gate_backup">Copia toolsfv corespunde partiției active</string>
     <string name="gate_backup2">A doua copie de rezervă corespunde partiției active</string>
-    <string name="gate_battery">Baterie cel puțin 25%</string>
+    <string name="gate_battery">Baterie peste 60%</string>
     <string name="gate_device">Dispozitivul permite scrierea în toolsfv</string>
     <string name="gate_distinct">toolsfv este separat de partițiile bootloaderului</string>
     <string name="gate_firmware">Firmware stock original</string>
@@ -58,12 +58,12 @@
     <string name="gate_no_backup">încă fără copie</string>
     <string name="gate_no_payload">niciun payload construit pentru acest dispozitiv</string>
     <string name="gate_oem">Deblocare OEM activată (octet persistent 01)</string>
-    <string name="gate_ota">Fără pachet OTA în așteptare</string>
+    <string name="gate_ota">Fără actualizare OTA sau recovery în așteptare</string>
     <string name="gate_payload">Payload verificat pe disc</string>
     <string name="gate_root">Shell root (uid=0)</string>
     <string name="gate_space">Spațiu liber suficient pentru copii</string>
     <string name="gate_structure">Structura payload-ului validă (antet FV/FFS, sumă, GUID)</string>
-    <string name="gate_target">toolsfv e bloc de dimensiunea potrivită</string>
+    <string name="gate_target">toolsfv e bloc numit, inscriptibil, de dimensiunea potrivită</string>
     <string name="gate_temp">Temperatura bateriei în limită (≤ 45 °C)</string>
     <string name="gate_tools">Uneltele root necesare sunt disponibile</string>
     <string name="load_path_unverified_short">neverificat; reimportă pachetul BL complet</string>
@@ -179,4 +179,7 @@
     <string name="write_restored">SCRIERE DIFERITĂ — toolsfv original a fost restaurat din backup și verificat. Nu reporni până nu citești jurnalul.</string>
     <string name="write_stopped">SCRIERE OPRITĂ — nu s-a scris nimic. Vezi jurnalul pentru verificarea eșuată.</string>
     <string name="write_writing">SE SCRIE… nu reporni și nu opri telefonul</string>
+    <string name="gate_screen_lock">Blocarea ecranului este None</string>
+    <string name="gate_auto_blocker">Auto Blocker este oprit</string>
+    <string name="gate_knox">Knox Guard este Completed</string>
 </resources>

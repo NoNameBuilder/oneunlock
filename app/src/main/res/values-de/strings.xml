@@ -49,7 +49,7 @@
     <string name="gate_ack_todo">Haken in Schritt 4 setzen</string>
     <string name="gate_backup">toolsfv-Sicherung entspricht der aktiven Partition</string>
     <string name="gate_backup2">Zweite Sicherung entspricht der aktiven Partition</string>
-    <string name="gate_battery">Akku mindestens 25 %</string>
+    <string name="gate_battery">Akku über 60 %</string>
     <string name="gate_device">Gerät erlaubt Schreiben in toolsfv</string>
     <string name="gate_distinct">toolsfv ist getrennt von Bootloader-Partitionen</string>
     <string name="gate_firmware">Originale Stock-Firmware</string>
@@ -58,12 +58,12 @@
     <string name="gate_no_backup">noch keine Sicherung</string>
     <string name="gate_no_payload">keine Nutzlast für dieses Gerät erstellt</string>
     <string name="gate_oem">OEM-Entsperrung aktiviert (Byte 01)</string>
-    <string name="gate_ota">Kein ausstehendes OTA-Paket</string>
+    <string name="gate_ota">Kein ausstehendes OTA- oder Recovery-Update</string>
     <string name="gate_payload">Nutzlast auf dem Speicher geprüft</string>
     <string name="gate_root">Root-Shell (uid=0)</string>
     <string name="gate_space">Genug freier Speicher für Sicherungen</string>
     <string name="gate_structure">Nutzlast-Struktur gültig (FV/FFS-Header, Prüfsumme, GUID)</string>
-    <string name="gate_target">toolsfv ist ein Blockgerät der richtigen Größe</string>
+    <string name="gate_target">toolsfv ist ein benanntes, beschreibbares Blockgerät der richtigen Größe</string>
     <string name="gate_temp">Akkutemperatur sicher (≤ 45 °C)</string>
     <string name="gate_tools">Benötigte Root-Tools verfügbar</string>
     <string name="load_path_unverified_short">nicht geprüft; vollständiges BL-Paket erneut importieren</string>
@@ -179,4 +179,7 @@
     <string name="write_restored">SCHREIBEN WEICHT AB — das Original-toolsfv wurde aus der Sicherung wiederhergestellt und geprüft. Nicht neu starten, bevor du das Protokoll liest.</string>
     <string name="write_stopped">SCHREIBEN GESTOPPT — nichts wurde geschrieben. Siehe Protokoll.</string>
     <string name="write_writing">SCHREIBEN… nicht neu starten oder ausschalten</string>
+    <string name="gate_screen_lock">Sperrbildschirm ist None</string>
+    <string name="gate_auto_blocker">Auto Blocker ist aus</string>
+    <string name="gate_knox">Knox Guard ist Completed</string>
 </resources>

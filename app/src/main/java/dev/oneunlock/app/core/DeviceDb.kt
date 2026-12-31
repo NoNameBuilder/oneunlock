@@ -49,7 +49,8 @@ data class DeviceInfo(
             val b = build.trim().uppercase()
             val bl = bootloader.trim().uppercase()
             if (b.isBlank() || bl.isBlank()) return false
-            return bl == (firmware?.pda ?: b)
+            val fw = firmware ?: return false
+            return bl == fw.pda
         }
     val firmwareStatus: FirmwareStatus
         get() {
@@ -67,6 +68,7 @@ data class DeviceInfo(
             if (verifiedBootState.isNotBlank() && !verifiedBootState.equals("green", ignoreCase = true)) return FirmwareStatus.CUSTOM
             if (flashLocked.isNotBlank() && flashLocked != "1") return FirmwareStatus.CUSTOM
             if (build.isBlank() || bootloader.isBlank()) return FirmwareStatus.UNKNOWN
+            if (firmware == null) return FirmwareStatus.UNKNOWN
             if (!bootloaderMatchesBuild) return FirmwareStatus.MODIFIED_BOOTLOADER
             return if (flashLocked == "1" && verifiedBootState.equals("green", ignoreCase = true)) {
                 FirmwareStatus.ORIGINAL
@@ -295,6 +297,14 @@ object VerdictEngine {
                     VerdictLevel.NO_DONOR, "NO DONOR LOADER",
                     "${model.name} · no One UI 7 bootloader",
                     "Shipped with One UI 8 or newer, so no older bootloader with the unlock screen exists.",
+                    null, false, false, false
+                )
+            }
+            if (model.profileId != null && db.profile(model.profileId) == null) {
+                return Verdict(
+                    VerdictLevel.UNKNOWN, "UNSUPPORTED",
+                    "${model.name} · profile missing",
+                    "The pinned profile for ${model.code} is missing from the database; refusing to build or write.",
                     null, false, false, false
                 )
             }
