@@ -4,7 +4,6 @@
     <string name="action_failed">La acción falló: %1$s</string>
     <string name="backup_failed">Falló la copia</string>
     <string name="backup_running">copiando…</string>
-    <string name="backup_saved">Copia guardada en %1$s</string>
     <string name="brick_warning">Úsalo bajo tu propio riesgo. Desbloquear puede brickear el teléfono, borrar todos los datos, anular la garantía y activar Knox. No somos responsables de ningún brick ni daño.</string>
     <string name="btn_backup">Copiar particiones</string>
     <string name="btn_check_root">Comprobar root</string>
@@ -181,4 +180,65 @@
     <string name="gate_screen_lock">Bloqueo de pantalla en None</string>
     <string name="gate_auto_blocker">Auto Blocker desactivado</string>
     <string name="gate_knox">Knox Guard en Completed</string>
+    <string name="btn_export_backup">Exportar copia</string>
+    <string name="btn_import_backup">Importar copia</string>
+    <string name="btn_copy_backup_sha">Copiar suma de control</string>
+    <string name="btn_security_settings">Ajustes de seguridad</string>
+    <string name="btn_software_update">Actualización de software</string>
+    <string name="backup_verified_summary">Copia verificada\nsha256: %1$s\ntamaño: %2$d bytes\nhora: %3$s</string>
+    <string name="backup_present_unverified">Archivo de copia presente: pulsa el botón de copia para verificarlo.</string>
+    <string name="backup_exported">Copia exportada.</string>
+    <string name="backup_export_failed">Error al exportar la copia: %1$s</string>
+    <string name="backup_imported">Copia importada. Pulsa el botón de copia para verificarla con el teléfono.</string>
+    <string name="backup_imported_secondary_failed">Copia importada, pero la copia secundaria no se actualizó. Concede root y vuelve a importar, o ejecuta Copia de nuevo.</string>
+    <string name="backup_import_failed">Error al importar la copia: %1$s</string>
+    <string name="backup_sha_copied">Suma de control copiada.</string>
+    <string name="backup_only_note">Guarda solo toolsfv + persistent, no una ROM completa. Tras el unlock, restaura la ROM stock solo con Odin/odin4 AP + CP + CSC/HOME_CSC — nunca flashes BL.</string>
+    <string name="stock_restore_note">ROM stock completa tras el unlock: Odin/odin4 solo AP + CP + CSC (o HOME_CSC) — nunca flashes BL. Re-lock restaura el bootloader stock.</string>
+    <string name="post_unlock_warning">Tras el unlock: nunca flashes un archivo BL de Samsung, nunca sobrescribas toolsfv y nunca instales una OTA. Desactiva las actualizaciones automáticas.</string>
+    <string name="payload_generic_warning">No confirmado en hardware: usa un BL de lanzamiento de One UI 7 (como AYA1), no tu compilación actual.</string>
+    <string name="generic_current_build_warning">Aviso: este BL coincide con tu compilación actual %1$s. Prefiere un BL de lanzamiento One UI 7 más antiguo como AYA1.</string>
+    <string name="hint_device">Este dispositivo o compilación no puede escribir toolsfv.</string>
+    <string name="hint_root">Concede acceso root a la app (su) e inténtalo de nuevo.</string>
+    <string name="hint_tools">Al shell root le faltan herramientas necesarias; usa un entorno root completo.</string>
+    <string name="hint_charging">cargando</string>
+    <string name="hint_not_charging">sin carga</string>
+    <string name="hint_battery">Carga al menos al 20 por ciento (%1$s).</string>
+    <string name="hint_payload">Vuelve a importar el paquete BL correcto y ejecuta las comprobaciones de nuevo.</string>
+    <string name="hint_target">toolsfv falta, está en solo lectura, renombrado o tiene el tamaño incorrecto; no escribas.</string>
+    <string name="hint_oem">Activa Desbloqueo OEM en Opciones de desarrollador y verifica el byte persistente.</string>
+    <string name="hint_backup">Vuelve a ejecutar la copia; debe coincidir con toolsfv actual.</string>
+    <string name="hint_backup_reverify">Pulsa el botón de copia para guardar la suma de control verificada.</string>
+    <string name="hint_space">Libera espacio de almacenamiento y vuelve a ejecutar las comprobaciones.</string>
+    <string name="hint_ota">Termina o cancela las actualizaciones pendientes y elimina el comando de recuperación, luego reinicia.</string>
+    <string name="hint_screen_lock">Configura el bloqueo de pantalla en None en los ajustes de seguridad.</string>
+    <string name="hint_auto_blocker">Desactiva Auto Blocker en Seguridad y privacidad.</string>
+    <string name="hint_knox">Knox Guard debe estar Completed; no escribas mientras esté activo.</string>
+    <string name="hint_ack">Marca la casilla de confirmación en el paso 4.</string>
+    <string name="hint_locked">El bootloader debe informar bloqueado; no escribas en estado desconocido o desbloqueado.</string>
+    <string name="hint_firmware">Vuelve al firmware stock original antes de escribir.</string>
+    <string name="gate_tools_missing">missing: %1$s</string>
+    <string name="gate_payload_sha_changed">file on disk does not match saved sha256</string>
+    <string name="gate_payload_size_changed">file size changed (%1$d vs %2$d)</string>
+    <string name="gate_payload_unaligned">size %1$d is not a multiple of the 512-byte FV block</string>
+    <string name="gate_payload_profile_mismatch">payload profile does not match this device</string>
+    <string name="gate_payload_unverified">payload is not the pinned verified hash for this profile</string>
+    <string name="gate_payload_profile_mismatch2">payload profile does not match</string>
+    <string name="gate_target_detail">block=%1$s part=%2$s ro=%3$s size=%4$s sectors=%5$d</string>
+    <string name="gate_target_expected">expected %1$s, got %2$s</string>
+    <string name="gate_backup_mismatch">backup does not match current toolsfv</string>
+    <string name="gate_backup_size">backup size differs from partition</string>
+    <string name="gate_backup_not_stored">backup checksum not stored; run Backup again</string>
+    <string name="gate_backup_match">sha256 %1$s… matches current toolsfv</string>
+    <string name="gate_backup2_none">no secondary backup</string>
+    <string name="gate_backup2_mismatch">secondary backup does not match live toolsfv</string>
+    <string name="gate_backup2_size">secondary backup size differs from partition</string>
+    <string name="gate_backup2_match">sha256 %1$s… matches current toolsfv</string>
+    <string name="gate_ota_detail">%1$d pending update file(s)</string>
+    <string name="gate_screen_lock_detail">CredentialType=%1$s</string>
+    <string name="gate_auto_blocker_detail">main=%1$s auto=%2$s strict=%3$s</string>
+    <string name="gate_knox_detail">knox.kg.state=%1$s</string>
+    <string name="gate_locked_detail">flash.locked=%1$s unlocked=%2$s</string>
+    <string name="gate_firmware_detail">%1$s · build=%2$s loader=%3$s</string>
+    <string name="dry_run_missing">missing</string>
 </resources>

@@ -27,6 +27,7 @@ import dev.oneunlock.app.core.BlPackageAnalyzer
 import dev.oneunlock.app.core.BuildResult
 import dev.oneunlock.app.core.DeviceDb
 import dev.oneunlock.app.core.DeviceInfo
+import dev.oneunlock.app.core.FirmwareParser
 import dev.oneunlock.app.core.FirmwareStatus
 import dev.oneunlock.app.core.DonorProfile
 import dev.oneunlock.app.core.LoadPathStatus
@@ -39,6 +40,7 @@ import dev.oneunlock.app.core.Verdict
 import dev.oneunlock.app.core.VerdictEngine
 import dev.oneunlock.app.core.VerdictLevel
 import dev.oneunlock.app.databinding.ActivityMainBinding
+import dev.oneunlock.app.system.BackupArchive
 import dev.oneunlock.app.system.CrashReporter
 import dev.oneunlock.app.system.DeviceDetector
 import dev.oneunlock.app.system.PayloadStore
@@ -52,15 +54,21 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
-    data class Gate(val label: String, val ok: Boolean, val detail: String)
+    data class Gate(val label: String, val ok: Boolean, val detail: String, val hint: String = "")
 
-    private data class PickResult(val result: BuildResult, val profile: DonorProfile, val inspection: BlInspection)
+    private data class PickResult(
+        val result: BuildResult,
+        val profile: DonorProfile,
+        val inspection: BlInspection,
+        val currentBuildDonor: String? = null
+    )
 
     private lateinit var b: ActivityMainBinding
     private lateinit var db: DeviceDb
@@ -71,6 +79,7 @@ class MainActivity : AppCompatActivity() {
     private var verdict: Verdict? = null
     private var savedPayload: PayloadStore.SavedPayload? = null
     private var lastInspection: BlInspection? = null
+    private var lastDonorWarning: String? = null
     private var busy = false
     private var refreshJob: Job? = null
 
@@ -83,6 +92,8 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val REQ_PICK = 4101
+        private const val REQ_EXPORT_BACKUP = 4102
+        private const val REQ_IMPORT_BACKUP = 4103
         private const val STEP_COUNT = 5
         private const val MAX_PICK_BYTES = 512L * 1024 * 1024
     }
@@ -283,6 +294,7 @@ class MainActivity : AppCompatActivity() {
         )
         row(status, R.string.row_root, getString(if (d.isRooted) R.string.state_root_short_ok else R.string.state_root_short_no))
         row(status, R.string.row_battery, if (d.batteryPercent >= 0) "${d.batteryPercent}%" else unknown)
+        b.pageDevice.devicePostUnlockWarning.visibility = if (v.level == VerdictLevel.UNLOCKED) View.VISIBLE else View.GONE
     }
 
     private fun addRow(parent: LinearLayout, label: String, value: String, mono: Boolean = false, delay: Long = 0) {
@@ -366,7 +378,7 @@ class MainActivity : AppCompatActivity() {
             page.payloadRequirement.text = getString(R.string.payload_universal, device.model.ifBlank { "?" })
             page.payloadProfileNote.text = getString(
                 R.string.payload_universal_cap, humanSize(profile.maxPartitionBytes.toLong())
-            )
+            ) + "\n\n" + getString(R.string.payload_generic_warning)
         } else {
             page.payloadRequirement.text = getString(R.string.payload_required, profile.donorBuild ?: profile.id)
             page.payloadProfileNote.text = if (patches.isNotEmpty()) {
@@ -394,8 +406,14 @@ class MainActivity : AppCompatActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != REQ_PICK || resultCode != RESULT_OK) return
+        if (resultCode != RESULT_OK) return
         val uri: Uri = data?.data ?: return
+        when (requestCode) {
+            REQ_EXPORT_BACKUP -> { exportBackupTo(uri); return }
+            REQ_IMPORT_BACKUP -> { importBackupFrom(uri); return }
+            REQ_PICK -> {}
+            else -> return
+        }
         val profile = expectedProfile()
         val patches = applicablePatchProfiles()
         if (profile == null && patches.isEmpty()) {
@@ -436,12 +454,24 @@ class MainActivity : AppCompatActivity() {
                             )
                         }
                         store.save(result, effective, device.model, true, inspection.detail)
-                        PickResult(result, effective, inspection)
+                        val currentBuildDonor = if (effective.id == "generic") {
+                            val current = listOfNotNull(
+                                device.firmware?.pda?.trim()?.uppercase(),
+                                device.build.trim().uppercase()
+                            ).filter { it.isNotBlank() }
+                            PayloadBuilder.donorTokens(file)
+                                .mapNotNull { FirmwareParser.parse(it, device.model)?.pda }
+                                .firstOrNull { pda -> current.any { it == pda.uppercase() } }
+                        } else null
+                        PickResult(result, effective, inspection, currentBuildDonor)
                     } finally {
                         file.delete()
                     }
                 }
                 lastInspection = pick.inspection
+                lastDonorWarning = if (pick.profile.id == "generic" && pick.currentBuildDonor != null) {
+                    getString(R.string.generic_current_build_warning, pick.currentBuildDonor)
+                } else null
                 savedPayload = store.current()
                 writeCompleted = false
                 preflightRaw = null
@@ -505,6 +535,168 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun exportBackup() {
+        if (busy) return
+        val primary = File(store.backupDir, "toolsfv-orig.bin")
+        if (!primary.isFile) {
+            Toast.makeText(this, R.string.not_backed_up, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/zip"
+            putExtra(Intent.EXTRA_TITLE, "oneunlock-backup.zip")
+        }
+        try {
+            startActivityForResult(intent, REQ_EXPORT_BACKUP)
+        } catch (e: Exception) {
+            Toast.makeText(this, getString(R.string.backup_export_failed, e.message ?: e.javaClass.simpleName), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun exportBackupTo(uri: Uri) {
+        if (busy) return
+        busy = true
+        updateWriteButton()
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val primary = File(store.backupDir, "toolsfv-orig.bin")
+                    if (!primary.isFile) throw IOException("no backup")
+                    val actualSha = BackupArchive.sha256File(primary, BackupArchive.MAX_TOOLS_BYTES)
+                    val storedSha = store.backupSha()
+                    if (storedSha.isNotEmpty() && storedSha != actualSha) throw IOException("backup checksum mismatch")
+                    val storedSize = store.backupSize()
+                    if (storedSize >= 0L && storedSize != primary.length()) throw IOException("backup size mismatch")
+                    val persistent = File(store.backupDir, "persistent-orig.bin")
+                    val os = contentResolver.openOutputStream(uri) ?: throw IOException("cannot open output")
+                    os.use { out ->
+                        BackupArchive.writeArchive(out, primary, persistent.takeIf { it.isFile })
+                    }
+                }
+                renderBackupStatus()
+                Toast.makeText(this@MainActivity, R.string.backup_exported, Toast.LENGTH_LONG).show()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Toast.makeText(this@MainActivity, getString(R.string.backup_export_failed, e.message ?: e.javaClass.simpleName), Toast.LENGTH_LONG).show()
+            } finally {
+                busy = false
+                updateWriteButton()
+            }
+        }
+    }
+
+    private fun importBackup() {
+        if (busy) return
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+        }
+        try {
+            startActivityForResult(intent, REQ_IMPORT_BACKUP)
+        } catch (e: Exception) {
+            Toast.makeText(this, getString(R.string.backup_import_failed, e.message ?: e.javaClass.simpleName), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun moveFileAtomic(tmp: File, target: File) {
+        if (tmp.renameTo(target)) return
+        tmp.copyTo(target, overwrite = true)
+        tmp.delete()
+    }
+
+    private fun importBackupFrom(uri: Uri) {
+        if (busy) return
+        busy = true
+        updateWriteButton()
+        val dir = File(store.backupDir)
+        val toolsTmp = File(dir, "toolsfv-orig.bin.import")
+        val persistentTmp = File(dir, "persistent-orig.bin.import")
+        scope.launch {
+            try {
+                var secondaryOk = false
+                withContext(Dispatchers.IO) {
+                    dir.mkdirs()
+                    val input = contentResolver.openInputStream(uri) ?: throw IOException("cannot open input")
+                    val extracted = input.use { BackupArchive.extract(it, toolsTmp, persistentTmp) }
+                    val profileSize = expectedProfile()?.partitionSizeBytes?.takeIf { it > 0L }
+                    val deviceSize = device.toolsfvSizeBytes.takeIf { it > 0L }
+                    if (profileSize != null && extracted.toolsSize != profileSize) throw IOException("backup size does not match toolsfv")
+                    if (deviceSize != null && extracted.toolsSize != deviceSize) throw IOException("backup size does not match toolsfv")
+                    val storedSha = store.backupSha()
+                    if (storedSha.isNotEmpty() && storedSha != extracted.toolsSha256) throw IOException("does not match existing backup checksum")
+                    if (extracted.persistentSize != null) moveFileAtomic(persistentTmp, File(dir, "persistent-orig.bin"))
+                    moveFileAtomic(toolsTmp, File(dir, "toolsfv-orig.bin"))
+                    val created = if (extracted.manifest.created > 0L) extracted.manifest.created else System.currentTimeMillis()
+                    store.saveBackupMeta(extracted.toolsSha256, extracted.toolsSize, created)
+                    val sync = UnlockOps.syncSecondary(store.backupDir)
+                    secondaryOk = sync.ok && sync.output.contains("SYNC_OK")
+                }
+                renderBackupStatus()
+                preflightRaw = null
+                gates = emptyList()
+                renderPreflight()
+                updateWriteButton()
+                Toast.makeText(
+                    this@MainActivity,
+                    if (secondaryOk) R.string.backup_imported else R.string.backup_imported_secondary_failed,
+                    Toast.LENGTH_LONG
+                ).show()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Toast.makeText(this@MainActivity, getString(R.string.backup_import_failed, e.message ?: e.javaClass.simpleName), Toast.LENGTH_LONG).show()
+            } finally {
+                toolsTmp.delete()
+                persistentTmp.delete()
+                busy = false
+                updateWriteButton()
+            }
+        }
+    }
+
+    private fun renderBackupStatus() {
+        val page = b.pageUnlock
+        val f = File(store.backupDir, "toolsfv-orig.bin")
+        val sha = store.backupSha()
+        val storedSize = store.backupSize()
+        val sizeMatches = f.isFile && (storedSize < 0L || f.length() == storedSize)
+        val size = if (f.isFile) f.length() else storedSize
+        val time = store.backupTime()
+        page.backupText.text = when {
+            !f.isFile -> getString(R.string.not_backed_up)
+            sha.isEmpty() || !sizeMatches -> getString(R.string.backup_present_unverified)
+            else -> {
+                val stamp = if (time > 0) SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(time)) else getString(R.string.state_unknown)
+                getString(R.string.backup_verified_summary, sha, size, stamp)
+            }
+        }
+        page.btnCopyBackupSha.visibility = if (sha.isNotEmpty() && f.isFile && sizeMatches) View.VISIBLE else View.GONE
+    }
+
+    private fun copyBackupSha() {
+        val sha = store.backupSha()
+        if (sha.isEmpty()) return
+        try {
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText("OneUnlock backup sha256", sha))
+            Toast.makeText(this, R.string.backup_sha_copied, Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun openSettings(intent: Intent) {
+        try {
+            startActivity(intent)
+        } catch (_: Exception) {
+            try {
+                startActivity(Intent(Settings.ACTION_SETTINGS))
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     private fun showResultSection(title: String, colorRes: Int, body: String) {
         val page = b.pageUnlock
         page.payloadResultSection.visibility = View.VISIBLE
@@ -530,6 +722,8 @@ class MainActivity : AppCompatActivity() {
             append(getString(R.string.payload_field_sha) + ": " + result.sha256 + "\n")
             append(getString(R.string.payload_field_verified) + ": " + verifiedText(result.verifiedExact, profile.verified))
             append("\n" + getString(R.string.gate_load_path) + ": " + getString(R.string.load_path_verified_short))
+            if (profile.id == "generic") append("\n\n" + getString(R.string.payload_generic_warning))
+            lastDonorWarning?.let { append("\n\n" + it) }
         }
         val title = getString(if (result.verifiedExact) R.string.payload_ok_title else R.string.payload_built_title)
         showResultSection(title, if (result.verifiedExact) R.color.verdict_green else R.color.verdict_blue, body)
@@ -569,6 +763,7 @@ class MainActivity : AppCompatActivity() {
             db.patchProfile(saved.profileId)?.let { patch ->
                 append("\n" + getString(R.string.payload_patched_loader, patch.sourceBuild))
             }
+            if (saved.profileId == "generic") append("\n\n" + getString(R.string.payload_generic_warning))
         }
         val title = getString(if (saved.verified) R.string.payload_ok_title else R.string.payload_saved_title)
         showResultSection(title, if (saved.verified) R.color.verdict_green else R.color.verdict_blue, body)
@@ -687,11 +882,12 @@ class MainActivity : AppCompatActivity() {
                     val r = withContext(Dispatchers.IO) { UnlockOps.backup(store.backupDir) }
                     val out = r.output.trim()
                     val backupSha = Regex("BACKUP_SHA=([0-9a-fA-F]{64})").find(out)?.groupValues?.get(1)?.lowercase()
-                    page.backupText.text = if (r.ok && out.contains("toolsfv-orig.bin") && out.contains("BACKUP_VERIFIED=1") && backupSha != null) {
-                        store.saveBackupSha(backupSha)
-                        getString(R.string.backup_saved, store.backupDir) + "\n\n" + out
+                    if (r.ok && out.contains("toolsfv-orig.bin") && out.contains("BACKUP_VERIFIED=1") && backupSha != null) {
+                        val backupFile = File(store.backupDir, "toolsfv-orig.bin")
+                        store.saveBackupMeta(backupSha, backupFile.length())
+                        renderBackupStatus()
                     } else {
-                        getString(R.string.backup_failed) + ":\n" + out
+                        page.backupText.text = getString(R.string.backup_failed) + ":\n" + out
                     }
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
@@ -704,6 +900,11 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+        page.btnExportBackup.setOnClickListener { exportBackup() }
+        page.btnImportBackup.setOnClickListener { importBackup() }
+        page.btnCopyBackupSha.setOnClickListener { copyBackupSha() }
+        page.btnSecuritySettings.setOnClickListener { openSettings(Intent(Settings.ACTION_SECURITY_SETTINGS)) }
+        page.btnSoftwareUpdate.setOnClickListener { openSettings(Intent("android.settings.SYSTEM_UPDATE_SETTINGS")) }
         page.btnWrite.setOnClickListener { confirmAndWrite() }
         page.btnRestore.setOnClickListener { confirmAndRestore() }
         page.btnVerifyUnlock.setOnClickListener {
@@ -736,6 +937,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+        renderBackupStatus()
         updateWriteButton()
     }
 
@@ -764,6 +966,7 @@ class MainActivity : AppCompatActivity() {
         page.btnPrev.isEnabled = stepIndex > 0
         page.btnPrev.alpha = if (page.btnPrev.isEnabled) 1f else 0.35f
         page.btnNext.visibility = if (stepIndex < STEP_COUNT - 1) View.VISIBLE else View.INVISIBLE
+        if (stepIndex == 2) renderBackupStatus()
         updateWriteButton()
     }
 
@@ -821,18 +1024,24 @@ class MainActivity : AppCompatActivity() {
         val profile = profileFor(saved)
         val g = ArrayList<Gate>()
 
-        g.add(Gate(getString(R.string.gate_device), v?.canWrite == true, v?.badge ?: "?"))
+        g.add(Gate(getString(R.string.gate_device), v?.canWrite == true, v?.badge ?: "?", getString(R.string.hint_device)))
 
         val rootOk = raw["UID"] == "0"
-        g.add(Gate(getString(R.string.gate_root), rootOk, "uid=" + (raw["UID"] ?: "?")))
+        g.add(Gate(getString(R.string.gate_root), rootOk, "uid=" + (raw["UID"] ?: "?"), getString(R.string.hint_root)))
 
         val toolsOk = raw["TOOLS_OK"] == "1"
         val missingTools = raw["TOOLS_MISSING"].orEmpty().trim()
-        g.add(Gate(getString(R.string.gate_tools), toolsOk, if (toolsOk) "dd, blockdev, sha256sum, od, sync, readlink, stat, cut, tr, wc, awk, df, mv, head, cat, ls, id, getprop, dumpsys, settings" else "missing: $missingTools"))
+        g.add(Gate(
+            getString(R.string.gate_tools), toolsOk,
+            if (toolsOk) "dd, blockdev, sha256sum, od, sync, readlink, stat, cut, tr, wc, awk, df, mv, mkdir, head, cat, ls, id, getprop, dumpsys, settings"
+            else getString(R.string.gate_tools_missing, missingTools),
+            getString(R.string.hint_tools)
+        ))
 
         val batRaw = raw["BAT_CAP"]?.toIntOrNull() ?: -1
         val bat = if (batRaw in 0..100) batRaw else -1
-        g.add(Gate(getString(R.string.gate_battery), bat >= 20, if (bat < 0) getString(R.string.state_unknown) else "$bat%"))
+        val charge = getString(if (device.charging) R.string.hint_charging else R.string.hint_not_charging)
+        g.add(Gate(getString(R.string.gate_battery), bat >= 20, if (bat < 0) getString(R.string.state_unknown) else "$bat%", getString(R.string.hint_battery, charge)))
 
         val payloadSha = raw["PAYLOAD_SHA"] ?: "missing"
         val payloadSize = raw["PAYLOAD_SIZE"]?.toLongOrNull() ?: 0L
@@ -840,20 +1049,20 @@ class MainActivity : AppCompatActivity() {
         var payloadDetail = if (saved == null) getString(R.string.gate_no_payload) else saved.file.name + " · " + saved.size + " bytes"
         if (payloadOk && saved != null) {
             if (payloadSha != saved.sha256) {
-                payloadOk = false; payloadDetail = "file on disk does not match saved sha256"
+                payloadOk = false; payloadDetail = getString(R.string.gate_payload_sha_changed)
             } else if (payloadSize != saved.size.toLong()) {
-                payloadOk = false; payloadDetail = "file size changed ($payloadSize vs ${saved.size})"
+                payloadOk = false; payloadDetail = getString(R.string.gate_payload_size_changed, payloadSize, saved.size.toLong())
             } else if (saved.size <= 0 || saved.size % 512 != 0) {
-                payloadOk = false; payloadDetail = "size ${saved.size} is not a multiple of the 512-byte FV block"
+                payloadOk = false; payloadDetail = getString(R.string.gate_payload_unaligned, saved.size)
             } else if (profile == null) {
-                payloadOk = false; payloadDetail = "payload profile does not match this device"
+                payloadOk = false; payloadDetail = getString(R.string.gate_payload_profile_mismatch)
             } else if (profile.id != "generic" && !saved.verified) {
-                payloadOk = false; payloadDetail = "payload is not the pinned verified hash for this profile"
+                payloadOk = false; payloadDetail = getString(R.string.gate_payload_unverified)
             } else if (profile.id == "generic" && saved.profileId != "generic") {
-                payloadOk = false; payloadDetail = "payload profile does not match"
+                payloadOk = false; payloadDetail = getString(R.string.gate_payload_profile_mismatch2)
             }
         }
-        g.add(Gate(getString(R.string.gate_payload), payloadOk, payloadDetail))
+        g.add(Gate(getString(R.string.gate_payload), payloadOk, payloadDetail, getString(R.string.hint_payload)))
 
         var structOk = false
         var structDetail = getString(R.string.gate_no_payload)
@@ -862,7 +1071,7 @@ class MainActivity : AppCompatActivity() {
             structOk = vr.ok
             structDetail = vr.reason
         }
-        g.add(Gate(getString(R.string.gate_structure), structOk, structDetail))
+        g.add(Gate(getString(R.string.gate_structure), structOk, structDetail, getString(R.string.hint_payload)))
 
         val loadOk = saved?.loadPathVerified == true
         val loadDetail = when {
@@ -870,7 +1079,7 @@ class MainActivity : AppCompatActivity() {
             loadOk -> saved.loadPathDetail.ifBlank { getString(R.string.load_path_verified_short) }
             else -> saved.loadPathDetail.ifBlank { getString(R.string.load_path_unverified_short) }
         }
-        g.add(Gate(getString(R.string.gate_load_path), loadOk, loadDetail))
+        g.add(Gate(getString(R.string.gate_load_path), loadOk, loadDetail, getString(R.string.hint_payload)))
 
         val isBlock = raw["TARGET_BLOCK"] == "1"
         val targetSize = raw["TARGET_SIZE"]?.toLongOrNull() ?: 0L
@@ -879,19 +1088,21 @@ class MainActivity : AppCompatActivity() {
         val targetSectors = raw["TARGET_SECTORS"]?.toLongOrNull() ?: -1L
         var targetOk = isBlock && targetSize > 0 && saved != null && targetSize >= saved.size.toLong() &&
             targetPartName == "toolsfv" && targetRo == "0" && targetSectors > 0 && targetSectors * 512L == targetSize
-        var targetDetail = "block=$isBlock part=" + targetPartName.ifBlank { "?" } + " ro=" + targetRo.ifBlank { "?" } +
-            " size=" + (if (targetSize > 0) humanSize(targetSize) else getString(R.string.state_unknown)) +
-            " sectors=$targetSectors"
+        val targetSizeText = if (targetSize > 0) humanSize(targetSize) else getString(R.string.state_unknown)
+        var targetDetail = getString(
+            R.string.gate_target_detail,
+            isBlock.toString(), targetPartName.ifBlank { "?" }, targetRo.ifBlank { "?" }, targetSizeText, targetSectors
+        )
         if (profile?.partitionSizeBytes != null && targetSize != profile.partitionSizeBytes) {
             targetOk = false
-            targetDetail = "expected " + humanSize(profile.partitionSizeBytes) + ", got " + humanSize(targetSize)
+            targetDetail = getString(R.string.gate_target_expected, humanSize(profile.partitionSizeBytes), humanSize(targetSize))
         }
-        g.add(Gate(getString(R.string.gate_target), targetOk, targetDetail))
+        g.add(Gate(getString(R.string.gate_target), targetOk, targetDetail, getString(R.string.hint_target)))
 
         val distinctOk = raw["TARGET_DISTINCT"] == "1"
         val conflict = raw["CONFLICT_PART"]
         val distinctDetail = "real=" + (raw["TARGET_REAL"] ?: "?") + " majmin=" + (raw["TARGET_MAJMIN"] ?: "?") + if (conflict != null) " conflict=$conflict" else ""
-        g.add(Gate(getString(R.string.gate_distinct), distinctOk, distinctDetail))
+        g.add(Gate(getString(R.string.gate_distinct), distinctOk, distinctDetail, getString(R.string.hint_target)))
 
         val byte = raw["PERSISTENT_BYTE"]?.lowercase()
         val pdb = raw["PDB"] ?: ""
@@ -900,7 +1111,7 @@ class MainActivity : AppCompatActivity() {
         val pdbSaysFalse = pdbState == "false"
         val oemOk = byte == "01" && !pdbSaysFalse
         val oemDetail = "persistent 0x7FFFF=" + (byte ?: "?") + if (pdbSaysFalse) ", persistent_data_block says false" else ""
-        g.add(Gate(getString(R.string.gate_oem), oemOk, oemDetail))
+        g.add(Gate(getString(R.string.gate_oem), oemOk, oemDetail, getString(R.string.hint_oem)))
 
         val curSha = raw["TOOLSFV_SHA"] ?: "missing"
         val backupSha = raw["BACKUP_SHA"] ?: "missing"
@@ -909,47 +1120,71 @@ class MainActivity : AppCompatActivity() {
         val backupOk = backupSha != "missing" && backupSha == curSha && backupSize == targetSize && backupSize > 0 &&
             storedBackupSha == backupSha
         val backupDetail = if (backupSha == "missing") getString(R.string.gate_no_backup) else
-            if (backupSha != curSha) "backup does not match current toolsfv" else
-                if (backupSize != targetSize) "backup size differs from partition" else
-                    if (storedBackupSha != backupSha) "backup checksum not stored; run Backup again" else
-                        "sha256 " + backupSha.take(16) + "… matches current toolsfv"
-        g.add(Gate(getString(R.string.gate_backup), backupOk, backupDetail))
+            if (backupSha != curSha) getString(R.string.gate_backup_mismatch) else
+                if (backupSize != targetSize) getString(R.string.gate_backup_size) else
+                    if (storedBackupSha != backupSha) getString(R.string.gate_backup_not_stored) else
+                        getString(R.string.gate_backup_match, backupSha.take(16))
+        val backupHint = if (backupSha != "missing" && backupSha == curSha && storedBackupSha != backupSha) {
+            getString(R.string.hint_backup_reverify)
+        } else getString(R.string.hint_backup)
+        g.add(Gate(getString(R.string.gate_backup), backupOk, backupDetail, backupHint))
 
         val backup2Sha = raw["BACKUP2_SHA"] ?: "missing"
         val backup2Size = raw["BACKUP2_SIZE"]?.toLongOrNull() ?: 0L
         val backup2Ok = backup2Sha != "missing" && backup2Sha == curSha && backup2Size == targetSize && backup2Size > 0
-        val backup2Detail = if (backup2Sha == "missing") "no secondary backup" else
-            if (backup2Sha != curSha) "secondary backup does not match live toolsfv" else
-                if (backup2Size != targetSize) "secondary backup size differs from partition" else "sha256 " + backup2Sha.take(16) + "… matches current toolsfv"
-        g.add(Gate(getString(R.string.gate_backup2), backup2Ok, backup2Detail))
+        val backup2Detail = if (backup2Sha == "missing") getString(R.string.gate_backup2_none) else
+            if (backup2Sha != curSha) getString(R.string.gate_backup2_mismatch) else
+                if (backup2Size != targetSize) getString(R.string.gate_backup2_size) else getString(R.string.gate_backup2_match, backup2Sha.take(16))
+        g.add(Gate(getString(R.string.gate_backup2), backup2Ok, backup2Detail, getString(R.string.hint_backup)))
 
         val freeKb = raw["DF_FREE_KB"]?.toLongOrNull() ?: 0L
         val freeBytes = freeKb * 1024L
         val needBytes = maxOf(64L * 1024 * 1024, targetSize * 2)
-        g.add(Gate(getString(R.string.gate_space), freeBytes >= needBytes, "free=" + humanSize(freeBytes) + " · need=" + humanSize(needBytes)))
+        g.add(Gate(getString(R.string.gate_space), freeBytes >= needBytes, "free=" + humanSize(freeBytes) + " · need=" + humanSize(needBytes), getString(R.string.hint_space)))
 
         val otaCount = raw["OTA_COUNT"]?.toIntOrNull() ?: -1
-        g.add(Gate(getString(R.string.gate_ota), otaCount == 0, if (otaCount < 0) "?" else "$otaCount pending update file(s)"))
+        g.add(Gate(
+            getString(R.string.gate_ota), otaCount == 0,
+            if (otaCount < 0) "?" else getString(R.string.gate_ota_detail, otaCount),
+            getString(R.string.hint_ota)
+        ))
 
         val lockType = raw["LOCK_TYPE"].orEmpty()
-        g.add(Gate(getString(R.string.gate_screen_lock), lockType == "NONE", "CredentialType=" + lockType.ifBlank { "?" }))
+        g.add(Gate(
+            getString(R.string.gate_screen_lock), lockType == "NONE",
+            getString(R.string.gate_screen_lock_detail, lockType.ifBlank { "?" }),
+            getString(R.string.hint_screen_lock)
+        ))
 
         val abMain = raw["AB_MAIN"].orEmpty()
         val abAuto = raw["AB_AUTO"].orEmpty()
         val abStrict = raw["AB_STRICT"].orEmpty()
         val abOk = abMain == "0" && abAuto == "0" && (abStrict == "0" || abStrict == "null")
-        g.add(Gate(getString(R.string.gate_auto_blocker), abOk, "main=" + abMain.ifBlank { "?" } + " auto=" + abAuto.ifBlank { "?" } + " strict=" + abStrict.ifBlank { "?" }))
+        g.add(Gate(
+            getString(R.string.gate_auto_blocker), abOk,
+            getString(R.string.gate_auto_blocker_detail, abMain.ifBlank { "?" }, abAuto.ifBlank { "?" }, abStrict.ifBlank { "?" }),
+            getString(R.string.hint_auto_blocker)
+        ))
 
         val knoxKg = raw["KNOX_KG"].orEmpty()
-        g.add(Gate(getString(R.string.gate_knox), knoxKg == "Completed", "knox.kg.state=" + knoxKg.ifBlank { "?" }))
+        g.add(Gate(
+            getString(R.string.gate_knox), knoxKg == "Completed",
+            getString(R.string.gate_knox_detail, knoxKg.ifBlank { "?" }),
+            getString(R.string.hint_knox)
+        ))
 
         g.add(Gate(
             getString(R.string.gate_ack), acked,
-            getString(if (acked) R.string.gate_ack_confirmed else R.string.gate_ack_todo)
+            getString(if (acked) R.string.gate_ack_confirmed else R.string.gate_ack_todo),
+            getString(R.string.hint_ack)
         ))
 
         val lockedOk = device.flashLocked == "1" && !device.isUnlocked
-        g.add(Gate(getString(R.string.gate_locked), lockedOk, "flash.locked=" + device.flashLocked.ifBlank { "?" } + " unlocked=" + device.isUnlocked))
+        g.add(Gate(
+            getString(R.string.gate_locked), lockedOk,
+            getString(R.string.gate_locked_detail, device.flashLocked.ifBlank { "?" }, device.isUnlocked.toString()),
+            getString(R.string.hint_locked)
+        ))
         val fwStatus = device.firmwareStatus
         val fwLabel = when (fwStatus) {
             FirmwareStatus.ORIGINAL -> getString(R.string.fw_original)
@@ -958,7 +1193,11 @@ class MainActivity : AppCompatActivity() {
             FirmwareStatus.CUSTOM -> getString(R.string.fw_custom)
             FirmwareStatus.UNKNOWN -> getString(R.string.fw_unknown)
         }
-        g.add(Gate(getString(R.string.gate_firmware), fwStatus == FirmwareStatus.ORIGINAL, fwLabel + " · build=" + device.build.ifBlank { "?" } + " loader=" + device.bootloader.ifBlank { "?" }))
+        g.add(Gate(
+            getString(R.string.gate_firmware), fwStatus == FirmwareStatus.ORIGINAL,
+            getString(R.string.gate_firmware_detail, fwLabel, device.build.ifBlank { "?" }, device.bootloader.ifBlank { "?" }),
+            getString(R.string.hint_firmware)
+        ))
         return g
     }
 
@@ -989,7 +1228,8 @@ class MainActivity : AppCompatActivity() {
         page.preflightSummary.setTextColor(ContextCompat.getColor(this, R.color.verdict_red))
         failed.forEachIndexed { i, gate ->
             val tv = TextView(this).apply {
-                text = "✗  " + gate.label + "\n      " + gate.detail
+                val hintLine = if (gate.hint.isNotBlank()) "\n      → " + gate.hint else ""
+                text = "✗  " + gate.label + "\n      " + gate.detail + hintLine
                 setTextColor(ContextCompat.getColor(this@MainActivity, R.color.verdict_red))
                 textSize = 12f
                 setPadding(0, dp(3), 0, dp(3))
@@ -1004,7 +1244,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun backupDone(): Boolean {
         val f = File(store.backupDir, "toolsfv-orig.bin")
-        return f.isFile && f.length() > 0 && store.backupSha().isNotEmpty()
+        val storedSize = store.backupSize()
+        return f.isFile && f.length() > 0 && store.backupSha().isNotEmpty() &&
+            (storedSize < 0L || f.length() == storedSize)
     }
 
     private fun currentStepCompleted(): Boolean {
@@ -1040,11 +1282,21 @@ class MainActivity : AppCompatActivity() {
         page.btnRestore.alpha = if (page.btnRestore.isEnabled) 1f else 0.45f
         page.btnBackup.isEnabled = notUnlocked && !busy
         page.btnBackup.alpha = if (page.btnBackup.isEnabled) 1f else 0.45f
+        val backupFileExists = File(store.backupDir, "toolsfv-orig.bin").isFile
+        page.btnExportBackup.isEnabled = backupFileExists && !busy
+        page.btnExportBackup.alpha = if (page.btnExportBackup.isEnabled) 1f else 0.45f
+        page.btnImportBackup.isEnabled = !busy
+        page.btnImportBackup.alpha = if (page.btnImportBackup.isEnabled) 1f else 0.45f
+        page.btnCopyBackupSha.isEnabled = store.backupSha().isNotEmpty() && backupFileExists && !busy
+        page.btnSecuritySettings.isEnabled = !busy
+        page.btnSoftwareUpdate.isEnabled = !busy
         page.btnCheckRoot.isEnabled = !busy
         page.btnEnableOem.isEnabled = !busy
         page.btnVerifyOem.isEnabled = !busy
         page.btnVerifyUnlock.isEnabled = !busy
         val unlocked = v?.level == VerdictLevel.UNLOCKED
+        page.postUnlockWarning.visibility = if (unlocked) View.VISIBLE else View.GONE
+        b.pageDevice.devicePostUnlockWarning.visibility = if (unlocked) View.VISIBLE else View.GONE
         page.btnRelock.visibility = if (unlocked) View.VISIBLE else View.GONE
         page.btnRelock.isEnabled = unlocked && !busy
         page.btnRelock.alpha = if (page.btnRelock.isEnabled) 1f else 0.45f
@@ -1110,8 +1362,9 @@ class MainActivity : AppCompatActivity() {
         val targetSize = raw["TARGET_SIZE"]?.toLongOrNull()?.let { humanSize(it) } ?: "?"
         val payloadPath = saved?.file?.absolutePath ?: "?"
         val cmd = "dd if=$payloadPath of=$targetReal bs=4096 count=$blocks conv=notrunc,fsync"
-        val backup = raw["BACKUP_SHA"]?.takeIf { it != "missing" }?.let { "sha256 " + it.take(16) + "…" } ?: "missing"
-        val backup2 = raw["BACKUP2_SHA"]?.takeIf { it != "missing" }?.let { "sha256 " + it.take(16) + "…" } ?: "missing"
+        val missing = getString(R.string.dry_run_missing)
+        val backup = raw["BACKUP_SHA"]?.takeIf { it != "missing" }?.let { "sha256 " + it.take(16) + "…" } ?: missing
+        val backup2 = raw["BACKUP2_SHA"]?.takeIf { it != "missing" }?.let { "sha256 " + it.take(16) + "…" } ?: missing
         val failed = gates.filter { !it.ok }
         return buildString {
             appendLine(getString(R.string.dry_run_target, targetReal, targetSize))
@@ -1128,7 +1381,10 @@ class MainActivity : AppCompatActivity() {
                 appendLine(getString(R.string.preflight_all_ok, gates.size))
             } else {
                 appendLine(getString(R.string.preflight_fail_count, failed.size, gates.size))
-                failed.forEach { appendLine("✗  " + it.label + ": " + it.detail) }
+                failed.forEach {
+                    appendLine("✗  " + it.label + ": " + it.detail)
+                    if (it.hint.isNotBlank()) appendLine("   → " + it.hint)
+                }
             }
             appendLine()
             append(getString(R.string.dry_run_footer))
@@ -1267,6 +1523,14 @@ class MainActivity : AppCompatActivity() {
                 appendLine("hasBootCall=${insp.hasBootCall}")
                 appendLine("markers=${insp.markers.joinToString(" | ")}")
             }
+            appendLine()
+            appendLine("[backup]")
+            val backupFile = File(store.backupDir, "toolsfv-orig.bin")
+            appendLine("fileExists=${backupFile.isFile}")
+            appendLine("fileSize=${if (backupFile.isFile) backupFile.length() else -1L}")
+            appendLine("storedSha256=${store.backupSha()}")
+            appendLine("storedSize=${store.backupSize()}")
+            appendLine("storedTime=${store.backupTime()}")
             appendLine()
             appendLine("[preflight]")
             val raw = preflightRaw
@@ -1531,6 +1795,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun executeRestore() {
+        if (busy) return
         val page = b.pageUnlock
         busy = true
         updateWriteButton()

@@ -2,7 +2,7 @@
 
 One UI–style Android app ([oneui-design](https://github.com/tribalfs/oneui-design)) that unlocks the bootloader of Qualcomm Samsung Galaxy phones via the **toolsfv** method ([rabaimor/s24u-unlock](https://github.com/rabaimor/s24u-unlock), [keyarr/oems24-audit](https://github.com/keyarr/oems24-audit/issues/10), CVE-2026-25302).
 
-It detects the phone, verifies the imported BL package's QcomBds `toolsfv` load path, builds a One UI 7 donor payload or a pinned patched LinuxLoader, and walks the unlock with 20 hard safety gates. S23-style bootloaders without the `QuestLoadDebugToolsFv` load path are refused. It can also show whether the phone is on original stock firmware and re-lock after an unlock.
+It detects the phone, verifies the imported BL package's QcomBds `toolsfv` load path, builds a One UI 7 donor payload or a pinned patched LinuxLoader, and walks the unlock with 20 hard safety gates. S23-style bootloaders without the `QuestLoadDebugToolsFv` load path are refused. It can also show whether the phone is on original stock firmware, export/import the `toolsfv` + `persistent` backup as a manifest-checked zip, and re-lock after an unlock.
 
 **Download:** [latest APK](https://github.com/NoNameBuilder/oneunlock/releases/latest) (debug-signed; sideload it).
 
@@ -12,9 +12,9 @@ It detects the phone, verifies the imported BL package's QcomBds `toolsfv` load 
 
 1. Install and open the app on the phone; grant root (temporary root must be re-obtained after each reboot).
 2. **Device** — check the verdict, firmware status and detected details.
-3. **Unlock** — import a full BL package (`BL_*.tar.md5` or zip) for your exact model. The app reads `abl.elf` and `uefi.elf` from it and refuses to build unless QcomBds has the `QuestLoadDebugToolsFv` → `MountDesiredFVFromPartition` path, the boot-log xref and a boot-path call. SM-S928B: `S928BXXS4BYH2` builds the pinned donor payload; `S928BXXU5DZDP` builds the experimental patched loader. SM-F956B: `F956BXXU2BYGB`. Nothing is downloaded automatically. Optionally run the dry-run plan and share diagnostics.
-4. Follow the 5 steps: Payload → Prepare (root + OEM switch) → Backup → Write → Unlock & verify. **Next** stays locked until the current step is completed.
-5. Never flash a Samsung `BL` file afterwards, never overwrite `toolsfv`, and never take an OTA.
+3. **Unlock** — import a full BL package (`BL_*.tar.md5` or zip) for your exact model. The app reads `abl.elf` and `uefi.elf` from it and refuses to build unless QcomBds has the `QuestLoadDebugToolsFv` → `MountDesiredFVFromPartition` path, the boot-log xref and a boot-path call. SM-S928B: `S928BXXS4BYH2` builds the pinned donor payload; `S928BXXU5DZDP` builds the experimental patched loader. SM-F956B: `F956BXXU2BYGB`. Nothing is downloaded automatically. Unpinned/generic donors show a warning, including when the BL matches your current build. Optionally run the dry-run plan and share diagnostics.
+4. Follow the 5 steps: Payload → Prepare (root + OEM switch) → Backup → Write → Unlock & verify. **Next** stays locked until the current step is completed. Step 3 can export or import the backup zip and copy the backup checksum; step 4 has shortcuts to security and software-update settings; step 5 shows the post-unlock warning and stock-restore guidance.
+5. Never flash a Samsung `BL` file afterwards, never overwrite `toolsfv`, and never take an OTA. After unlock, restore a stock ROM with Odin/odin4 `AP` + `CP` + `CSC`/`HOME_CSC` only.
 
 After unlock, **Re-lock bootloader** appears on the final step: it restores the original `toolsfv` backup and reboots into the stock bootloader (root required; may wipe data; fallback is a full stock Odin flash). Re-locking needs a root shell, so re-root first if root was lost.
 
@@ -32,7 +32,7 @@ After unlock, **Re-lock bootloader** appears on the final step: it restores the 
 | Z Fold 7 / Z Flip 7 (Snapdragon 8 Elite) | No donor loader — shipped on One UI 8 with no One UI 7 bootloader. |
 | S26 series Snapdragon | No donor loader — shipped on One UI 8.5. |
 | Exynos / MediaTek models (incl. FE, S24/S24+/S26 Exynos) | Not applicable — no Qualcomm `toolsfv` stage. |
-| Unknown Qualcomm Samsung with `toolsfv` | Universal mode — build from a One UI 7 ABL for the exact model. |
+| Unknown Qualcomm Samsung with `toolsfv` | Universal mode — build from a One UI 7 ABL for the exact model. Warns when the donor matches the current build. |
 
 Builds patched for CVE-2026-25302 are refused outright, as are December 2026+ security patches and builds dated December 2026 or later. The verdict uses the device's actual security patch (`ro.build.version.security_patch`, with system/vendor/boot and `Build.VERSION.SECURITY_PATCH` fallbacks) and build date — One UI 9 alone is **not** treated as December 2026. The detected patch is shown on the Device page and in diagnostics.
 
@@ -47,7 +47,7 @@ For `S928BXXU5DZDP` on SM-S928B, the app can patch the LinuxLoader PE inside the
 - Use at your own risk: unlocking can brick the phone, wipe data, void the warranty and trip Knox. We are not responsible for any bricks or damage.
 - 20 gates run before writing and again right before the `dd`: verdict, root, required root tools, battery 20% or higher, payload on disk + pinned profile hash/size, FV/FFS structure, verified BL package load path, a named, writable `toolsfv` block device of the right size and distinct from all other partitions, OEM byte `01`, two matching full-size backups, free space, no pending OTA/recovery update, screen lock None, Auto Blocker off, Knox Guard Completed, acknowledgement, explicitly locked bootloader (`ro.boot.flash.locked=1`), and original stock firmware (release-keys, `user`, enforcing verity, green verified boot, parsed build with bootloader matching build PDA).
 - Write is idempotent, keeps the screen on, checks the untouched tail before/after, reads back the prefix, and auto-restores + verifies on mismatch. The write is bound to the exact block-device path and size validated in the preflight/recheck, and the write confirmation shows that target. Restore requires the backup size to equal the `toolsfv` partition and verifies its readback.
-- A backup only reports success after its SHA-256 and size match the live `toolsfv` partition, and that verified SHA-256 is stored and required again on write, restore and re-lock. A backup left by an older app version must be re-verified with **Backup** before writing. Payloads are bound to the detected model and rechecked against the pinned profile hash/size; donor packages are checked by model and pinned build; a generic BL package must carry a matching `BL_<model/build>` name; FV/FFS marker (`0xAA`) and type (`0x0B`) are enforced; backups live in internal app storage with atomic saves.
+- A backup only reports success after its SHA-256 and size match the live `toolsfv` partition, and that verified SHA-256 is stored and required again on write, restore and re-lock. A backup left by an older app version must be re-verified with **Backup** before writing. Backup export/import uses a zip with `manifest.txt` (`version=1`, SHA-256, size and optional `persistent_sha256`); import requires the manifest and matching checksums, 512-byte alignment, the expected `toolsfv` size, and refuses to replace an existing backup with a different stored checksum. Export refuses a backup whose file no longer matches its stored checksum. Backup refreshes the `/data/local/tmp` secondary copy, and import refreshes it when root is available. Payloads are bound to the detected model and rechecked against the pinned profile hash/size; donor packages are checked by model and pinned build; a generic BL package must carry a matching `BL_<model/build>` name; FV/FFS marker (`0xAA`) and type (`0x0B`) are enforced; backups live in internal app storage with atomic saves.
 - A crash log is saved on the next launch and can be shared with diagnostics.
 
 ## Build
@@ -56,7 +56,7 @@ Requires JDK 17+, Android SDK platform 37, and a GitHub token with `read:package
 
 ```bash
 ./build.sh :app:assembleRelease      # app/build/outputs/apk/release/app-release.apk (~3.2 MB, R8)
-./build.sh :app:testDebugUnitTest    # 80 JVM tests
+./build.sh :app:testDebugUnitTest    # 91 JVM tests
 ./build.sh :app:lintRelease
 ```
 

@@ -235,6 +235,15 @@
                 android:textSize="12sp"
                 android:text="@string/step3_body" />
 
+            <TextView
+                android:id="@+id/backupOnlyNote"
+                style="@style/OneUnlock.CardBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textSize="11.5sp"
+                android:text="@string/backup_only_note" />
+
             <Button
                 android:id="@+id/btnBackup"
                 style="@style/OneUnlock.Button"
@@ -243,6 +252,34 @@
                 android:layout_marginTop="10dp"
                 android:text="@string/btn_backup" />
 
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnExportBackup"
+                    style="@style/OneUnlock.ButtonTransparent"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="6dp"
+                    android:text="@string/btn_export_backup" />
+
+                <Button
+                    android:id="@+id/btnImportBackup"
+                    style="@style/OneUnlock.ButtonTransparent"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="6dp"
+                    android:text="@string/btn_import_backup" />
+            </LinearLayout>
+
             <TextView
                 android:id="@+id/backupText"
                 android:layout_width="match_parent"
@@ -250,6 +287,16 @@
                 android:layout_marginTop="6dp"
                 style="@style/OneUnlock.Mono"
                 android:text="@string/not_backed_up" />
+
+            <Button
+                android:id="@+id/btnCopyBackupSha"
+                style="@style/OneUnlock.ButtonTransparent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:minWidth="0dp"
+                android:visibility="gone"
+                android:text="@string/btn_copy_backup_sha" />
         </LinearLayout>
 
         <LinearLayout
@@ -308,6 +355,34 @@
                     android:minWidth="0dp"
                     android:paddingHorizontal="6dp"
                     android:text="@string/btn_dry_run" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnSecuritySettings"
+                    style="@style/OneUnlock.ButtonTransparent"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="6dp"
+                    android:text="@string/btn_security_settings" />
+
+                <Button
+                    android:id="@+id/btnSoftwareUpdate"
+                    style="@style/OneUnlock.ButtonTransparent"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="6dp"
+                    android:text="@string/btn_software_update" />
             </LinearLayout>
 
             <CheckBox
@@ -375,6 +450,26 @@
                 android:layout_marginTop="2dp"
                 android:textSize="12.5sp"
                 android:text="@string/step5_body_short" />
+
+            <TextView
+                android:id="@+id/postUnlockWarning"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:lineSpacingMultiplier="1.1"
+                android:text="@string/post_unlock_warning"
+                android:textColor="@color/verdict_amber"
+                android:textSize="11.5sp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/stockRestoreText"
+                style="@style/OneUnlock.CardBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textSize="11.5sp"
+                android:text="@string/stock_restore_note" />
 
             <Button
                 android:id="@+id/btnVerifyUnlock"

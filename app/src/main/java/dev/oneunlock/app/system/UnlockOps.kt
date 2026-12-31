@@ -44,7 +44,9 @@ object UnlockOps {
             mkdir -p "${'$'}B"
             if [ -f $primary ]; then echo BACKUP_EXISTS_PRIMARY; else dd if="${'$'}D" of=$primaryTmp bs=4096 2>/dev/null && mv $primaryTmp $primary; fi
             if [ -f $persistent ]; then echo BACKUP_EXISTS_PERSISTENT; else dd if="${'$'}PERS" of=$persistentTmp bs=4096 2>/dev/null && mv $persistentTmp $persistent; fi
-            if [ ! -f "${'$'}SEC" ]; then (cp $primary "${'$'}SEC.tmp" 2>/dev/null || dd if="${'$'}D" of="${'$'}SEC.tmp" bs=4096 2>/dev/null) && mv "${'$'}SEC.tmp" "${'$'}SEC"; fi
+            if [ -f $primary ]; then
+              if dd if=$primary of="${'$'}SEC.tmp" bs=4096 2>/dev/null; then mv "${'$'}SEC.tmp" "${'$'}SEC" || true; fi
+            fi
             sync
             echo BACKUP_FILES:
             ls -l "${'$'}B" "${'$'}SEC"
@@ -61,6 +63,23 @@ object UnlockOps {
             if [ "${'$'}BK" = "${'$'}LIVE" ] && [ "${'$'}TSIZE" -gt 0 ] && [ "${'$'}BSIZE" = "${'$'}TSIZE" ]; then echo BACKUP_VERIFIED=1; else echo BACKUP_VERIFIED=0; fi
         """.trimIndent()
         return RootShell.run(script, 60)
+    }
+
+    fun syncSecondary(backupDir: String): RootShell.Result {
+        val primary = shq("$backupDir/toolsfv-orig.bin")
+        val script = """
+            P=$primary
+            S=$SECONDARY
+            if [ ! -f "${'$'}P" ]; then echo SYNC_NO_BACKUP; exit 1; fi
+            if [ ! -d /data/local/tmp ]; then echo SYNC_FAILED; exit 2; fi
+            if ! dd if="${'$'}P" of="${'$'}S.tmp" bs=4096 2>/dev/null; then echo SYNC_FAILED; exit 2; fi
+            PSHA=${'$'}(sha256sum "${'$'}P" | cut -d' ' -f1)
+            TSHA=${'$'}(sha256sum "${'$'}S.tmp" | cut -d' ' -f1)
+            if [ -z "${'$'}PSHA" ] || [ "${'$'}PSHA" != "${'$'}TSHA" ]; then echo SYNC_FAILED; exit 2; fi
+            mv "${'$'}S.tmp" "${'$'}S" && sync
+            if [ -f "${'$'}S" ]; then echo SYNC_OK; else echo SYNC_FAILED; exit 2; fi
+        """.trimIndent()
+        return RootShell.run(script, 30)
     }
 
     fun preflight(backupDir: String, payloadPath: String): RootShell.Result {
@@ -94,7 +113,7 @@ object UnlockOps {
             echo TARGET_DISTINCT=${'$'}DIST
             echo TOOLSFV_SHA=${'$'}(dd if="${'$'}D" bs=4096 2>/dev/null | sha256sum | cut -d' ' -f1)
             MISS=""
-            for T in dd blockdev sha256sum od sync readlink stat cut tr wc awk df mv head cat ls id getprop dumpsys settings; do
+            for T in dd blockdev sha256sum od sync readlink stat cut tr wc awk df mv mkdir head cat ls id getprop dumpsys settings; do
               command -v "${'$'}T" >/dev/null 2>&1 || MISS="${'$'}MISS ${'$'}T"
             done
             if [ -z "${'$'}MISS" ]; then echo TOOLS_OK=1; else echo TOOLS_OK=0; fi

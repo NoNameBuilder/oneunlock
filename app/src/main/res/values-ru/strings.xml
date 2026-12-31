@@ -4,7 +4,6 @@
     <string name="action_failed">Действие не выполнено: %1$s</string>
     <string name="backup_failed">Ошибка сохранения копии</string>
     <string name="backup_running">сохранение…</string>
-    <string name="backup_saved">Копия сохранена в %1$s</string>
     <string name="brick_warning">Используйте на свой риск. Разблокировка может превратить телефон в кирпич, стереть все данные, лишить гарантии и задействовать Knox. Мы не несём ответственности за кирпичи и ущерб.</string>
     <string name="btn_backup">Сохранить разделы</string>
     <string name="btn_check_root">Проверить root</string>
@@ -181,4 +180,65 @@
     <string name="gate_screen_lock">Блокировка экрана — None</string>
     <string name="gate_auto_blocker">Auto Blocker выключен</string>
     <string name="gate_knox">Knox Guard — Completed</string>
+    <string name="btn_export_backup">Экспорт резервной копии</string>
+    <string name="btn_import_backup">Импорт резервной копии</string>
+    <string name="btn_copy_backup_sha">Копировать контрольную сумму</string>
+    <string name="btn_security_settings">Настройки безопасности</string>
+    <string name="btn_software_update">Обновление ПО</string>
+    <string name="backup_verified_summary">Резервная копия проверена\nsha256: %1$s\nразмер: %2$d байт\nвремя: %3$s</string>
+    <string name="backup_present_unverified">Файл резервной копии найден — нажмите «Создать резервную копию» для проверки.</string>
+    <string name="backup_exported">Резервная копия экспортирована.</string>
+    <string name="backup_export_failed">Ошибка экспорта резервной копии: %1$s</string>
+    <string name="backup_imported">Резервная копия импортирована. Нажмите «Создать резервную копию», чтобы сверить её с телефоном.</string>
+    <string name="backup_imported_secondary_failed">Копия импортирована, но вторичная копия не обновлена. Предоставьте root и импортируйте снова или запустите Backup ещё раз.</string>
+    <string name="backup_import_failed">Ошибка импорта резервной копии: %1$s</string>
+    <string name="backup_sha_copied">Контрольная сумма скопирована.</string>
+    <string name="backup_only_note">Сохраняет только toolsfv + persistent, а не полный ROM. После разблокировки восстанавливайте стоковый ROM через Odin/odin4 AP + CP + CSC/HOME_CSC — никогда не прошивайте BL.</string>
+    <string name="stock_restore_note">Полный стоковый ROM после разблокировки: Odin/odin4 только AP + CP + CSC (или HOME_CSC) — никогда не прошивайте BL. Re-lock восстанавливает стоковый загрузчик.</string>
+    <string name="post_unlock_warning">После разблокировки: никогда не прошивайте файл Samsung BL, не перезаписывайте toolsfv и не устанавливайте OTA. Отключите автоматические обновления.</string>
+    <string name="payload_generic_warning">Не подтверждено на устройстве: используйте BL с релиза One UI 7 (например AYA1), а не текущую сборку.</string>
+    <string name="generic_current_build_warning">Внимание: этот BL соответствует текущей сборке %1$s. Лучше используйте более старый BL с релиза One UI 7, например AYA1.</string>
+    <string name="hint_device">Это устройство или сборка не может писать в toolsfv.</string>
+    <string name="hint_root">Предоставьте приложению root-доступ (su) и повторите.</string>
+    <string name="hint_tools">В root-оболочке не хватает нужных утилит; используйте полноценное root-окружение.</string>
+    <string name="hint_charging">заряжается</string>
+    <string name="hint_not_charging">не заряжается</string>
+    <string name="hint_battery">Зарядите минимум до 20 процентов (%1$s).</string>
+    <string name="hint_payload">Повторно импортируйте правильный BL-пакет и запустите проверки снова.</string>
+    <string name="hint_target">toolsfv отсутствует, только для чтения, переименован или неверного размера; не записывайте.</string>
+    <string name="hint_oem">Включите «Разблокировка OEM» в параметрах разработчика и проверьте постоянный байт.</string>
+    <string name="hint_backup">Запустите резервное копирование снова; копия должна совпадать с текущим toolsfv.</string>
+    <string name="hint_backup_reverify">Нажмите «Создать резервную копию», чтобы сохранить проверенную контрольную сумму.</string>
+    <string name="hint_space">Освободите место и запустите проверки снова.</string>
+    <string name="hint_ota">Завершите или отмените ожидающие обновления, удалите команду recovery и перезагрузитесь.</string>
+    <string name="hint_screen_lock">Установите блокировку экрана None в настройках безопасности.</string>
+    <string name="hint_auto_blocker">Отключите Auto Blocker в разделе «Безопасность и конфиденциальность».</string>
+    <string name="hint_knox">Knox Guard должен быть Completed; не записывайте, пока он активен.</string>
+    <string name="hint_ack">Отметьте подтверждение на шаге 4.</string>
+    <string name="hint_locked">Загрузчик должен сообщать «заблокирован»; не записывайте в неизвестном или разблокированном состоянии.</string>
+    <string name="hint_firmware">Вернитесь к исходной стоковой прошивке перед записью.</string>
+    <string name="gate_tools_missing">missing: %1$s</string>
+    <string name="gate_payload_sha_changed">file on disk does not match saved sha256</string>
+    <string name="gate_payload_size_changed">file size changed (%1$d vs %2$d)</string>
+    <string name="gate_payload_unaligned">size %1$d is not a multiple of the 512-byte FV block</string>
+    <string name="gate_payload_profile_mismatch">payload profile does not match this device</string>
+    <string name="gate_payload_unverified">payload is not the pinned verified hash for this profile</string>
+    <string name="gate_payload_profile_mismatch2">payload profile does not match</string>
+    <string name="gate_target_detail">block=%1$s part=%2$s ro=%3$s size=%4$s sectors=%5$d</string>
+    <string name="gate_target_expected">expected %1$s, got %2$s</string>
+    <string name="gate_backup_mismatch">backup does not match current toolsfv</string>
+    <string name="gate_backup_size">backup size differs from partition</string>
+    <string name="gate_backup_not_stored">backup checksum not stored; run Backup again</string>
+    <string name="gate_backup_match">sha256 %1$s… matches current toolsfv</string>
+    <string name="gate_backup2_none">no secondary backup</string>
+    <string name="gate_backup2_mismatch">secondary backup does not match live toolsfv</string>
+    <string name="gate_backup2_size">secondary backup size differs from partition</string>
+    <string name="gate_backup2_match">sha256 %1$s… matches current toolsfv</string>
+    <string name="gate_ota_detail">%1$d pending update file(s)</string>
+    <string name="gate_screen_lock_detail">CredentialType=%1$s</string>
+    <string name="gate_auto_blocker_detail">main=%1$s auto=%2$s strict=%3$s</string>
+    <string name="gate_knox_detail">knox.kg.state=%1$s</string>
+    <string name="gate_locked_detail">flash.locked=%1$s unlocked=%2$s</string>
+    <string name="gate_firmware_detail">%1$s · build=%2$s loader=%3$s</string>
+    <string name="dry_run_missing">missing</string>
 </resources>

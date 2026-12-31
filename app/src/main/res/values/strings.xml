@@ -5,7 +5,6 @@
     <string name="action_failed">Action failed: %1$s</string>
     <string name="backup_failed">Backup failed</string>
     <string name="backup_running">backing up…</string>
-    <string name="backup_saved">Backup saved to %1$s</string>
     <string name="brick_warning">Use at your own risk. Unlocking can brick the phone, wipe all data, void the warranty and trip Knox. We are not responsible for any bricks or damage.</string>
     <string name="btn_backup">Back up partitions</string>
     <string name="btn_check_root">Check root</string>
@@ -182,4 +181,65 @@
     <string name="gate_screen_lock">Screen lock is None</string>
     <string name="gate_auto_blocker">Auto Blocker is off</string>
     <string name="gate_knox">Knox Guard is Completed</string>
+    <string name="btn_export_backup">Export backup</string>
+    <string name="btn_import_backup">Import backup</string>
+    <string name="btn_copy_backup_sha">Copy checksum</string>
+    <string name="btn_security_settings">Security settings</string>
+    <string name="btn_software_update">Software update</string>
+    <string name="backup_verified_summary">Backup verified\nsha256: %1$s\nsize: %2$d bytes\ntime: %3$s</string>
+    <string name="backup_present_unverified">Backup file present — tap Back up partitions to verify it.</string>
+    <string name="backup_exported">Backup exported.</string>
+    <string name="backup_export_failed">Backup export failed: %1$s</string>
+    <string name="backup_imported">Backup imported. Tap Back up partitions to verify it against the phone.</string>
+    <string name="backup_imported_secondary_failed">Backup imported, but the secondary copy was not updated. Grant root and re-import, or run Back up partitions again.</string>
+    <string name="backup_import_failed">Backup import failed: %1$s</string>
+    <string name="backup_sha_copied">Backup checksum copied.</string>
+    <string name="backup_only_note">Saves only toolsfv + persistent, not a full ROM. After unlock, restore stock ROM with Odin/odin4 AP + CP + CSC/HOME_CSC only — never flash BL.</string>
+    <string name="stock_restore_note">Full stock ROM after unlock: Odin/odin4 AP + CP + CSC (or HOME_CSC) only — never flash BL. Re-lock restores the stock bootloader.</string>
+    <string name="post_unlock_warning">After unlock: never flash a Samsung BL file, never overwrite toolsfv, and never take an OTA. Turn off automatic updates.</string>
+    <string name="payload_generic_warning">Not hardware-confirmed: use a One UI 7 launch BL (like AYA1), not your current build.</string>
+    <string name="generic_current_build_warning">Warning: this BL matches your current build %1$s. Prefer an older One UI 7 launch BL like AYA1.</string>
+    <string name="hint_device">This device or build is not allowed to write toolsfv.</string>
+    <string name="hint_root">Grant root access to the app (su) and try again.</string>
+    <string name="hint_tools">The root shell is missing required tools; use a full root environment.</string>
+    <string name="hint_charging">charging</string>
+    <string name="hint_not_charging">not charging</string>
+    <string name="hint_battery">Charge to at least 20 percent (%1$s).</string>
+    <string name="hint_payload">Re-import the correct BL package and run checks again.</string>
+    <string name="hint_target">toolsfv is missing, read-only, renamed or the wrong size; do not write.</string>
+    <string name="hint_oem">Enable OEM unlocking in Developer options and verify the persistent byte.</string>
+    <string name="hint_backup">Run Back up partitions again; the backup must match the live toolsfv.</string>
+    <string name="hint_backup_reverify">Tap Back up partitions to store the verified backup checksum.</string>
+    <string name="hint_space">Free storage space and run checks again.</string>
+    <string name="hint_ota">Finish or cancel pending updates and remove the recovery command, then reboot.</string>
+    <string name="hint_screen_lock">Set screen lock to None in security settings.</string>
+    <string name="hint_auto_blocker">Turn Auto Blocker off in Security and privacy settings.</string>
+    <string name="hint_knox">Knox Guard must be Completed; do not write while it is active.</string>
+    <string name="hint_ack">Tick the acknowledgement checkbox in step 4.</string>
+    <string name="hint_locked">Bootloader must report locked; do not write in an unknown or unlocked state.</string>
+    <string name="hint_firmware">Return to original stock firmware before writing.</string>
+    <string name="gate_tools_missing">missing: %1$s</string>
+    <string name="gate_payload_sha_changed">file on disk does not match saved sha256</string>
+    <string name="gate_payload_size_changed">file size changed (%1$d vs %2$d)</string>
+    <string name="gate_payload_unaligned">size %1$d is not a multiple of the 512-byte FV block</string>
+    <string name="gate_payload_profile_mismatch">payload profile does not match this device</string>
+    <string name="gate_payload_unverified">payload is not the pinned verified hash for this profile</string>
+    <string name="gate_payload_profile_mismatch2">payload profile does not match</string>
+    <string name="gate_target_detail">block=%1$s part=%2$s ro=%3$s size=%4$s sectors=%5$d</string>
+    <string name="gate_target_expected">expected %1$s, got %2$s</string>
+    <string name="gate_backup_mismatch">backup does not match current toolsfv</string>
+    <string name="gate_backup_size">backup size differs from partition</string>
+    <string name="gate_backup_not_stored">backup checksum not stored; run Backup again</string>
+    <string name="gate_backup_match">sha256 %1$s… matches current toolsfv</string>
+    <string name="gate_backup2_none">no secondary backup</string>
+    <string name="gate_backup2_mismatch">secondary backup does not match live toolsfv</string>
+    <string name="gate_backup2_size">secondary backup size differs from partition</string>
+    <string name="gate_backup2_match">sha256 %1$s… matches current toolsfv</string>
+    <string name="gate_ota_detail">%1$d pending update file(s)</string>
+    <string name="gate_screen_lock_detail">CredentialType=%1$s</string>
+    <string name="gate_auto_blocker_detail">main=%1$s auto=%2$s strict=%3$s</string>
+    <string name="gate_knox_detail">knox.kg.state=%1$s</string>
+    <string name="gate_locked_detail">flash.locked=%1$s unlocked=%2$s</string>
+    <string name="gate_firmware_detail">%1$s · build=%2$s loader=%3$s</string>
+    <string name="dry_run_missing">missing</string>
 </resources>

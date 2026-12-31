@@ -15,6 +15,8 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 class PayloadBuilderTest {
 
@@ -358,6 +360,28 @@ class PayloadBuilderTest {
             }
         } finally {
             f.delete()
+        }
+    }
+
+    @Test
+    fun donorTokensReadsFileNameAndZipEntryNames() {
+        val tar = File.createTempFile("BL_S928BXXU5DZDP_", ".tar.md5")
+        try {
+            tar.writeBytes(byteArrayOf(1, 2, 3, 4))
+            assertEquals(listOf("S928BXXU5DZDP"), PayloadBuilder.donorTokens(tar))
+        } finally {
+            tar.delete()
+        }
+        val zip = File.createTempFile("BL_S931BXXU1AYA1_", ".zip")
+        try {
+            ZipOutputStream(zip.outputStream()).use { z ->
+                z.putNextEntry(ZipEntry("BL_S931BXXU1AYA1_S931BXXU1AYA1_MQB90839337_REV00_user_low_ship_MULTI_CERT.tar.md5"))
+                z.write(byteArrayOf(1, 2, 3, 4))
+                z.closeEntry()
+            }
+            assertTrue(PayloadBuilder.donorTokens(zip).contains("S931BXXU1AYA1"))
+        } finally {
+            zip.delete()
         }
     }
 

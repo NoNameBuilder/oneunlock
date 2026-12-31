@@ -4,7 +4,6 @@
     <string name="action_failed">操作失败：%1$s</string>
     <string name="backup_failed">备份失败</string>
     <string name="backup_running">正在备份…</string>
-    <string name="backup_saved">备份已保存至 %1$s</string>
     <string name="brick_warning">使用风险自负。解锁可能导致手机变砖、清除所有数据、失去保修并触发 Knox。我们对任何变砖或损坏不承担责任。</string>
     <string name="btn_backup">备份分区</string>
     <string name="btn_check_root">检查 root</string>
@@ -181,4 +180,65 @@
     <string name="gate_screen_lock">屏幕锁定为 None</string>
     <string name="gate_auto_blocker">Auto Blocker 已关闭</string>
     <string name="gate_knox">Knox Guard 为 Completed</string>
+    <string name="btn_export_backup">导出备份</string>
+    <string name="btn_import_backup">导入备份</string>
+    <string name="btn_copy_backup_sha">复制校验和</string>
+    <string name="btn_security_settings">安全设置</string>
+    <string name="btn_software_update">软件更新</string>
+    <string name="backup_verified_summary">备份已验证\nsha256: %1$s\n大小: %2$d 字节\n时间: %3$s</string>
+    <string name="backup_present_unverified">备份文件存在——点击“备份分区”进行验证。</string>
+    <string name="backup_exported">备份已导出。</string>
+    <string name="backup_export_failed">备份导出失败：%1$s</string>
+    <string name="backup_imported">备份已导入。点击“备份分区”以在手机上验证。</string>
+    <string name="backup_imported_secondary_failed">备份已导入，但次级副本未更新。请授予 root 后重新导入，或再次运行 Backup。</string>
+    <string name="backup_import_failed">备份导入失败：%1$s</string>
+    <string name="backup_sha_copied">备份校验和已复制。</string>
+    <string name="backup_only_note">仅保存 toolsfv + persistent，并非完整 ROM。解锁后恢复官方 ROM 只能用 Odin/odin4 刷 AP + CP + CSC/HOME_CSC——绝不要刷 BL。</string>
+    <string name="stock_restore_note">解锁后恢复完整官方 ROM：Odin/odin4 仅刷 AP + CP + CSC（或 HOME_CSC）——绝不要刷 BL。重新锁定会恢复官方引导程序。</string>
+    <string name="post_unlock_warning">解锁后：绝不要刷三星 BL 文件，绝不要覆盖 toolsfv，绝不要安装 OTA。请关闭自动更新。</string>
+    <string name="payload_generic_warning">未在硬件上确认：请使用 One UI 7 首发 BL（如 AYA1），不要使用当前版本。</string>
+    <string name="generic_current_build_warning">警告：此 BL 与当前版本 %1$s 匹配。请优先使用较旧的 One UI 7 首发 BL（如 AYA1）。</string>
+    <string name="hint_device">此设备或版本不允许写入 toolsfv。</string>
+    <string name="hint_root">请授予应用 root 权限（su）后重试。</string>
+    <string name="hint_tools">root shell 缺少所需工具；请使用完整的 root 环境。</string>
+    <string name="hint_charging">充电中</string>
+    <string name="hint_not_charging">未充电</string>
+    <string name="hint_battery">请充电至至少 20％（%1$s）。</string>
+    <string name="hint_payload">请重新导入正确的 BL 包并再次运行检查。</string>
+    <string name="hint_target">toolsfv 缺失、只读、被重命名或大小不符；不要写入。</string>
+    <string name="hint_oem">请在开发者选项中启用 OEM 解锁并验证持久字节。</string>
+    <string name="hint_backup">请重新备份；备份必须与当前 toolsfv 一致。</string>
+    <string name="hint_backup_reverify">点击“备份分区”以保存已验证的校验和。</string>
+    <string name="hint_space">请释放存储空间并重新运行检查。</string>
+    <string name="hint_ota">请完成或取消待处理更新，删除 recovery 命令，然后重启。</string>
+    <string name="hint_screen_lock">请在安全设置中将屏幕锁定设为 None。</string>
+    <string name="hint_auto_blocker">请在“安全与隐私”中关闭 Auto Blocker。</string>
+    <string name="hint_knox">Knox Guard 必须为 Completed；激活时不要写入。</string>
+    <string name="hint_ack">请在步骤 4 勾选确认框。</string>
+    <string name="hint_locked">引导程序必须报告已锁定；不要在未知或已解锁状态下写入。</string>
+    <string name="hint_firmware">写入前请恢复原始官方固件。</string>
+    <string name="gate_tools_missing">missing: %1$s</string>
+    <string name="gate_payload_sha_changed">file on disk does not match saved sha256</string>
+    <string name="gate_payload_size_changed">file size changed (%1$d vs %2$d)</string>
+    <string name="gate_payload_unaligned">size %1$d is not a multiple of the 512-byte FV block</string>
+    <string name="gate_payload_profile_mismatch">payload profile does not match this device</string>
+    <string name="gate_payload_unverified">payload is not the pinned verified hash for this profile</string>
+    <string name="gate_payload_profile_mismatch2">payload profile does not match</string>
+    <string name="gate_target_detail">block=%1$s part=%2$s ro=%3$s size=%4$s sectors=%5$d</string>
+    <string name="gate_target_expected">expected %1$s, got %2$s</string>
+    <string name="gate_backup_mismatch">backup does not match current toolsfv</string>
+    <string name="gate_backup_size">backup size differs from partition</string>
+    <string name="gate_backup_not_stored">backup checksum not stored; run Backup again</string>
+    <string name="gate_backup_match">sha256 %1$s… matches current toolsfv</string>
+    <string name="gate_backup2_none">no secondary backup</string>
+    <string name="gate_backup2_mismatch">secondary backup does not match live toolsfv</string>
+    <string name="gate_backup2_size">secondary backup size differs from partition</string>
+    <string name="gate_backup2_match">sha256 %1$s… matches current toolsfv</string>
+    <string name="gate_ota_detail">%1$d pending update file(s)</string>
+    <string name="gate_screen_lock_detail">CredentialType=%1$s</string>
+    <string name="gate_auto_blocker_detail">main=%1$s auto=%2$s strict=%3$s</string>
+    <string name="gate_knox_detail">knox.kg.state=%1$s</string>
+    <string name="gate_locked_detail">flash.locked=%1$s unlocked=%2$s</string>
+    <string name="gate_firmware_detail">%1$s · build=%2$s loader=%3$s</string>
+    <string name="dry_run_missing">missing</string>
 </resources>

@@ -90,9 +90,7 @@ object PayloadBuilder {
         return buildAbl(abl, profile)
     }
 
-    private fun checkDonorName(file: File, profile: DonorProfile) {
-        val expectedModel = profile.model?.takeIf { it.isNotBlank() } ?: return
-        val expectedCode = expectedModel.removePrefix("SM-").uppercase()
+    fun donorTokens(file: File): List<String> {
         val names = ArrayList<String>()
         names.add(file.name)
         try {
@@ -102,7 +100,7 @@ object PayloadBuilder {
                 head[2] == 3.toByte() && head[3] == 4.toByte()
             ) {
                 ZipFile(file).use { zip ->
-                    zip.entries().asSequence().take(200).forEach { names.add(it.name) }
+                    zip.entries().asSequence().take(MAX_ZIP_ENTRIES).forEach { names.add(it.name) }
                 }
             }
         } catch (_: Exception) {
@@ -119,6 +117,13 @@ object PayloadBuilder {
                 .uppercase()
             if (token.length >= 8) tokens.add(token)
         }
+        return tokens.toList()
+    }
+
+    private fun checkDonorName(file: File, profile: DonorProfile) {
+        val expectedModel = profile.model?.takeIf { it.isNotBlank() } ?: return
+        val expectedCode = expectedModel.removePrefix("SM-").uppercase()
+        val tokens = donorTokens(file)
         for (token in tokens) {
             val parsed = FirmwareParser.parse(token, expectedModel)
             if (parsed != null) {

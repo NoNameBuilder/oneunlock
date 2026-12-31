@@ -151,5 +151,16 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:orientation="vertical" />
+
+        <TextView
+            android:id="@+id/devicePostUnlockWarning"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:lineSpacingMultiplier="1.1"
+            android:text="@string/post_unlock_warning"
+            android:textColor="@color/verdict_amber"
+            android:textSize="11.5sp"
+            android:visibility="gone" />
     </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 </LinearLayout>

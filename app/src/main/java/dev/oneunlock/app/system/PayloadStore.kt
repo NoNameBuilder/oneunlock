@@ -37,7 +37,18 @@ class PayloadStore(context: Context) {
         prefs.edit().putString("backup_sha", sha.lowercase()).commit()
     }
 
+    @SuppressLint("ApplySharedPref")
+    fun saveBackupMeta(sha: String, size: Long, time: Long = System.currentTimeMillis()) {
+        prefs.edit()
+            .putString("backup_sha", sha.lowercase())
+            .putLong("backup_size", size)
+            .putLong("backup_time", time)
+            .commit()
+    }
+
     fun backupSha(): String = prefs.getString("backup_sha", "")?.lowercase().orEmpty()
+    fun backupSize(): Long = prefs.getLong("backup_size", -1L)
+    fun backupTime(): Long = prefs.getLong("backup_time", 0L)
 
     private fun migrateLegacyBackup() {
         val legacy = appContext.getExternalFilesDir(null)?.let { File(it, "backup") } ?: return
