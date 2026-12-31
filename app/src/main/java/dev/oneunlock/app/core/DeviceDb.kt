@@ -232,7 +232,7 @@ object VerdictEngine {
         db.scannedBuilds.values.filter { it.model.equals(code, ignoreCase = true) }
 
     private fun isDecember2026OrNewer(patch: String): Boolean {
-        val m = Regex("^(\\d{4})-(\\d{2})").find(patch.trim()) ?: return false
+        val m = Regex("^(\\d{4})-(\\d{1,2})(?:-|$)").find(patch.trim()) ?: return false
         val year = m.groupValues[1].toIntOrNull() ?: return false
         val month = m.groupValues[2].toIntOrNull() ?: return false
         return year > 2026 || (year == 2026 && month >= 12)

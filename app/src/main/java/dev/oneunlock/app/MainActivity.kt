@@ -995,7 +995,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun backupDone(): Boolean {
         val f = File(store.backupDir, "toolsfv-orig.bin")
-        return f.isFile && f.length() > 0
+        return f.isFile && f.length() > 0 && store.backupSha().isNotEmpty()
     }
 
     private fun currentStepCompleted(): Boolean {

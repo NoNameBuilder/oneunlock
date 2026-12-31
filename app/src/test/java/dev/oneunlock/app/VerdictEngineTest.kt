@@ -361,7 +361,7 @@ class VerdictEngineTest {
 
     @Test
     fun december2026SecurityPatchIsRefusedOutright() {
-        for (patch in listOf("2026-12-01", "2026-12-05", "2027-01-01", "2027-06-05")) {
+        for (patch in listOf("2026-12-01", "2026-12-05", "2027-01-01", "2027-06-05", "2027-1-01", "2026-12")) {
             val v = VerdictEngine.evaluate(locked("SM-S928B", "S928BXXU5DZDP").copy(securityPatch = patch), db)
             assertEquals("patch $patch", VerdictLevel.PATCHED, v.level)
             assertEquals("December 2026 security patch or newer", v.title)
