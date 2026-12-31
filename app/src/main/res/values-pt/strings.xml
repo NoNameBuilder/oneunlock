@@ -49,7 +49,7 @@
     <string name="gate_ack_todo">marque a caixa no passo 4</string>
     <string name="gate_backup">O backup do toolsfv confere com a partição ativa</string>
     <string name="gate_backup2">O segundo backup confere com a partição ativa</string>
-    <string name="gate_battery">Bateria acima de 60%</string>
+    <string name="gate_battery">Bateria de pelo menos 20%</string>
     <string name="gate_device">O dispositivo permite gravar no toolsfv</string>
     <string name="gate_distinct">toolsfv é separado das partições do bootloader</string>
     <string name="gate_firmware">Firmware original de fábrica</string>
@@ -64,7 +64,6 @@
     <string name="gate_space">Espaço livre suficiente para backups</string>
     <string name="gate_structure">Estrutura da carga válida (cabeçalho FV/FFS, soma, GUID)</string>
     <string name="gate_target">toolsfv é um dispositivo de bloco nomeado, gravável e do tamanho certo</string>
-    <string name="gate_temp">Temperatura da bateria segura (≤ 45 °C)</string>
     <string name="gate_tools">Ferramentas root necessárias disponíveis</string>
     <string name="load_path_unverified_short">não verificado; importe novamente o pacote BL completo</string>
     <string name="load_path_verified_short">Caminho QcomBds QuestLoadDebugToolsFv verificado</string>

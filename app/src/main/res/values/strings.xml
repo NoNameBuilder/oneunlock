@@ -50,7 +50,7 @@
     <string name="gate_ack_todo">tick the checkbox in step 4</string>
     <string name="gate_backup">toolsfv backup matches the live partition</string>
     <string name="gate_backup2">Second backup copy matches the live partition</string>
-    <string name="gate_battery">Battery over 60%</string>
+    <string name="gate_battery">Battery at least 20%</string>
     <string name="gate_device">Device allows toolsfv write</string>
     <string name="gate_distinct">toolsfv is separate from bootloader partitions</string>
     <string name="gate_firmware">Original stock firmware</string>
@@ -65,7 +65,6 @@
     <string name="gate_space">Enough free storage for backups</string>
     <string name="gate_structure">Payload structure valid (FV/FFS header, checksum, GUID)</string>
     <string name="gate_target">toolsfv is a named, writable block device of the right size</string>
-    <string name="gate_temp">Battery temperature safe (≤ 45 °C)</string>
     <string name="gate_tools">Required root tools available</string>
     <string name="load_path_unverified_short">not verified; re-import the full BL package</string>
     <string name="load_path_verified_short">QcomBds QuestLoadDebugToolsFv path verified</string>

@@ -49,7 +49,7 @@
     <string name="gate_ack_todo">cochez la case à l’étape 4</string>
     <string name="gate_backup">La sauvegarde toolsfv correspond à la partition active</string>
     <string name="gate_backup2">La seconde sauvegarde correspond à la partition active</string>
-    <string name="gate_battery">Batterie supérieure à 60 %</string>
+    <string name="gate_battery">Batterie d\'au moins 20 %</string>
     <string name="gate_device">L’appareil autorise l’écriture dans toolsfv</string>
     <string name="gate_distinct">toolsfv est distinct des partitions du bootloader</string>
     <string name="gate_firmware">Firmware d’origine</string>
@@ -64,7 +64,6 @@
     <string name="gate_space">Assez d’espace libre pour les sauvegardes</string>
     <string name="gate_structure">Structure de charge valide (en-tête FV/FFS, somme, GUID)</string>
     <string name="gate_target">toolsfv est un périphérique bloc nommé, inscriptible et de bonne taille</string>
-    <string name="gate_temp">Température de la batterie sûre (≤ 45 °C)</string>
     <string name="gate_tools">Outils root requis disponibles</string>
     <string name="load_path_unverified_short">non vérifié ; réimportez le paquet BL complet</string>
     <string name="load_path_verified_short">Chemin QcomBds QuestLoadDebugToolsFv vérifié</string>

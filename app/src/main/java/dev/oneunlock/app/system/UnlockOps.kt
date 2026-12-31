@@ -104,7 +104,6 @@ object UnlockOps {
             echo DF_FREE_KB=${'$'}{FREE:-0}
             echo BAT_CAP=${'$'}(cat /sys/class/power_supply/battery/capacity 2>/dev/null || echo -1)
             echo BAT_STATUS=${'$'}(cat /sys/class/power_supply/battery/status 2>/dev/null || echo unknown)
-            echo BAT_TEMP=${'$'}(cat /sys/class/power_supply/battery/temp 2>/dev/null || echo -1)
             echo KNOX_KG=${'$'}(getprop knox.kg.state 2>/dev/null | tr -d '\r')
             echo LOCK_TYPE=${'$'}(dumpsys lock_settings 2>/dev/null | awk '/CredentialType:/ { sub(/^[^:]*:[ ]*/, ""); print; exit }' | tr -d '\r' | tr '[:lower:]' '[:upper:]')
             echo AB_MAIN=${'$'}(settings get secure rampart_main_switch_enabled 2>/dev/null | tr -d '\r')
@@ -189,12 +188,7 @@ object UnlockOps {
             CAP=${'$'}(cat /sys/class/power_supply/battery/capacity 2>/dev/null || echo -1)
             case "${'$'}CAP" in ''|*[!0-9]*) echo WRITE_STOPPED_BATTERY_UNKNOWN; exit 2;; esac
             if [ "${'$'}CAP" -gt 100 ]; then echo WRITE_STOPPED_BATTERY_UNKNOWN; exit 2; fi
-            if [ "${'$'}CAP" -lt 61 ]; then echo WRITE_STOPPED_LOW_BATTERY; exit 2; fi
-            TEMP=${'$'}(cat /sys/class/power_supply/battery/temp 2>/dev/null || echo -1)
-            T="${'$'}TEMP"
-            case "${'$'}T" in -*) T="${'$'}{T#-}";; esac
-            case "${'$'}T" in ''|*[!0-9]*) echo WRITE_STOPPED_BATTERY_TEMP_UNKNOWN; exit 2;; esac
-            if [ "${'$'}TEMP" -lt 0 ] || [ "${'$'}TEMP" -gt 450 ]; then echo WRITE_STOPPED_BATTERY_TEMP; exit 2; fi
+            if [ "${'$'}CAP" -lt 20 ]; then echo WRITE_STOPPED_LOW_BATTERY; exit 2; fi
             LOCK=${'$'}(getprop ro.boot.flash.locked 2>/dev/null | tr -d '\r')
             if [ "${'$'}LOCK" != "1" ]; then echo WRITE_STOPPED_NOT_LOCKED; exit 2; fi
             VB=${'$'}(getprop ro.boot.verifiedbootstate 2>/dev/null | tr -d '\r' | tr '[:upper:]' '[:lower:]')

@@ -832,13 +832,7 @@ class MainActivity : AppCompatActivity() {
 
         val batRaw = raw["BAT_CAP"]?.toIntOrNull() ?: -1
         val bat = if (batRaw in 0..100) batRaw else -1
-        g.add(Gate(getString(R.string.gate_battery), bat > 60, if (bat < 0) getString(R.string.state_unknown) else "$bat%"))
-
-        val tempRaw = raw["BAT_TEMP"]?.toIntOrNull() ?: -1
-        val tempC = if (tempRaw in -500..1000) tempRaw / 10f else -1f
-        val tempOk = tempC in 0f..45f
-        g.add(Gate(getString(R.string.gate_temp), tempOk, if (tempC < 0f) getString(R.string.state_unknown) else String.format(Locale.US, "%.1f °C", tempC)))
-
+        g.add(Gate(getString(R.string.gate_battery), bat >= 20, if (bat < 0) getString(R.string.state_unknown) else "$bat%"))
 
         val payloadSha = raw["PAYLOAD_SHA"] ?: "missing"
         val payloadSize = raw["PAYLOAD_SIZE"]?.toLongOrNull() ?: 0L

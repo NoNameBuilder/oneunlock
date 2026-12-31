@@ -49,7 +49,7 @@
     <string name="gate_ack_todo">отметьте флажок на шаге 4</string>
     <string name="gate_backup">Копия toolsfv совпадает с текущим разделом</string>
     <string name="gate_backup2">Вторая резервная копия совпадает с текущим разделом</string>
-    <string name="gate_battery">Батарея более 60%</string>
+    <string name="gate_battery">Батарея 20% или выше</string>
     <string name="gate_device">Устройство допускает запись в toolsfv</string>
     <string name="gate_distinct">toolsfv отделён от разделов загрузчика</string>
     <string name="gate_firmware">Оригинальная стоковая прошивка</string>
@@ -64,7 +64,6 @@
     <string name="gate_space">Достаточно места для копий</string>
     <string name="gate_structure">Структура нагрузки корректна (заголовок FV/FFS, сумма, GUID)</string>
     <string name="gate_target">toolsfv — именованное записываемое блочное устройство нужного размера</string>
-    <string name="gate_temp">Температура батареи в норме (≤ 45 °C)</string>
     <string name="gate_tools">Нужные root-утилиты доступны</string>
     <string name="load_path_unverified_short">не проверено; импортируйте полный пакет BL заново</string>
     <string name="load_path_verified_short">Путь QcomBds QuestLoadDebugToolsFv проверен</string>

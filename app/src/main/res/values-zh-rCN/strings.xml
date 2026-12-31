@@ -49,7 +49,7 @@
     <string name="gate_ack_todo">请勾选步骤 4 中的复选框</string>
     <string name="gate_backup">toolsfv 备份与当前分区一致</string>
     <string name="gate_backup2">第二份备份与当前分区一致</string>
-    <string name="gate_battery">电量高于 60%</string>
+    <string name="gate_battery">电量 20% 或更高</string>
     <string name="gate_device">设备允许写入 toolsfv</string>
     <string name="gate_distinct">toolsfv 与引导程序分区相互独立</string>
     <string name="gate_firmware">原厂官方固件</string>
@@ -64,7 +64,6 @@
     <string name="gate_space">有足够空间保存备份</string>
     <string name="gate_structure">负载结构有效（FV/FFS 头、校验和、GUID）</string>
     <string name="gate_target">toolsfv 是名称正确、可写且大小正确的块设备</string>
-    <string name="gate_temp">电池温度安全（≤ 45 °C）</string>
     <string name="gate_tools">所需 root 工具可用</string>
     <string name="load_path_unverified_short">未验证；请重新导入完整 BL 包</string>
     <string name="load_path_verified_short">QcomBds QuestLoadDebugToolsFv 路径已验证</string>
