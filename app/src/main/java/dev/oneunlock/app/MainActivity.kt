@@ -404,6 +404,10 @@ class MainActivity : AppCompatActivity() {
         }
         if (busy) return
         busy = true
+        preflightRaw = null
+        gates = emptyList()
+        renderPreflight()
+        updateWriteButton()
         b.pageUnlock.btnPickFile.isEnabled = false
         b.pageUnlock.btnPickFile.alpha = 0.45f
         scope.launch {
@@ -778,13 +782,24 @@ class MainActivity : AppCompatActivity() {
     private fun runPreflight() {
         if (busy) return
         busy = true
+        preflightRaw = null
+        gates = emptyList()
+        renderPreflight()
         updateWriteButton()
         scope.launch {
             try {
+                val info = withContext(Dispatchers.IO) { DeviceDetector.detect(this@MainActivity, checkRoot = true) }
+                device = info
+                verdict = VerdictEngine.evaluate(info, db)
+                savedPayload = store.current()
+                val saved = savedPayload
                 val raw = withContext(Dispatchers.IO) {
-                    UnlockOps.preflight(store.backupDir, savedPayload?.file?.absolutePath ?: "/nonexistent")
+                    UnlockOps.preflight(store.backupDir, saved?.file?.absolutePath ?: "/nonexistent")
                 }
                 preflightRaw = parseKv(raw.output)
+                renderDevice()
+                renderPayloadRequirement()
+                renderSavedPayload()
                 recomputeGates()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -1051,15 +1066,26 @@ class MainActivity : AppCompatActivity() {
     private fun runDryRun() {
         if (busy) return
         busy = true
+        preflightRaw = null
+        gates = emptyList()
+        renderPreflight()
         updateWriteButton()
         val page = b.pageUnlock
         scope.launch {
             try {
+                val info = withContext(Dispatchers.IO) { DeviceDetector.detect(this@MainActivity, checkRoot = true) }
+                device = info
+                verdict = VerdictEngine.evaluate(info, db)
+                savedPayload = store.current()
+                val saved = savedPayload
                 val res = withContext(Dispatchers.IO) {
-                    UnlockOps.preflight(store.backupDir, savedPayload?.file?.absolutePath ?: "/nonexistent")
+                    UnlockOps.preflight(store.backupDir, saved?.file?.absolutePath ?: "/nonexistent")
                 }
                 val raw = parseKv(res.output)
                 preflightRaw = raw
+                renderDevice()
+                renderPayloadRequirement()
+                renderSavedPayload()
                 recomputeGates()
                 AlertDialog.Builder(this@MainActivity)
                     .setTitle(getString(R.string.dry_run_title))
