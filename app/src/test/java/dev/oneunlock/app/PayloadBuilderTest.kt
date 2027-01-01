@@ -1,6 +1,7 @@
 package dev.oneunlock.app
 
 import dev.oneunlock.app.core.DonorProfile
+import dev.oneunlock.app.core.FirmwareParser
 import dev.oneunlock.app.core.PayloadBuilder
 import dev.oneunlock.app.core.PayloadException
 import dev.oneunlock.app.core.PayloadValidator
@@ -130,12 +131,26 @@ class PayloadBuilderTest {
         assertTrue(result.packedIntact)
         assertFalse(result.verifiedExact)
         assertTrue(result.warnings.any { it.contains("Expert mode") })
-        // fresh GUID differs from the pinned one
-        val pinnedGuid = PayloadBuilder.buildAbl(byda(), bydaProfile()).output.copyOfRange(0x48, 0x58)
-        assertFalse(pinnedGuid.contentEquals(result.output.copyOfRange(0x48, 0x58)))
-        // two generic builds use different random GUIDs
+        assertEquals(freshGuid, DonorProfile.generic().freshGuid)
+        assertArrayEquals(PayloadValidator.guidToBytes(freshGuid), result.output.copyOfRange(0x48, 0x58))
         val second = PayloadBuilder.buildAbl(byda(), DonorProfile.generic())
-        assertFalse(result.output.copyOfRange(0x48, 0x58).contentEquals(second.output.copyOfRange(0x48, 0x58)))
+        assertArrayEquals(result.output, second.output)
+    }
+
+    @Test
+    fun genericDonorMustBeOneUi7() {
+        fun problem(build: String, model: String): String? {
+            val fw = FirmwareParser.parse(build, model) ?: error("fixture did not parse: $build")
+            return PayloadBuilder.genericDonorProblem(fw, model)
+        }
+        assertNull(problem("S938BXXS4AYF2", "SM-S938B"))
+        assertNull(problem("S938BXXS5AYG4", "SM-S938B"))
+        assertNotNull(problem("S938BXXU5BYI3", "SM-S938B"))
+        assertNotNull(problem("S938BXXSCCZH1", "SM-S938B"))
+        assertNotNull(problem("S938BXXSDDZJ1", "SM-S938B"))
+        assertNull(problem("S928BXXS4BYH2", "SM-S928B"))
+        assertNotNull(problem("S928BXXU5DZDP", "SM-S928B"))
+        assertNull(problem("F956BXXU2BYGB", "SM-F956B"))
     }
 
     @Test

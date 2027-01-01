@@ -94,6 +94,7 @@ class MainActivity : AppCompatActivity() {
     private var gates: List<Gate> = emptyList()
     private var acked: Boolean = false
     private var writeCompleted = false
+    private var lastWriteOutput: String = ""
     private var currentPage = -1
     private var stepIndex = 0
     private lateinit var s23Store: S23Store
@@ -507,6 +508,7 @@ class MainActivity : AppCompatActivity() {
                 } else null
                 savedPayload = store.current()
                 writeCompleted = false
+                lastWriteOutput = ""
                 preflightRaw = null
                 gates = emptyList()
                 renderPayloadResult(pick.result, pick.profile, savedPayload?.file ?: File(""))
@@ -1534,6 +1536,14 @@ class MainActivity : AppCompatActivity() {
                 appendLine("markers=${insp.markers.joinToString(" | ")}")
             }
             appendLine()
+            appendLine("[write]")
+            if (lastWriteOutput.isBlank()) {
+                appendLine("lastOutput=none")
+            } else {
+                appendLine("lastOutput=")
+                lastWriteOutput.lineSequence().forEach { appendLine(it) }
+            }
+            appendLine()
             appendLine("[backup]")
             val backupFile = File(store.backupDir, "toolsfv-orig.bin")
             appendLine("fileExists=${backupFile.isFile}")
@@ -1676,6 +1686,7 @@ class MainActivity : AppCompatActivity() {
                     UnlockOps.write(saved.file.absolutePath, saved.sha256, saved.size.toLong(), store.backupDir, targetReal, targetSize, store.backupSha())
                 }
                 val out = r.output.trim()
+                lastWriteOutput = out
                 if (out.contains("WRITE_GOOD") || out.contains("WRITE_NOT_NEEDED")) writeCompleted = true
                 val stoppedLine = out.lineSequence().map { it.trim() }.firstOrNull { it.startsWith("WRITE_STOPPED") }.orEmpty()
                 pageWriteText(when {

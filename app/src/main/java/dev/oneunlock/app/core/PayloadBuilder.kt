@@ -43,7 +43,7 @@ data class DonorProfile(
             outputName = "toolsfv-custom.bin",
             outputSize = null,
             outputSha256 = null,
-            freshGuid = null,
+            freshGuid = "5d1c3a52-7e0b-4c0e-9a41-2f6b8d93c417",
             verified = false
         )
     }
@@ -130,6 +130,9 @@ object PayloadBuilder {
                 if (donor != null && !parsed.pda.equals(donor, ignoreCase = true)) {
                     throw PayloadException("This BL package is ${parsed.pda}, but $expectedModel needs $donor. Nothing was built or written.")
                 }
+                if (profile.id == "generic") {
+                    genericDonorProblem(parsed, expectedModel)?.let { throw PayloadException(it) }
+                }
                 continue
             }
             if (Regex("^[A-Z]\\d{3,4}").containsMatchIn(token) && !token.startsWith(expectedCode)) {
@@ -139,6 +142,20 @@ object PayloadBuilder {
         if (tokens.isEmpty()) {
             throw PayloadException("Could not read a BL model/build from the file name. Pick the original BL_*.tar.md5 (or BL_*.tar.md5.zip) for $expectedModel. Nothing was built or written.")
         }
+    }
+
+    internal fun genericDonorProblem(parsed: FirmwareInfo, model: String): String? {
+        val code = model.removePrefix("SM-").trim().uppercase()
+        val oneUi7 = when {
+            code.startsWith("S931") || code.startsWith("S936") || code.startsWith("S937") || code.startsWith("S938") ->
+                parsed.yearValue == 2025 && parsed.majorGeneration == 'A'
+            code.startsWith("S921") || code.startsWith("S926") || code.startsWith("S928") ||
+                code.startsWith("F956") || code.startsWith("F741") ->
+                parsed.yearValue == 2025 && parsed.majorGeneration == 'B'
+            else -> parsed.yearValue == 2025
+        }
+        if (oneUi7) return null
+        return "This BL package is ${parsed.pda}, which is not a One UI 7 bootloader for $model. The bootloader unlock screen was removed in One UI 8, so a newer donor cannot unlock this phone. Import a One UI 7 BL package. Nothing was built or written."
     }
 
     fun buildBytes(input: ByteArray, profile: DonorProfile): BuildResult = buildAbl(ablFromBytes(input), profile)
