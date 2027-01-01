@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import dev.oneunlock.app.core.BuildResult
 import dev.oneunlock.app.core.DonorProfile
+import dev.oneunlock.app.core.FirmwareParser
 import dev.oneunlock.app.core.PayloadBuilder
 import java.io.File
 
@@ -23,6 +24,7 @@ class PayloadStore(context: Context) {
         val size: Int,
         val profileId: String,
         val deviceModel: String,
+        val donorBuild: String,
         val verified: Boolean,
         val loadPathVerified: Boolean,
         val loadPathDetail: String,
@@ -71,7 +73,8 @@ class PayloadStore(context: Context) {
         profile: DonorProfile,
         deviceModel: String,
         loadPathVerified: Boolean,
-        loadPathDetail: String
+        loadPathDetail: String,
+        donorBuild: String?
     ): File {
         val safeName = result.outputName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "toolsfv-custom.bin" }
         val file = File(dir, safeName)
@@ -87,6 +90,7 @@ class PayloadStore(context: Context) {
             .putInt("size", result.size)
             .putString("profileId", profile.id)
             .putString("deviceModel", deviceModel)
+            .putString("donorBuild", donorBuild.orEmpty())
             .putBoolean("verified", result.verifiedExact)
             .putBoolean("loadPathVerified", loadPathVerified)
             .putString("loadPathDetail", loadPathDetail)
@@ -120,12 +124,21 @@ class PayloadStore(context: Context) {
         if (actual != sha) return null
         val storedSize = prefs.getInt("size", -1)
         if (storedSize != file.length().toInt()) return null
+        val profileId = prefs.getString("profileId", "") ?: ""
+        val deviceModel = prefs.getString("deviceModel", "") ?: ""
+        val donorBuild = prefs.getString("donorBuild", "") ?: ""
+        if (profileId == "generic") {
+            if (donorBuild.isBlank()) return null
+            val parsed = FirmwareParser.parse(donorBuild, deviceModel) ?: return null
+            if (PayloadBuilder.genericDonorProblem(parsed, deviceModel) != null) return null
+        }
         return SavedPayload(
             file = file,
             sha256 = sha,
             size = storedSize,
-            profileId = prefs.getString("profileId", "") ?: "",
-            deviceModel = prefs.getString("deviceModel", "") ?: "",
+            profileId = profileId,
+            deviceModel = deviceModel,
+            donorBuild = donorBuild,
             verified = prefs.getBoolean("verified", false),
             loadPathVerified = prefs.getBoolean("loadPathVerified", false),
             loadPathDetail = prefs.getString("loadPathDetail", "") ?: "",

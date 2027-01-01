@@ -79,6 +79,7 @@
     <string name="payload_error_title">Payload not built</string>
     <string name="payload_field_file">file</string>
     <string name="payload_field_sha">sha256</string>
+    <string name="payload_field_donor">donor</string>
     <string name="payload_field_size">size</string>
     <string name="payload_field_verified">verified</string>
     <string name="payload_no_builder">This device cannot build a payload.</string>

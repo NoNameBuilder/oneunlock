@@ -487,14 +487,17 @@ class MainActivity : AppCompatActivity() {
                                 "This BL package does not match the patch profile for ${device.model} (${patches.joinToString(", ") { it.sourceBuild }}). Nothing was built."
                             )
                         }
-                        store.save(result, effective, device.model, true, inspection.detail)
+                        val parsedDonors = PayloadBuilder.donorTokens(file)
+                            .mapNotNull { FirmwareParser.parse(it, device.model) }
+                        val donorBuild = effective.donorBuild ?: parsedDonors.firstOrNull()?.pda
+                        store.save(result, effective, device.model, true, inspection.detail, donorBuild)
                         val currentBuildDonor = if (effective.id == "generic") {
                             val current = listOfNotNull(
                                 device.firmware?.pda?.trim()?.uppercase(),
                                 device.build.trim().uppercase()
                             ).filter { it.isNotBlank() }
-                            PayloadBuilder.donorTokens(file)
-                                .mapNotNull { FirmwareParser.parse(it, device.model)?.pda }
+                            parsedDonors
+                                .map { it.pda }
                                 .firstOrNull { pda -> current.any { it == pda.uppercase() } }
                         } else null
                         PickResult(result, effective, inspection, currentBuildDonor)
@@ -511,7 +514,7 @@ class MainActivity : AppCompatActivity() {
                 lastWriteOutput = ""
                 preflightRaw = null
                 gates = emptyList()
-                renderPayloadResult(pick.result, pick.profile, savedPayload?.file ?: File(""))
+                renderPayloadResult(pick.result, pick.profile, savedPayload?.file ?: File(""), savedPayload?.donorBuild)
                 renderPreflight()
             } catch (e: PayloadException) {
                 showResultSection(getString(R.string.payload_error_title), R.color.verdict_red, e.message ?: "payload build failed")
@@ -754,11 +757,14 @@ class MainActivity : AppCompatActivity() {
         else -> getString(R.string.payload_verified_no)
     }
 
-    private fun renderPayloadResult(result: BuildResult, profile: DonorProfile, saved: File) {
+    private fun renderPayloadResult(result: BuildResult, profile: DonorProfile, saved: File, donorBuild: String?) {
         val body = buildString {
             append(getString(R.string.payload_field_file) + ": " + result.outputName + "\n")
             append(getString(R.string.payload_field_size) + ": " + result.size + " bytes\n")
             append(getString(R.string.payload_field_sha) + ": " + result.sha256 + "\n")
+            donorBuild?.takeIf { it.isNotBlank() }?.let {
+                append(getString(R.string.payload_field_donor) + ": " + it + "\n")
+            }
             append(getString(R.string.payload_field_verified) + ": " + verifiedText(result.verifiedExact, profile.verified))
             append("\n" + getString(R.string.gate_load_path) + ": " + getString(R.string.load_path_verified_short))
             if (profile.id == "generic") append("\n\n" + getString(R.string.payload_generic_warning))
@@ -775,6 +781,8 @@ class MainActivity : AppCompatActivity() {
         val profile = expectedProfile()
         if (profile != null && saved.profileId == profile.id) {
             if (profile.id == "generic") {
+                val parsed = FirmwareParser.parse(saved.donorBuild, device.model) ?: return false
+                if (PayloadBuilder.genericDonorProblem(parsed, device.model) != null) return false
                 return saved.size in 1..profile.maxPartitionBytes && saved.size % 512 == 0
             }
             val pinned = profile.outputSha256 ?: return false
@@ -797,6 +805,9 @@ class MainActivity : AppCompatActivity() {
             append(getString(R.string.payload_field_file) + ": " + saved.file.name + "\n")
             append(getString(R.string.payload_field_size) + ": " + saved.size + " bytes\n")
             append(getString(R.string.payload_field_sha) + ": " + saved.sha256 + "\n")
+            saved.donorBuild.takeIf { it.isNotBlank() }?.let {
+                append(getString(R.string.payload_field_donor) + ": " + it + "\n")
+            }
             append(getString(R.string.payload_field_verified) + ": " + getString(if (saved.verified) R.string.payload_verified_yes else R.string.payload_verified_no))
             append("\n" + getString(R.string.gate_load_path) + ": " + getString(if (saved.loadPathVerified) R.string.load_path_verified_short else R.string.load_path_unverified_short))
             db.patchProfile(saved.profileId)?.let { patch ->
@@ -1512,6 +1523,7 @@ class MainActivity : AppCompatActivity() {
                 appendLine("sha256=${saved.sha256}")
                 appendLine("profileId=${saved.profileId}")
                 appendLine("deviceModel=${saved.deviceModel}")
+                appendLine("donorBuild=${saved.donorBuild}")
                 appendLine("verified=${saved.verified}")
                 appendLine("loadPathVerified=${saved.loadPathVerified}")
                 appendLine("loadPathDetail=${saved.loadPathDetail}")

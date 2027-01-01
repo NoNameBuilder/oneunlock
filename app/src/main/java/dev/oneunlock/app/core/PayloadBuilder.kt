@@ -142,6 +142,9 @@ object PayloadBuilder {
         if (tokens.isEmpty()) {
             throw PayloadException("Could not read a BL model/build from the file name. Pick the original BL_*.tar.md5 (or BL_*.tar.md5.zip) for $expectedModel. Nothing was built or written.")
         }
+        if (profile.id == "generic" && tokens.none { FirmwareParser.parse(it, expectedModel) != null }) {
+            throw PayloadException("Could not read a Samsung build number from the BL file name for $expectedModel. Import the original BL_*.tar.md5. Nothing was built or written.")
+        }
     }
 
     internal fun genericDonorProblem(parsed: FirmwareInfo, model: String): String? {
