@@ -887,7 +887,7 @@ class MainActivity : AppCompatActivity() {
                     page.oemStateText.text = getString(R.string.checking)
                     val r = withContext(Dispatchers.IO) { UnlockOps.oemState() }
                     val out = r.output.trim()
-                    val byte = Regex("PERSISTENT_BYTE=([0-9a-fA-F]+)").find(out)?.groupValues?.get(1)?.lowercase()
+                    val byte = Regex("(?m)^PERSISTENT_BYTE=([0-9a-fA-F]+)\\s*$").find(out)?.groupValues?.get(1)?.lowercase()
                     val summary = when (byte) {
                         "01" -> getString(R.string.oem_enabled)
                         null -> getString(R.string.oem_unreadable)
@@ -918,7 +918,7 @@ class MainActivity : AppCompatActivity() {
                 try {
                     val r = withContext(Dispatchers.IO) { UnlockOps.backup(store.backupDir) }
                     val out = r.output.trim()
-                    val backupSha = Regex("BACKUP_SHA=([0-9a-fA-F]{64})").find(out)?.groupValues?.get(1)?.lowercase()
+                    val backupSha = UnlockOps.parseBackupSha(out)
                     if (r.ok && out.contains("toolsfv-orig.bin") && out.contains("BACKUP_VERIFIED=1") && backupSha != null) {
                         val backupFile = File(store.backupDir, "toolsfv-orig.bin")
                         store.saveBackupMeta(backupSha, backupFile.length())

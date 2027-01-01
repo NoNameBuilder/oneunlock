@@ -3,6 +3,9 @@ package dev.oneunlock.app.system
 object UnlockOps {
     private fun shq(s: String): String = "'" + s.replace("'", "'\\''") + "'"
 
+    fun parseBackupSha(output: String): String? =
+        Regex("(?m)^BACKUP_SHA=([0-9a-fA-F]{64})\\s*$").find(output)?.groupValues?.get(1)?.lowercase()
+
     private val TOOLSFV_RESOLVE = """
         D=/dev/block/by-name/toolsfv
         for C in /dev/block/by-name/toolsfv /dev/block/bootdevice/by-name/toolsfv /dev/block/platform/*/*/by-name/toolsfv /dev/block/platform/*/by-name/toolsfv; do

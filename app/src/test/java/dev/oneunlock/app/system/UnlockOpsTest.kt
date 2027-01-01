@@ -7,6 +7,21 @@ class UnlockOpsTest {
     private val sha = "a".repeat(64)
 
     @Test
+    fun parsesToolsBackupShaInsteadOfPersistentBackupSha() {
+        val tools = "c".repeat(64)
+        val persistent = "b".repeat(64)
+        val out = """
+            PERSISTENT_PATH=/dev/block/by-name/persistent
+            PERSISTENT_LIVE_SHA=$persistent
+            PERSISTENT_BACKUP_SHA=$persistent
+            PERSISTENT_VERIFIED=1
+            BACKUP_SHA=$tools
+            BACKUP_VERIFIED=1
+        """.trimIndent()
+        assertEquals(tools, UnlockOps.parseBackupSha(out))
+    }
+
+    @Test
     fun rejectsInvalidWriteArgumentsBeforeRunningShell() {
         assertEquals(
             "WRITE_STOPPED_BAD_SHA",
