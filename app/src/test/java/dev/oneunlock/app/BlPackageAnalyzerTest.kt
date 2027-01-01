@@ -130,6 +130,39 @@ class BlPackageAnalyzerTest {
     }
 
     @Test
+    fun inspectsTarWithLz4UefiFrameUsingBlockChecksum() {
+        val uefi = byteArrayOf(0x7f, 'E'.code.toByte(), 'L'.code.toByte(), 'F'.code.toByte()) + ByteArray(60) + gzip(dxeCore())
+        fun le32(v: Int) = byteArrayOf(
+            (v and 0xff).toByte(), ((v ushr 8) and 0xff).toByte(),
+            ((v ushr 16) and 0xff).toByte(), ((v ushr 24) and 0xff).toByte()
+        )
+        val frame = ByteArrayOutputStream().apply {
+            write(byteArrayOf(0x04, 0x22, 0x4d, 0x18))
+            write(0x7c)
+            write(0x70)
+            val n = uefi.size.toLong()
+            for (i in 0 until 8) write(((n ushr (8 * i)) and 0xff).toInt())
+            write(0x00)
+            write(le32(0x80000000.toInt() or uefi.size))
+            write(uefi)
+            write(le32(0x12345678))
+            write(le32(0))
+            write(le32(0x9abcdef0.toInt()))
+        }.toByteArray()
+        val tar = buildTar(mapOf("abl.elf" to minimalElf(), "uefi.elf.lz4" to frame))
+        val file = File.createTempFile("oneunlock-bl", ".tar.md5")
+        try {
+            file.writeBytes(tar)
+            val result = BlPackageAnalyzer.inspect(file)
+            assertEquals(result.detail, LoadPathStatus.VERIFIED, result.loadPath)
+            assertEquals(PayloadBuilder.sha256Hex(uefi), result.uefiSha256)
+            assertEquals(uefi.size, result.uefiSize)
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
     fun inspectsTarWithRawUefiImg() {
         val uefi = ByteArray(64) + gzip(dxeCore())
         val tar = buildTar(mapOf("abl.elf" to minimalElf(), "uefi.img" to uefi))

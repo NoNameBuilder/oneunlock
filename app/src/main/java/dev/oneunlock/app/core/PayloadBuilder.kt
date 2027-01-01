@@ -63,7 +63,6 @@ data class BuildResult(
 )
 
 object PayloadBuilder {
-    private val LZ4_FRAME_MAGIC = byteArrayOf(0x04, 0x22, 0x4d, 0x18)
     private val LZ4_BLOCK_MAX = mapOf(4 to (1 shl 16), 5 to (1 shl 18), 6 to (1 shl 20), 7 to (1 shl 22))
     private const val BLOCK = 0x200
     private const val FV_SIG = 0x4856465f
@@ -472,26 +471,41 @@ object PayloadBuilder {
 
     // ------------------------------------------------------------------ LZ4 (port of make-file.py)
 
-    private fun lz4BlockDecode(src: ByteArray, limit: Int? = null): ByteArray {
-        var out = ByteArray(if (limit != null) minOf(1024, maxOf(limit, 1)) else 1024)
-        var outSize = 0
+    private fun lz4BlockDecode(src: ByteArray, maxOut: Int = MAX_ABL_BYTES, dict: ByteArray? = null): ByteArray {
+        if (maxOut <= 0) throw PayloadException("LZ4: output limit is zero")
+        val history = when {
+            dict == null -> null
+            dict.size > 65536 -> dict.copyOfRange(dict.size - 65536, dict.size)
+            else -> dict
+        }
+        val prefix = history?.size ?: 0
+        val initialExtra = minOf(maxOut, 64 * 1024)
+        var out = ByteArray(prefix + initialExtra)
+        if (prefix > 0) System.arraycopy(history!!, 0, out, 0, prefix)
+        var outSize = prefix
         fun ensure(extra: Int) {
-            val need = outSize.toLong() + extra.toLong()
-            if (need > Int.MAX_VALUE) throw PayloadException("LZ4: output too large")
-            if (limit != null && need > limit) throw PayloadException("LZ4: output exceeds limit")
+            val needLong = outSize.toLong() + extra.toLong()
+            if (needLong > Int.MAX_VALUE) throw PayloadException("LZ4: output too large")
+            if (needLong - prefix > maxOut.toLong()) throw PayloadException("LZ4: output exceeds limit")
+            val need = needLong.toInt()
             if (need > out.size) {
                 var cap = out.size
                 while (cap < need) {
-                    if (cap > (1 shl 30)) throw PayloadException("LZ4: output too large")
+                    if (cap > (1 shl 30)) {
+                        cap = need
+                        break
+                    }
                     cap = cap shl 1
                 }
-                if (limit != null && cap > limit) cap = limit
+                val limitCap = (prefix.toLong() + maxOut.toLong()).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                if (cap > limitCap) cap = limitCap
+                if (cap < need) cap = need
                 out = out.copyOf(cap)
             }
         }
         var s = 0
         val n = src.size
-        while (s < n && (limit == null || outSize < limit)) {
+        while (s < n && outSize - prefix < maxOut) {
             val tok = src[s].toInt() and 0xff
             s++
             var lit = tok ushr 4
@@ -501,7 +515,7 @@ object PayloadBuilder {
                     val b = src[s].toInt() and 0xff
                     s++
                     lit += b
-                    if (lit > MAX_ABL_BYTES) throw PayloadException("LZ4: literal length too large")
+                    if (lit > maxOut) throw PayloadException("LZ4: literal length too large")
                     if (b != 255) break
                 }
             }
@@ -521,7 +535,7 @@ object PayloadBuilder {
                     val b = src[s].toInt() and 0xff
                     s++
                     m += b
-                    if (m > MAX_ABL_BYTES) throw PayloadException("LZ4: match length too large")
+                    if (m > maxOut) throw PayloadException("LZ4: match length too large")
                     if (b != 255) break
                 }
             }
@@ -534,20 +548,42 @@ object PayloadBuilder {
                 out[outSize++] = out[from++]
             }
         }
-        return out.copyOf(outSize)
+        if (s < n) throw PayloadException("LZ4: output exceeds limit")
+        return out.copyOfRange(prefix, outSize)
     }
 
-    private fun lz4FrameBlocks(data: ByteArray, at: Int, blockMax: Int, maxOut: Int): ByteArray? {
-        val out = ByteArrayOutputStream()
-        var p = at
+    private fun lz4FrameDecode(data: ByteArray, start: Int, maxOut: Int): Pair<ByteArray, Int>? {
         val n = data.size
+        if (start < 0 || start + 7 > n || u32le(data, start) != 0x184D2204) return null
+        val flg = data[start + 4].toInt() and 0xff
+        val bd = data[start + 5].toInt() and 0xff
+        if (((flg ushr 6) and 3) != 1 || (flg and 0x02) != 0) return null
+        val blockMax = LZ4_BLOCK_MAX[(bd ushr 4) and 0xf] ?: return null
+        var p = start + 6
+        var contentSize: Long? = null
+        if ((flg and 0x08) != 0) {
+            if (p + 8 > n) return null
+            val cs = u64le(data, p)
+            if (cs < 0 || cs > maxOut.toLong()) return null
+            contentSize = cs
+            p += 8
+        }
+        if ((flg and 0x01) != 0) {
+            if (p + 4 > n) return null
+            p += 4
+        }
+        if (p + 1 > n) return null
+        p += 1
+        val hasBlockChecksum = (flg and 0x10) != 0
+        val hasContentChecksum = (flg and 0x04) != 0
+        val independent = (flg and 0x20) != 0
+        val out = ByteArrayOutputStream()
+        var dict: ByteArray? = null
         while (true) {
             if (p + 4 > n) return null
             val raw = u32le(data, p)
             p += 4
-            if (raw == 0) {
-                return if (n - p == 0 || n - p == 4) out.toByteArray() else null
-            }
+            if (raw == 0) break
             val uncompressed = (raw and 0x80000000.toInt()) != 0
             val size = raw and 0x7FFFFFFF
             if (size <= 0 || size > n - p) return null
@@ -558,36 +594,107 @@ object PayloadBuilder {
                 data.copyOfRange(p, p + size)
             } else {
                 try {
-                    lz4BlockDecode(data.copyOfRange(p, p + size), minOf(blockMax, remaining))
-                } catch (e: PayloadException) {
+                    lz4BlockDecode(data.copyOfRange(p, p + size), minOf(blockMax, remaining), if (independent) null else dict)
+                } catch (_: PayloadException) {
                     return null
                 }
             }
-            if (out.size() + block.size > maxOut) return null
+            if (block.size > remaining) return null
+            out.write(block)
+            p += size
+            if (hasBlockChecksum) {
+                if (p + 4 > n) return null
+                p += 4
+            }
+            if (!independent) {
+                val prev = dict
+                val combined = if (prev == null) block else prev + block
+                dict = if (combined.size > 65536) combined.copyOfRange(combined.size - 65536, combined.size) else combined
+            }
+        }
+        if (hasContentChecksum) {
+            if (p + 4 > n) return null
+            p += 4
+        }
+        val result = out.toByteArray()
+        if (contentSize != null && result.size.toLong() != contentSize) return null
+        return result to p
+    }
+
+    private fun lz4LegacyDecode(data: ByteArray, start: Int, maxOut: Int): Pair<ByteArray, Int>? {
+        val n = data.size
+        if (start < 0 || start + 4 > n || u32le(data, start) != 0x184C2102) return null
+        var p = start + 4
+        val out = ByteArrayOutputStream()
+        while (p < n) {
+            if (p + 4 > n) return null
+            val raw = u32le(data, p)
+            p += 4
+            if (raw == 0) break
+            val uncompressed = (raw and 0x80000000.toInt()) != 0
+            val size = raw and 0x7FFFFFFF
+            if (size <= 0 || size > n - p) return null
+            val remaining = maxOut - out.size()
+            if (remaining <= 0) return null
+            val block = if (uncompressed) {
+                if (size > 8 * 1024 * 1024 || size > remaining) return null
+                data.copyOfRange(p, p + size)
+            } else {
+                try {
+                    lz4BlockDecode(data.copyOfRange(p, p + size), minOf(8 * 1024 * 1024, remaining), null)
+                } catch (_: PayloadException) {
+                    return null
+                }
+            }
+            if (block.size > remaining) return null
             out.write(block)
             p += size
         }
+        return out.toByteArray() to p
     }
 
+    private fun isLz4SkippableMagic(magic: Int): Boolean =
+        (magic and 0xFFFFFFF0.toInt()) == 0x184D2A50
+
     fun lz4Decode(data: ByteArray, maxOut: Int = MAX_ABL_BYTES): ByteArray? {
-        val isFrame = data.size >= 4 && data[0] == LZ4_FRAME_MAGIC[0] && data[1] == LZ4_FRAME_MAGIC[1] && data[2] == LZ4_FRAME_MAGIC[2] && data[3] == LZ4_FRAME_MAGIC[3]
-        if (!isFrame) {
-            return try {
-                lz4BlockDecode(data, maxOut)
-            } catch (e: PayloadException) {
-                null
+        if (data.isEmpty() || maxOut <= 0) return null
+        val firstMagic = if (data.size >= 4) u32le(data, 0) else 0
+        if (firstMagic == 0x184D2204 || firstMagic == 0x184C2102 || isLz4SkippableMagic(firstMagic)) {
+            val out = ByteArrayOutputStream()
+            var p = 0
+            while (p < data.size) {
+                if (p + 4 > data.size) return null
+                val magic = u32le(data, p)
+                val remaining = maxOut - out.size()
+                if (remaining <= 0) return null
+                when {
+                    magic == 0x184D2204 -> {
+                        val res = lz4FrameDecode(data, p, remaining) ?: return null
+                        if (res.first.isNotEmpty()) out.write(res.first)
+                        p = res.second
+                    }
+                    magic == 0x184C2102 -> {
+                        val res = lz4LegacyDecode(data, p, remaining) ?: return null
+                        if (res.first.isNotEmpty()) out.write(res.first)
+                        p = res.second
+                    }
+                    isLz4SkippableMagic(magic) -> {
+                        if (p + 8 > data.size) return null
+                        val skip = u32le(data, p + 4).toLong() and 0xFFFFFFFFL
+                        if (skip > data.size - p - 8) return null
+                        p += 8 + skip.toInt()
+                    }
+                    else -> return null
+                }
             }
+            val result = out.toByteArray()
+            return if (result.isNotEmpty()) result else null
         }
-        if (data.size < 6) return null
-        val blockMax = LZ4_BLOCK_MAX[(data[5].toInt() ushr 4) and 0xf] ?: return null
-        val flg = data[4].toInt() and 0xff
-        var at = 6
-        if ((flg and 0x08) != 0) at += 8
-        if ((flg and 0x01) != 0) at += 4
-        at += 1
-        if (at + 4 > data.size) return null
-        val out = lz4FrameBlocks(data, at, blockMax, maxOut)
-        return if (out != null && out.isNotEmpty()) out else null
+        return try {
+            lz4BlockDecode(data, maxOut, null)
+        } catch (_: PayloadException) {
+            null
+        }
     }
 
     private fun u16le(b: ByteArray, o: Int): Int = (b[o].toInt() and 0xff) or ((b[o + 1].toInt() and 0xff) shl 8)

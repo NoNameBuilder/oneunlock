@@ -20,9 +20,21 @@ object UnlockOps {
     private const val SECONDARY = "/data/local/tmp/oneunlock-toolsfv-orig.bin"
 
     fun enableOemProps(): RootShell.Result = RootShell.run(
-        "resetprop ro.boot.other.locked 0; resetprop -n ro.oem_unlock_supported 1; " +
-            "echo other_locked=\$(getprop ro.boot.other.locked); " +
-            "echo oem_unlock_supported=\$(getprop ro.oem_unlock_supported)",
+        """
+            RP=""
+            for C in resetprop /data/adb/ksu/bin/resetprop /data/adb/magisk/resetprop /data/adb/ap/bin/resetprop; do
+              if command -v "${'$'}C" >/dev/null 2>&1 || [ -x "${'$'}C" ]; then RP="${'$'}C"; break; fi
+            done
+            if [ -n "${'$'}RP" ]; then
+              "${'$'}RP" ro.boot.other.locked 0 2>/dev/null || true
+              "${'$'}RP" -n ro.oem_unlock_supported 1 2>/dev/null || true
+            else
+              setprop ro.boot.other.locked 0 2>/dev/null || true
+              setprop ro.oem_unlock_supported 1 2>/dev/null || true
+            fi
+            echo other_locked=${'$'}(getprop ro.boot.other.locked)
+            echo oem_unlock_supported=${'$'}(getprop ro.oem_unlock_supported)
+        """.trimIndent(),
         20
     )
 
@@ -140,7 +152,7 @@ object UnlockOps {
             echo TARGET_DISTINCT=${'$'}DIST
             echo TOOLSFV_SHA=${'$'}(dd if="${'$'}D" bs=4096 2>/dev/null | sha256sum | cut -d' ' -f1)
             MISS=""
-            for T in dd blockdev sha256sum od sync readlink stat cut tr wc awk df mv mkdir head cat ls tail id getprop cmd resetprop; do
+            for T in dd blockdev sha256sum od sync readlink stat cut tr wc awk df mv mkdir head cat ls tail id getprop cmd; do
               command -v "${'$'}T" >/dev/null 2>&1 || MISS="${'$'}MISS ${'$'}T"
             done
             if [ -z "${'$'}MISS" ]; then echo TOOLS_OK=1; else echo TOOLS_OK=0; fi

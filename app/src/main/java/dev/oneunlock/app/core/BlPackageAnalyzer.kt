@@ -29,9 +29,10 @@ data class BlInspection(
 
 object BlPackageAnalyzer {
     private const val MAX_INPUT_BYTES = 1024L * 1024 * 1024
-    private const val MAX_MEMBER_BYTES = 64 * 1024 * 1024
-    private const val MAX_FV_BYTES = 16 * 1024 * 1024
-    private const val MAX_GZIP_CANDIDATES = 256
+    private const val MAX_MEMBER_BYTES = 128 * 1024 * 1024
+    private const val MAX_FV_BYTES = 64 * 1024 * 1024
+    private const val MAX_UEFI_BYTES = 128 * 1024 * 1024
+    private const val MAX_GZIP_CANDIDATES = 512
     private const val TOOLS_FV_GUID = "c4be3b58-1c19-4881-b101-8d02fce6708b"
     private const val QUEST_LOG = "[QUEST] QuestLoadDebugToolsFv : MountDesiredFVFromPartition returned"
     private const val QUEST_MARKER = "QuestLoadDebugToolsFv"
@@ -70,7 +71,7 @@ object BlPackageAnalyzer {
         val uefi = if (uefiKey == "uefi.img" && !uefiLooksElf && !uefiLooksLz4Frame) {
             uefiRaw
         } else try {
-            unpackLz4IfNeeded(uefiRaw, "uefi.elf", 32 * 1024 * 1024)
+            unpackLz4IfNeeded(uefiRaw, "uefi.elf", MAX_UEFI_BYTES)
         } catch (e: PayloadException) {
             if (uefiKey == "uefi.img") uefiRaw else return BlInspection(
                 loadPath = LoadPathStatus.UNVERIFIED,

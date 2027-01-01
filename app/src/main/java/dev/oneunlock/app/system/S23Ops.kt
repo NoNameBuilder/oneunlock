@@ -196,7 +196,7 @@ object S23Ops {
             VAR_BYTES=524288
             fail() { echo "${'$'}1"; exit 2; }
             [ "${'$'}(id -u)" = "0" ] || fail PREPARE_STOPPED_NO_ROOT
-            [ "${'$'}(getprop ro.product.model 2>/dev/null | tr -d '\r\n')" = "${'$'}EXP_MODEL" ] || fail PREPARE_STOPPED_MODEL
+            [ "${'$'}(getprop ro.product.model 2>/dev/null | tr -d '\r\n' | cut -d/ -f1 | tr '[:lower:]' '[:upper:]')" = "${'$'}EXP_MODEL" ] || fail PREPARE_STOPPED_MODEL
             LOCK=${'$'}(getprop ro.boot.flash.locked 2>/dev/null | tr -d '\r\n')
             [ "${'$'}LOCK" = "1" ] || fail PREPARE_STOPPED_NOT_LOCKED
             DEVST=${'$'}(getprop ro.boot.vbmeta.device_state 2>/dev/null | tr -d '\r\n')
@@ -400,7 +400,7 @@ object S23Ops {
             MIN_BLOCKS=$minBlocks
             fail() { echo "${'$'}1"; exit 2; }
             [ "${'$'}(id -u)" = "0" ] || fail UNLOCK_STOPPED_NO_ROOT
-            [ "${'$'}(getprop ro.product.model 2>/dev/null | tr -d '\r\n')" = "${'$'}EXP_MODEL" ] || fail UNLOCK_STOPPED_MODEL
+            [ "${'$'}(getprop ro.product.model 2>/dev/null | tr -d '\r\n' | cut -d/ -f1 | tr '[:lower:]' '[:upper:]')" = "${'$'}EXP_MODEL" ] || fail UNLOCK_STOPPED_MODEL
             LOCK=${'$'}(getprop ro.boot.flash.locked 2>/dev/null | tr -d '\r\n')
             [ "${'$'}LOCK" = "1" ] || fail UNLOCK_STOPPED_NOT_LOCKED
             DEVST=${'$'}(getprop ro.boot.vbmeta.device_state 2>/dev/null | tr -d '\r\n')
@@ -460,7 +460,7 @@ object S23Ops {
             ABL_BUILD=${shq(profile.ablBuild)}
             fail() { echo "${'$'}1"; exit 2; }
             [ "${'$'}(id -u)" = "0" ] || fail LATCH_STOPPED_NO_ROOT
-            [ "${'$'}(getprop ro.product.model 2>/dev/null | tr -d '\r\n')" = "${'$'}EXP_MODEL" ] || fail LATCH_STOPPED_MODEL
+            [ "${'$'}(getprop ro.product.model 2>/dev/null | tr -d '\r\n' | cut -d/ -f1 | tr '[:lower:]' '[:upper:]')" = "${'$'}EXP_MODEL" ] || fail LATCH_STOPPED_MODEL
             LOCK=${'$'}(getprop ro.boot.flash.locked 2>/dev/null | tr -d '\r\n')
             [ "${'$'}LOCK" = "1" ] || fail LATCH_STOPPED_NOT_LOCKED
             BL=${'$'}(getprop ro.boot.bootloader 2>/dev/null | tr -d '\r\n')
@@ -471,7 +471,7 @@ object S23Ops {
             mkdir -p "${'$'}B" || fail LATCH_STOPPED_NO_BACKUP
             FREE=${'$'}(df -Pk "${'$'}B" 2>/dev/null | awk 'NR==2 {print ${'$'}4}')
             case "${'$'}FREE" in ''|*[!0-9]*) fail LATCH_STOPPED_SPACE_UNKNOWN;; esac
-            [ "${'$'}FREE" -ge 90000 ] || fail LATCH_STOPPED_LOW_SPACE
+            [ "${'$'}FREE" -ge 160000 ] || fail LATCH_STOPPED_LOW_SPACE
             PARAM_D=${'$'}(part_path param); part_check param "${'$'}PARAM_D" 2560 || fail LATCH_STOPPED_PARTITION
             LOGFS_D=${'$'}(part_path logfs); part_check logfs "${'$'}LOGFS_D" 16384 || fail LATCH_STOPPED_PARTITION
             trap '' HUP INT TERM PIPE
@@ -505,14 +505,38 @@ object S23Ops {
         for ((idx, file) in logfsBlocks) {
             lines.append("write_block logfs \"${'$'}LOGFS_D\" $idx ${shq(file.absolutePath)} \"${'$'}B/logfs_before_latch.img\" || fail LATCH_STOPPED_WRITE\n")
         }
+        val rollbackLines = StringBuilder()
+        for ((idx, _) in paramBlocks) {
+            rollbackLines.append("rollback_block \"${'$'}PARAM_D\" $idx \"${'$'}B/param_before_latch.img\"\n")
+        }
+        for ((idx, _) in logfsBlocks) {
+            rollbackLines.append("rollback_block \"${'$'}LOGFS_D\" $idx \"${'$'}B/logfs_before_latch.img\"\n")
+        }
         val script = """
             $PART_RESOLVE
             B=${shq(backupDir)}
             EXP_MODEL=${shq(model)}
             ABL_BUILD=${shq(profile.ablBuild)}
-            fail() { echo "${'$'}1"; exit 2; }
+            WRITES_STARTED=0
+            ROLLBACK_FAILED=0
+            rollback_block() {
+              D="${'$'}1"; IDX="${'$'}2"; BK="${'$'}3"
+              WANT=${'$'}(dd if="${'$'}BK" bs=4096 skip="${'$'}IDX" count=1 2>/dev/null | sha256sum | cut -d' ' -f1)
+              dd if="${'$'}BK" of="${'$'}D" bs=4096 skip="${'$'}IDX" seek="${'$'}IDX" count=1 conv=notrunc,fsync 2>/dev/null || ROLLBACK_FAILED=1
+              sync
+              GOT=${'$'}(dd if="${'$'}D" bs=4096 skip="${'$'}IDX" count=1 2>/dev/null | sha256sum | cut -d' ' -f1)
+              if [ -z "${'$'}WANT" ] || [ "${'$'}GOT" != "${'$'}WANT" ]; then ROLLBACK_FAILED=1; fi
+            }
+            rollback() {
+              if [ "${'$'}WRITES_STARTED" != "1" ]; then return 0; fi
+              ROLLBACK_FAILED=0
+              $rollbackLines
+              sync
+              if [ "${'$'}ROLLBACK_FAILED" = "0" ]; then echo LATCH_ROLLED_BACK; else echo LATCH_RESTORE_FAILED; fi
+            }
+            fail() { echo "${'$'}1"; rollback; exit 2; }
             [ "${'$'}(id -u)" = "0" ] || fail LATCH_STOPPED_NO_ROOT
-            [ "${'$'}(getprop ro.product.model 2>/dev/null | tr -d '\r\n')" = "${'$'}EXP_MODEL" ] || fail LATCH_STOPPED_MODEL
+            [ "${'$'}(getprop ro.product.model 2>/dev/null | tr -d '\r\n' | cut -d/ -f1 | tr '[:lower:]' '[:upper:]')" = "${'$'}EXP_MODEL" ] || fail LATCH_STOPPED_MODEL
             LOCK=${'$'}(getprop ro.boot.flash.locked 2>/dev/null | tr -d '\r\n')
             [ "${'$'}LOCK" = "1" ] || fail LATCH_STOPPED_NOT_LOCKED
             BL=${'$'}(getprop ro.boot.bootloader 2>/dev/null | tr -d '\r\n')
@@ -545,6 +569,7 @@ object S23Ops {
               echo "LATCH_BLOCK_GOOD=${'$'}P:${'$'}IDX"
               return 0
             }
+            WRITES_STARTED=1
             $lines
             sync
             echo LATCH_GOOD
@@ -570,7 +595,7 @@ object S23Ops {
             FULL_BLOCKS=$fullBlocks
             fail() { echo "${'$'}1"; exit 2; }
             [ "${'$'}(id -u)" = "0" ] || fail FULL_STOPPED_NO_ROOT
-            [ "${'$'}(getprop ro.product.model 2>/dev/null | tr -d '\r\n')" = "${'$'}EXP_MODEL" ] || fail FULL_STOPPED_MODEL
+            [ "${'$'}(getprop ro.product.model 2>/dev/null | tr -d '\r\n' | cut -d/ -f1 | tr '[:lower:]' '[:upper:]')" = "${'$'}EXP_MODEL" ] || fail FULL_STOPPED_MODEL
             LOCK=${'$'}(getprop ro.boot.flash.locked 2>/dev/null | tr -d '\r\n')
             [ "${'$'}LOCK" = "0" ] || fail FULL_STOPPED_NOT_UNLOCKED
             DEVST=${'$'}(getprop ro.boot.vbmeta.device_state 2>/dev/null | tr -d '\r\n')

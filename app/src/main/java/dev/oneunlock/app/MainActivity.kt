@@ -1066,7 +1066,7 @@ class MainActivity : AppCompatActivity() {
         val missingTools = raw["TOOLS_MISSING"].orEmpty().trim()
         g.add(Gate(
             getString(R.string.gate_tools), toolsOk,
-            if (toolsOk) "dd, blockdev, sha256sum, od, sync, readlink, stat, cut, tr, wc, awk, df, mv, mkdir, head, cat, ls, tail, id, getprop, cmd, resetprop"
+            if (toolsOk) "dd, blockdev, sha256sum, od, sync, readlink, stat, cut, tr, wc, awk, df, mv, mkdir, head, cat, ls, tail, id, getprop, cmd"
             else getString(R.string.gate_tools_missing, missingTools),
             getString(R.string.hint_tools)
         ))
@@ -2130,7 +2130,7 @@ class MainActivity : AppCompatActivity() {
         }
         val freeKb = raw["DF_FREE_KB"]?.toLongOrNull() ?: 0L
         val needKb = when {
-            stage == "PREPARE" || stage == "UNLOCK" || stage == "WAIT_MODE" -> if (backupComplete) 90000L else 230000L
+            stage == "PREPARE" || stage == "UNLOCK" || stage == "WAIT_MODE" -> if (backupComplete) 160000L else 230000L
             else -> 10000L
         }
         g.add(Gate(getString(R.string.s23_gate_space), freeKb >= needKb, "free=${humanSize(freeKb * 1024L)} · need=${humanSize(needKb * 1024L)}", getString(R.string.hint_space)))
@@ -2458,51 +2458,54 @@ class MainActivity : AppCompatActivity() {
                     }
                     val paramFile = File(s23Store.backupDir, "param_latch_live.img")
                     val logfsFile = File(s23Store.backupDir, "logfs_latch_live.img")
-                    val paramLive = paramFile.readBytes()
-                    val logfsLive = logfsFile.readBytes()
-                    val pp = S23Latch.patchParam(paramLive)
-                    val q = S23Latch.qparamFromPatchedParam(pp.image)
-                    val lp = S23Latch.patchLogfs(logfsLive, q)
-                    val anyChange = pp.changedBlocks.isNotEmpty() || lp.changedBlocks.isNotEmpty()
-                    if (anyChange) {
-                        val paramBefore = File(s23Store.backupDir, "param_before_latch.img")
-                        val logfsBefore = File(s23Store.backupDir, "logfs_before_latch.img")
-                        if (pp.changedBlocks.isNotEmpty()) {
-                            if (!paramBefore.isFile) copyFileAtomic(paramFile, paramBefore)
-                            else if (S23BackupArchive.sha256File(paramBefore) != S23BackupArchive.sha256File(paramFile)) {
-                                throw S23OpException("", "Existing param_before_latch.img differs from live param; refusing to overwrite.")
+                    try {
+                        val paramLive = paramFile.readBytes()
+                        val logfsLive = logfsFile.readBytes()
+                        val pp = S23Latch.patchParam(paramLive)
+                        val q = S23Latch.qparamFromPatchedParam(pp.image)
+                        val lp = S23Latch.patchLogfs(logfsLive, q)
+                        val anyChange = pp.changedBlocks.isNotEmpty() || lp.changedBlocks.isNotEmpty()
+                        if (anyChange) {
+                            val paramBefore = File(s23Store.backupDir, "param_before_latch.img")
+                            val logfsBefore = File(s23Store.backupDir, "logfs_before_latch.img")
+                            if (pp.changedBlocks.isNotEmpty()) {
+                                if (!paramBefore.isFile) copyFileAtomic(paramFile, paramBefore)
+                                else if (S23BackupArchive.sha256File(paramBefore) != S23BackupArchive.sha256File(paramFile)) {
+                                    throw S23OpException("", "Existing param_before_latch.img differs from live param; refusing to overwrite.")
+                                }
+                            }
+                            if (lp.changedBlocks.isNotEmpty()) {
+                                if (!logfsBefore.isFile) copyFileAtomic(logfsFile, logfsBefore)
+                                else if (S23BackupArchive.sha256File(logfsBefore) != S23BackupArchive.sha256File(logfsFile)) {
+                                    throw S23OpException("", "Existing logfs_before_latch.img differs from live logfs; refusing to overwrite.")
+                                }
+                            }
+                            val paramBlocks = pp.changedBlocks.map { idx ->
+                                val f = File(s23Store.tempDir, "param_blk_$idx.bin")
+                                f.writeBytes(pp.image.copyOfRange(idx * 4096, (idx + 1) * 4096))
+                                idx to f
+                            }
+                            val logfsBlocks = lp.changedBlocks.map { idx ->
+                                val f = File(s23Store.tempDir, "logfs_blk_$idx.bin")
+                                f.writeBytes(lp.image.copyOfRange(idx * 4096, (idx + 1) * 4096))
+                                idx to f
+                            }
+                            try {
+                                val r3 = S23Ops.writeLatchBlocks(s23Store.backupDir.absolutePath, paramBlocks, logfsBlocks, profile.model, profile)
+                                val out3 = r3.output.trim()
+                                if (!out3.contains("LATCH_GOOD")) {
+                                    throw S23OpException(out3, s23FailLine(out3, listOf("LATCH_STOPPED", "LATCH_RESTORE_FAILED")))
+                                }
+                            } finally {
+                                paramBlocks.forEach { it.second.delete() }
+                                logfsBlocks.forEach { it.second.delete() }
                             }
                         }
-                        if (lp.changedBlocks.isNotEmpty()) {
-                            if (!logfsBefore.isFile) copyFileAtomic(logfsFile, logfsBefore)
-                            else if (S23BackupArchive.sha256File(logfsBefore) != S23BackupArchive.sha256File(logfsFile)) {
-                                throw S23OpException("", "Existing logfs_before_latch.img differs from live logfs; refusing to overwrite.")
-                            }
-                        }
-                        val paramBlocks = pp.changedBlocks.map { idx ->
-                            val f = File(s23Store.tempDir, "param_blk_$idx.bin")
-                            f.writeBytes(pp.image.copyOfRange(idx * 4096, (idx + 1) * 4096))
-                            idx to f
-                        }
-                        val logfsBlocks = lp.changedBlocks.map { idx ->
-                            val f = File(s23Store.tempDir, "logfs_blk_$idx.bin")
-                            f.writeBytes(lp.image.copyOfRange(idx * 4096, (idx + 1) * 4096))
-                            idx to f
-                        }
-                        try {
-                            val r3 = S23Ops.writeLatchBlocks(s23Store.backupDir.absolutePath, paramBlocks, logfsBlocks, profile.model, profile)
-                            val out3 = r3.output.trim()
-                            if (!out3.contains("LATCH_GOOD")) {
-                                throw S23OpException(out3, s23FailLine(out3, listOf("LATCH_STOPPED", "LATCH_RESTORE_FAILED")))
-                            }
-                        } finally {
-                            paramBlocks.forEach { it.second.delete() }
-                            logfsBlocks.forEach { it.second.delete() }
-                        }
+                        !anyChange
+                    } finally {
+                        paramFile.delete()
+                        logfsFile.delete()
                     }
-                    paramFile.delete()
-                    logfsFile.delete()
-                    !anyChange
                 }
                 ok = true
                 s23Store.setLatchInstalled(true)

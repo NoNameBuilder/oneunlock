@@ -174,6 +174,17 @@ class VerdictEngineTest {
     }
 
     @Test
+    fun s918bOnPreparedDyi3IsStillWritable() {
+        val v = VerdictEngine.evaluate(
+            locked("SM-S918B", "S918BXXSAFZF5", "Snapdragon 8 Gen 2 (SM8550)").copy(bootloader = "S918BXXS8DYI3"), db
+        )
+        assertEquals(VerdictLevel.SUPPORTED, v.level)
+        assertEquals("S23 · CONFIRMED", v.badge)
+        assertTrue(v.canWrite)
+        assertTrue(v.summary.contains("DYI3"))
+    }
+
+    @Test
     fun exynosVariantsNotApplicable() {
         for (m in listOf("SM-S921B", "SM-S926B", "SM-S942B", "SM-S946B")) {
             val v = VerdictEngine.evaluate(locked(m, "X"), db)

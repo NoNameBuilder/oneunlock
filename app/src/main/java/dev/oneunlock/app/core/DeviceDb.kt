@@ -274,7 +274,9 @@ object VerdictEngine {
         val s23 = S23Builder.profileFor(device.model)
         if (s23 != null) {
             val s23Name = model?.name ?: device.model
-            if (s23.testedBootloader != null && !device.bootloader.contains(s23.testedBootloader, ignoreCase = true)) {
+            val onTested = s23.testedBootloader != null && device.bootloader.contains(s23.testedBootloader, ignoreCase = true)
+            val onPrepared = device.bootloader.contains(s23.ablBuild, ignoreCase = true)
+            if (s23.testedBootloader != null && !onTested && !onPrepared) {
                 return Verdict(
                     VerdictLevel.CANDIDATE, "S23 · UNTESTED BUILD",
                     "$s23Name · S23 chain",
@@ -290,10 +292,15 @@ object VerdictEngine {
                     null, true, true, true
                 )
             }
+            val summary = if (onPrepared && !onTested) {
+                "DYI3 LinuxLoader detected. Continue the S23 unlock step, then restore the full toolsfv after unlock."
+            } else {
+                "S23 toolsfv chain hardware-confirmed on one ${s23.testedBootloader} → ${s23.ablBuild} phone. Import the ${s23.uefiBuild} UEFI BL package and the ${s23.ablBuild} ABL BL package."
+            }
             return Verdict(
                 VerdictLevel.SUPPORTED, "S23 · CONFIRMED",
                 "$s23Name · S23 chain",
-                "S23 toolsfv chain hardware-confirmed on one ${s23.testedBootloader} → ${s23.ablBuild} phone. Import the ${s23.uefiBuild} UEFI BL package and the ${s23.ablBuild} ABL BL package.",
+                summary,
                 null, true, true, false
             )
         }

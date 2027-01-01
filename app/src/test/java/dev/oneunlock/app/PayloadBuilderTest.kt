@@ -222,6 +222,90 @@ class PayloadBuilderTest {
     }
 
     @Test
+    fun decodesLz4FrameWithBlockChecksum() {
+        val data = byteArrayOf(1, 2, 3, 4)
+        fun le32(v: Int) = byteArrayOf(
+            (v and 0xff).toByte(), ((v ushr 8) and 0xff).toByte(),
+            ((v ushr 16) and 0xff).toByte(), ((v ushr 24) and 0xff).toByte()
+        )
+        val out = ByteArrayOutputStream()
+        out.write(byteArrayOf(0x04, 0x22, 0x4d, 0x18))
+        out.write(0x74)
+        out.write(0x40)
+        out.write(0x00)
+        out.write(le32(0x80000000.toInt() or data.size))
+        out.write(data)
+        out.write(le32(0x12345678))
+        out.write(le32(0))
+        out.write(le32(0x9abcdef0.toInt()))
+        assertArrayEquals(data, PayloadBuilder.lz4Decode(out.toByteArray()))
+    }
+
+    @Test
+    fun decodesLinkedLz4Blocks() {
+        fun le32(v: Int) = byteArrayOf(
+            (v and 0xff).toByte(), ((v ushr 8) and 0xff).toByte(),
+            ((v ushr 16) and 0xff).toByte(), ((v ushr 24) and 0xff).toByte()
+        )
+        val first = byteArrayOf(0x40, 'A'.code.toByte(), 'B'.code.toByte(), 'C'.code.toByte(), 'D'.code.toByte())
+        val second = byteArrayOf(0x00, 0x04, 0x00)
+        val out = ByteArrayOutputStream()
+        out.write(byteArrayOf(0x04, 0x22, 0x4d, 0x18))
+        out.write(0x40)
+        out.write(0x40)
+        out.write(0x00)
+        out.write(le32(first.size)); out.write(first)
+        out.write(le32(second.size)); out.write(second)
+        out.write(le32(0))
+        assertEquals("ABCDABCD", String(PayloadBuilder.lz4Decode(out.toByteArray())!!, Charsets.US_ASCII))
+    }
+
+    @Test
+    fun decodesSkippableAndConcatenatedLz4Frames() {
+        fun le32(v: Int) = byteArrayOf(
+            (v and 0xff).toByte(), ((v ushr 8) and 0xff).toByte(),
+            ((v ushr 16) and 0xff).toByte(), ((v ushr 24) and 0xff).toByte()
+        )
+        fun frame(text: String): ByteArray {
+            val data = text.toByteArray(Charsets.US_ASCII)
+            val block = ByteArrayOutputStream().apply {
+                write(0x40)
+                write(data)
+            }.toByteArray()
+            return ByteArrayOutputStream().apply {
+                write(byteArrayOf(0x04, 0x22, 0x4d, 0x18))
+                write(0x60)
+                write(0x40)
+                write(0x00)
+                write(le32(block.size))
+                write(block)
+                write(le32(0))
+            }.toByteArray()
+        }
+        val out = ByteArrayOutputStream()
+        out.write(byteArrayOf(0x50, 0x2a, 0x4d, 0x18))
+        out.write(le32(4))
+        out.write(byteArrayOf(1, 2, 3, 4))
+        out.write(frame("ABCD"))
+        out.write(frame("EFGH"))
+        assertEquals("ABCDEFGH", String(PayloadBuilder.lz4Decode(out.toByteArray())!!, Charsets.US_ASCII))
+    }
+
+    @Test
+    fun decodesLegacyLz4Frame() {
+        fun le32(v: Int) = byteArrayOf(
+            (v and 0xff).toByte(), ((v ushr 8) and 0xff).toByte(),
+            ((v ushr 16) and 0xff).toByte(), ((v ushr 24) and 0xff).toByte()
+        )
+        val block = byteArrayOf(0x40, 'A'.code.toByte(), 'B'.code.toByte(), 'C'.code.toByte(), 'D'.code.toByte())
+        val out = ByteArrayOutputStream()
+        out.write(byteArrayOf(0x02, 0x21, 0x4c, 0x18))
+        out.write(le32(block.size))
+        out.write(block)
+        assertEquals("ABCD", String(PayloadBuilder.lz4Decode(out.toByteArray())!!, Charsets.US_ASCII))
+    }
+
+    @Test
     fun extractsAblFromTar() {
         val elf = byda()
         val tar = buildTar(mapOf("abl.elf" to elf))
