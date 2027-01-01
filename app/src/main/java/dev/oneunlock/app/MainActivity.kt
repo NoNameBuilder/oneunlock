@@ -1110,7 +1110,8 @@ class MainActivity : AppCompatActivity() {
             .find(pdb)?.groupValues?.get(1)?.lowercase()
         val pdbSaysFalse = pdbState == "false"
         val oemOk = byte == "01" && !pdbSaysFalse
-        val oemDetail = "persistent 0x7FFFF=" + (byte ?: "?") + if (pdbSaysFalse) ", persistent_data_block says false" else ""
+        val pdbPath = raw["PERSISTENT_PATH"]?.takeIf { it.isNotBlank() } ?: "ro.frp.pst"
+        val oemDetail = pdbPath + " last byte=" + (byte ?: "?") + if (pdbSaysFalse) ", persistent_data_block says false" else ""
         g.add(Gate(getString(R.string.gate_oem), oemOk, oemDetail, getString(R.string.hint_oem)))
 
         val curSha = raw["TOOLSFV_SHA"] ?: "missing"
@@ -1471,8 +1472,10 @@ class MainActivity : AppCompatActivity() {
             appendLine("charging=${d.charging}")
             appendLine("rooted=${d.isRooted}")
             appendLine("toolsfvExists=${d.toolsfvExists}")
+            appendLine("toolsfvPath=${d.toolsfvPath}")
             appendLine("toolsfvSizeBytes=${d.toolsfvSizeBytes}")
             appendLine("persistentOemByte=${d.persistentOemByte}")
+            appendLine("persistentPath=${d.persistentPath}")
             appendLine("otaPending=${d.otaPending}")
             appendLine("binaryBit=${d.binaryBit}")
             appendLine()

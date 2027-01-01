@@ -57,7 +57,7 @@
     <string name="gate_locked">Bootloader is still locked</string>
     <string name="gate_no_backup">no backup yet</string>
     <string name="gate_no_payload">no payload built for this device</string>
-    <string name="gate_oem">OEM unlocking enabled (persistent byte 01)</string>
+    <string name="gate_oem">OEM unlocking enabled (OEM unlock byte 01)</string>
     <string name="gate_ota">No pending OTA or recovery update</string>
     <string name="gate_payload">Payload verified on disk</string>
     <string name="gate_root">Root shell (uid=0)</string>
@@ -70,10 +70,10 @@
     <string name="not_backed_up">not backed up</string>
     <string name="not_checked">not checked</string>
     <string name="nothing_written">nothing written</string>
-    <string name="oem_disabled">OEM unlock state: NOT ENABLED (persistent byte 0x7FFFF = %1$s). Turn on “OEM unlocking” in Developer options.</string>
-    <string name="oem_enabled">OEM unlock state: ENABLED (persistent byte 0x7FFFF = 01)</string>
+    <string name="oem_disabled">OEM unlock state: NOT ENABLED (OEM unlock byte = %1$s). Turn on “OEM unlocking” in Developer options.</string>
+    <string name="oem_enabled">OEM unlock state: ENABLED (OEM unlock byte = 01)</string>
     <string name="oem_running">running resetprop…</string>
-    <string name="oem_unreadable">Could not read persistent byte</string>
+    <string name="oem_unreadable">Could not read OEM unlock byte (ro.frp.pst)</string>
     <string name="payload_built_title">Payload built (unverified)</string>
     <string name="payload_disabled">Payload building is disabled for this device.</string>
     <string name="payload_error_failed">Payload build failed: %1$s</string>
@@ -147,7 +147,7 @@
     <string name="step1_title">Root access</string>
     <string name="step2_body">One UI 8+ hides “OEM unlocking”. Bring it back, then turn it on in Developer options.</string>
     <string name="step2_title">OEM unlocking</string>
-    <string name="step3_body">Saves the current toolsfv and persistent partitions with SHA-256 hashes.</string>
+    <string name="step3_body">Saves the current toolsfv and OEM unlock/FRP partitions with SHA-256 hashes.</string>
     <string name="step3_title">Backup</string>
     <string name="step4_title">Write payload</string>
     <string name="step5_body_short">1. Power off and unplug.\n2. Hold Vol Up + Vol Down, plug in until the warning appears.\n3. Release, hold Vol Up ~4 s → “Unlock bootloader?”.\n4. Press Vol Up = yes. Phone wipes and restarts.</string>
@@ -194,7 +194,7 @@
     <string name="backup_imported_secondary_failed">Backup imported, but the secondary copy was not updated. Grant root and re-import, or run Back up partitions again.</string>
     <string name="backup_import_failed">Backup import failed: %1$s</string>
     <string name="backup_sha_copied">Backup checksum copied.</string>
-    <string name="backup_only_note">Saves only toolsfv + persistent, not a full ROM. After unlock, restore stock ROM with Odin/odin4 AP + CP + CSC/HOME_CSC only — never flash BL.</string>
+    <string name="backup_only_note">Saves only toolsfv + OEM unlock/FRP partition, not a full ROM. After unlock, restore stock ROM with Odin/odin4 AP + CP + CSC/HOME_CSC only — never flash BL.</string>
     <string name="stock_restore_note">Full stock ROM after unlock: Odin/odin4 AP + CP + CSC (or HOME_CSC) only — never flash BL. Re-lock restores the stock bootloader.</string>
     <string name="post_unlock_warning">After unlock: never flash a Samsung BL file, never overwrite toolsfv, and never take an OTA. Turn off automatic updates.</string>
     <string name="payload_generic_warning">Not hardware-confirmed: use a One UI 7 launch BL (like AYA1), not your current build.</string>
@@ -207,7 +207,7 @@
     <string name="hint_battery">Charge to at least 20 percent (%1$s).</string>
     <string name="hint_payload">Re-import the correct BL package and run checks again.</string>
     <string name="hint_target">toolsfv is missing, read-only, renamed or the wrong size; do not write.</string>
-    <string name="hint_oem">Enable OEM unlocking in Developer options and verify the persistent byte.</string>
+    <string name="hint_oem">Enable OEM unlocking in Developer options and verify the OEM unlock byte.</string>
     <string name="hint_backup">Run Back up partitions again; the backup must match the live toolsfv.</string>
     <string name="hint_backup_reverify">Tap Back up partitions to store the verified backup checksum.</string>
     <string name="hint_space">Free storage space and run checks again.</string>

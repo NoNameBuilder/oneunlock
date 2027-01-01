@@ -3,8 +3,20 @@ package dev.oneunlock.app.system
 object UnlockOps {
     private fun shq(s: String): String = "'" + s.replace("'", "'\\''") + "'"
 
-    private const val TOOLSFV = "/dev/block/by-name/toolsfv"
-    private const val PERSISTENT = "/dev/block/by-name/persistent"
+    private val TOOLSFV_RESOLVE = """
+        D=/dev/block/by-name/toolsfv
+        for C in /dev/block/by-name/toolsfv /dev/block/bootdevice/by-name/toolsfv /dev/block/platform/*/*/by-name/toolsfv /dev/block/platform/*/by-name/toolsfv; do
+          [ -b "${'$'}C" ] || continue
+          D="${'$'}C"; break
+        done
+    """.trimIndent()
+    private val PDB_RESOLVE = """
+        PERS=""
+        for C in "${'$'}(getprop ro.frp.pst 2>/dev/null | tr -d '\r')" /dev/block/bootdevice/by-name/frp /dev/block/by-name/frp /dev/block/platform/*/*/by-name/frp /dev/block/platform/*/by-name/frp /dev/block/bootdevice/by-name/persistent /dev/block/by-name/persistent /dev/block/platform/*/*/by-name/persistent /dev/block/platform/*/by-name/persistent /dev/block/persistent; do
+          [ -n "${'$'}C" ] || continue
+          if [ -b "${'$'}C" ]; then PERS="${'$'}C"; break; fi
+        done
+    """.trimIndent()
     private const val SECONDARY = "/data/local/tmp/oneunlock-toolsfv-orig.bin"
 
     fun enableOemProps(): RootShell.Result = RootShell.run(
@@ -15,9 +27,13 @@ object UnlockOps {
     )
 
     fun oemState(): RootShell.Result = RootShell.run(
-        "B=\$(dd if=$PERSISTENT bs=1 skip=524287 count=1 2>/dev/null | od -An -tx1 | tr -d ' \\n'); " +
-            "echo PERSISTENT_BYTE=\$B; " +
-            "cmd persistent_data_block status 2>&1 | head -6",
+        """
+            $PDB_RESOLVE
+            if [ -n "${'$'}PERS" ]; then B=${'$'}(tail -c 1 "${'$'}PERS" 2>/dev/null | od -An -tx1 | tr -d ' \n'); else B=""; fi
+            echo PERSISTENT_PATH=${'$'}PERS
+            echo PERSISTENT_BYTE=${'$'}B
+            cmd persistent_data_block status 2>&1 | head -6
+        """.trimIndent(),
         20
     )
 
@@ -28,11 +44,12 @@ object UnlockOps {
         val persistent = shq("$backupDir/persistent-orig.bin")
         val persistentTmp = shq("$backupDir/persistent-orig.bin.tmp")
         val script = """
-            D=$TOOLSFV
-            PERS=$PERSISTENT
+            $TOOLSFV_RESOLVE
+            $PDB_RESOLVE
             B=$dir
             SEC=$SECONDARY
             if [ ! -b "${'$'}D" ]; then echo BACKUP_FAILED_NOT_BLOCK; exit 2; fi
+            if [ -z "${'$'}PERS" ] || [ ! -b "${'$'}PERS" ]; then echo BACKUP_FAILED_PERSISTENT_MISSING; exit 2; fi
             REAL=${'$'}(readlink -f "${'$'}D" 2>/dev/null || echo "${'$'}D")
             case "${'$'}REAL" in /dev/block/*) ;; *) echo BACKUP_FAILED_BAD_TARGET; exit 2 ;; esac
             PDEV=${'$'}{REAL##*/}
@@ -53,6 +70,14 @@ object UnlockOps {
             echo BACKUP_SHAS:
             sha256sum $primary $persistent "${'$'}SEC"
             LIVE=${'$'}(dd if="${'$'}D" bs=4096 2>/dev/null | sha256sum | cut -d' ' -f1)
+            PERS_LIVE=${'$'}(dd if="${'$'}PERS" bs=4096 2>/dev/null | sha256sum | cut -d' ' -f1)
+            PERS_BK=${'$'}(sha256sum $persistent | cut -d' ' -f1)
+            PERS_VERIFIED=0
+            if [ -n "${'$'}PERS_LIVE" ] && [ "${'$'}PERS_LIVE" = "${'$'}PERS_BK" ]; then PERS_VERIFIED=1; fi
+            echo PERSISTENT_PATH=${'$'}PERS
+            echo PERSISTENT_LIVE_SHA=${'$'}PERS_LIVE
+            echo PERSISTENT_BACKUP_SHA=${'$'}PERS_BK
+            echo PERSISTENT_VERIFIED=${'$'}PERS_VERIFIED
             BK=${'$'}(sha256sum $primary | cut -d' ' -f1)
             TSIZE=${'$'}(blockdev --getsize64 "${'$'}D" 2>/dev/null || echo 0)
             BSIZE=${'$'}(stat -c %s $primary 2>/dev/null || wc -c < $primary)
@@ -60,7 +85,7 @@ object UnlockOps {
             echo BACKUP_SHA=${'$'}BK
             echo TARGET_SIZE=${'$'}TSIZE
             echo BACKUP_SIZE=${'$'}BSIZE
-            if [ "${'$'}BK" = "${'$'}LIVE" ] && [ "${'$'}TSIZE" -gt 0 ] && [ "${'$'}BSIZE" = "${'$'}TSIZE" ]; then echo BACKUP_VERIFIED=1; else echo BACKUP_VERIFIED=0; fi
+            if [ "${'$'}BK" = "${'$'}LIVE" ] && [ "${'$'}TSIZE" -gt 0 ] && [ "${'$'}BSIZE" = "${'$'}TSIZE" ] && [ "${'$'}PERS_VERIFIED" = "1" ]; then echo BACKUP_VERIFIED=1; else echo BACKUP_VERIFIED=0; fi
         """.trimIndent()
         return RootShell.run(script, 60)
     }
@@ -84,8 +109,8 @@ object UnlockOps {
 
     fun preflight(backupDir: String, payloadPath: String): RootShell.Result {
         val script = """
-            D=$TOOLSFV
-            PERS=$PERSISTENT
+            $TOOLSFV_RESOLVE
+            $PDB_RESOLVE
             B=${shq(backupDir)}
             P=${shq(payloadPath)}
             SEC=$SECONDARY
@@ -103,17 +128,19 @@ object UnlockOps {
             DIST=1
             case "${'$'}REAL" in /dev/block/*) ;; *) DIST=0 ;; esac
             if [ "${'$'}TM" = "x" ] || [ "${'$'}TM" = "0:0" ]; then DIST=0; fi
-            for N in abl boot system super vendor_boot init_boot persistent devinfo uefi vbmeta_system; do
-              R=${'$'}(readlink -f "/dev/block/by-name/${'$'}N" 2>/dev/null || echo "")
-              if [ -n "${'$'}R" ] && [ -e "${'$'}R" ]; then
-                MM=${'$'}(stat -c '%t:%T' "${'$'}R" 2>/dev/null || echo y)
-                if [ "${'$'}MM" = "${'$'}TM" ]; then DIST=0; echo CONFLICT_PART=${'$'}N; fi
+            for R in /dev/block/by-name/* /dev/block/bootdevice/by-name/*; do
+              [ -e "${'$'}R" ] || continue
+              case "${'$'}{R##*/}" in toolsfv) continue ;; esac
+              RR=${'$'}(readlink -f "${'$'}R" 2>/dev/null || echo "")
+              if [ -n "${'$'}RR" ]; then
+                MM=${'$'}(stat -c '%t:%T' "${'$'}RR" 2>/dev/null || echo y)
+                if [ "${'$'}MM" = "${'$'}TM" ]; then DIST=0; echo CONFLICT_PART=${'$'}{R##*/}; fi
               fi
             done
             echo TARGET_DISTINCT=${'$'}DIST
             echo TOOLSFV_SHA=${'$'}(dd if="${'$'}D" bs=4096 2>/dev/null | sha256sum | cut -d' ' -f1)
             MISS=""
-            for T in dd blockdev sha256sum od sync readlink stat cut tr wc awk df mv mkdir head cat ls id getprop dumpsys settings; do
+            for T in dd blockdev sha256sum od sync readlink stat cut tr wc awk df mv mkdir head cat ls tail id getprop dumpsys settings cmd resetprop; do
               command -v "${'$'}T" >/dev/null 2>&1 || MISS="${'$'}MISS ${'$'}T"
             done
             if [ -z "${'$'}MISS" ]; then echo TOOLS_OK=1; else echo TOOLS_OK=0; fi
@@ -142,7 +169,8 @@ object UnlockOps {
               echo BACKUP2_SHA=missing
               echo BACKUP2_SIZE=0
             fi
-            echo PERSISTENT_BYTE=${'$'}(dd if="${'$'}PERS" bs=1 skip=524287 count=1 2>/dev/null | od -An -tx1 | tr -d ' \n')
+            echo PERSISTENT_PATH=${'$'}PERS
+            echo PERSISTENT_BYTE=${'$'}(if [ -n "${'$'}PERS" ]; then tail -c 1 "${'$'}PERS" 2>/dev/null | od -An -tx1 | tr -d ' \n'; fi)
             echo PDB=${'$'}(cmd persistent_data_block status 2>&1 | tr '\n' ';' | head -c 240)
             OTA=0
             for X in /data/ota_package /cache/fota /data/fota /data/misc/update_engine; do
@@ -190,8 +218,8 @@ object UnlockOps {
             return RootShell.Result(false, -1, "WRITE_STOPPED_PARTITION_TOO_SMALL")
         }
         val script = """
-            D=$TOOLSFV
-            PERS=$PERSISTENT
+            $TOOLSFV_RESOLVE
+            $PDB_RESOLVE
             B=${shq(backupDir)}
             P=${shq(payloadPath)}
             EXPECTED='$expectedSha'
@@ -204,6 +232,7 @@ object UnlockOps {
             trap '' HUP INT TERM PIPE
             if [ "${'$'}(id -u)" != "0" ]; then echo WRITE_STOPPED_NO_ROOT; exit 2; fi
             if [ ! -b "${'$'}D" ]; then echo WRITE_STOPPED_NOT_BLOCK_DEVICE; exit 2; fi
+            if [ -z "${'$'}PERS" ] || [ ! -b "${'$'}PERS" ]; then echo WRITE_STOPPED_PERSISTENT_MISSING; exit 2; fi
             CAP=${'$'}(cat /sys/class/power_supply/battery/capacity 2>/dev/null || echo -1)
             case "${'$'}CAP" in ''|*[!0-9]*) echo WRITE_STOPPED_BATTERY_UNKNOWN; exit 2;; esac
             if [ "${'$'}CAP" -gt 100 ]; then echo WRITE_STOPPED_BATTERY_UNKNOWN; exit 2; fi
@@ -222,7 +251,8 @@ object UnlockOps {
             AB_AUTO=${'$'}(settings get secure rampart_auto_enabled_switch_enabled 2>/dev/null | tr -d '\r')
             AB_STRICT=${'$'}(settings get secure rampart_strict_protection_switch_enabled 2>/dev/null | tr -d '\r')
             if [ "${'$'}AB_MAIN" != "0" ] || [ "${'$'}AB_AUTO" != "0" ] || { [ "${'$'}AB_STRICT" != "0" ] && [ "${'$'}AB_STRICT" != "null" ]; }; then echo WRITE_STOPPED_AUTO_BLOCKER; exit 2; fi
-            PB=${'$'}(dd if="${'$'}PERS" bs=1 skip=524287 count=1 2>/dev/null | od -An -tx1 | tr -d ' \n')
+            echo PERSISTENT_PATH=${'$'}PERS
+            PB=${'$'}(tail -c 1 "${'$'}PERS" 2>/dev/null | od -An -tx1 | tr -d ' \n')
             if [ "${'$'}PB" != "01" ]; then echo WRITE_STOPPED_OEM_OFF; exit 2; fi
             OTA=0
             for X in /data/ota_package /cache/fota /data/fota /data/misc/update_engine; do
@@ -240,10 +270,12 @@ object UnlockOps {
             if [ "${'$'}PNAME" != "toolsfv" ]; then echo WRITE_STOPPED_TARGET_NAME; exit 2; fi
             RO=${'$'}(cat "/sys/class/block/${'$'}PDEV/ro" 2>/dev/null || echo -1)
             if [ "${'$'}RO" != "0" ]; then echo WRITE_STOPPED_TARGET_READONLY; exit 2; fi
-            for N in abl boot system super vendor_boot init_boot persistent devinfo uefi vbmeta_system; do
-              R=${'$'}(readlink -f "/dev/block/by-name/${'$'}N" 2>/dev/null || echo "")
-              if [ -n "${'$'}R" ] && [ -e "${'$'}R" ]; then
-                MM=${'$'}(stat -c '%t:%T' "${'$'}R" 2>/dev/null || echo y)
+            for R in /dev/block/by-name/* /dev/block/bootdevice/by-name/*; do
+              [ -e "${'$'}R" ] || continue
+              case "${'$'}{R##*/}" in toolsfv) continue ;; esac
+              RR=${'$'}(readlink -f "${'$'}R" 2>/dev/null || echo "")
+              if [ -n "${'$'}RR" ]; then
+                MM=${'$'}(stat -c '%t:%T' "${'$'}RR" 2>/dev/null || echo y)
                 if [ "${'$'}MM" = "${'$'}TM" ]; then echo WRITE_STOPPED_TARGET_CONFLICT; exit 2; fi
               fi
             done
@@ -322,7 +354,7 @@ object UnlockOps {
             return RootShell.Result(false, -1, "RESTORE_FAILED_BACKUP_HASH")
         }
         val script = """
-            D=$TOOLSFV
+            $TOOLSFV_RESOLVE
             B=${shq(backupDir)}
             SEC=$SECONDARY
             EXPECTED_LOCK='$expectedLock'
@@ -354,10 +386,12 @@ object UnlockOps {
             if [ "${'$'}PNAME" != "toolsfv" ]; then echo RESTORE_FAILED_TARGET_NAME; exit 2; fi
             RO=${'$'}(cat "/sys/class/block/${'$'}PDEV/ro" 2>/dev/null || echo -1)
             if [ "${'$'}RO" != "0" ]; then echo RESTORE_FAILED_TARGET_READONLY; exit 2; fi
-            for N in abl boot system super vendor_boot init_boot persistent devinfo uefi vbmeta_system; do
-              R=${'$'}(readlink -f "/dev/block/by-name/${'$'}N" 2>/dev/null || echo "")
-              if [ -n "${'$'}R" ] && [ -e "${'$'}R" ]; then
-                MM=${'$'}(stat -c '%t:%T' "${'$'}R" 2>/dev/null || echo y)
+            for R in /dev/block/by-name/* /dev/block/bootdevice/by-name/*; do
+              [ -e "${'$'}R" ] || continue
+              case "${'$'}{R##*/}" in toolsfv) continue ;; esac
+              RR=${'$'}(readlink -f "${'$'}R" 2>/dev/null || echo "")
+              if [ -n "${'$'}RR" ]; then
+                MM=${'$'}(stat -c '%t:%T' "${'$'}RR" 2>/dev/null || echo y)
                 if [ "${'$'}MM" = "${'$'}TM" ]; then echo RESTORE_FAILED_TARGET_CONFLICT; exit 2; fi
               fi
             done

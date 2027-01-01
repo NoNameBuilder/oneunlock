@@ -28,6 +28,7 @@ data class DeviceInfo(
     val toolsfvPath: String = "/dev/block/by-name/toolsfv",
     val toolsfvSizeBytes: Long = -1,
     val persistentOemByte: String? = null,
+    val persistentPath: String? = null,
     val otaPending: Boolean = false,
     val buildTags: String = "",
     val buildType: String = "",

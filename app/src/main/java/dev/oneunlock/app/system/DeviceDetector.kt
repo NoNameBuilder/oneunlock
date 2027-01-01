@@ -81,12 +81,20 @@ object DeviceDetector {
         } catch (_: Exception) {
         }
 
-        val toolsfvFile = File("/dev/block/by-name/toolsfv")
+        val toolsfvCandidates = listOf(
+            "/dev/block/by-name/toolsfv",
+            "/dev/block/bootdevice/by-name/toolsfv",
+            "/dev/block/platform/soc/1d84000.ufshc/by-name/toolsfv",
+            "/dev/block/platform/soc/1da4000.ufshc/by-name/toolsfv"
+        )
+        var toolsfvPath = toolsfvCandidates.first()
         var toolsfvExists = false
         var toolsfvSize = -1L
         try {
-            toolsfvExists = toolsfvFile.exists()
-            if (toolsfvExists) {
+            val toolsfvFile = toolsfvCandidates.map { File(it) }.firstOrNull { it.exists() }
+            if (toolsfvFile != null) {
+                toolsfvPath = toolsfvFile.path
+                toolsfvExists = true
                 val real = toolsfvFile.canonicalPath
                 val name = File(real).name
                 val sysSize = File("/sys/class/block/$name/size")
@@ -99,14 +107,37 @@ object DeviceDetector {
 
         val rooted = if (checkRoot) RootShell.isRootAvailable() else false
         var persistentByte: String? = null
+        var persistentPath: String? = null
         var otaPending = false
         if (rooted) {
-            if (toolsfvSize <= 0) {
-                val sz = RootShell.run("blockdev --getsize64 /dev/block/by-name/toolsfv 2>/dev/null", 10)
-                toolsfvSize = sz.output.trim().toLongOrNull() ?: -1L
-            }
-            val pb = RootShell.run("dd if=/dev/block/by-name/persistent bs=1 skip=524287 count=1 2>/dev/null | od -An -tx1 | tr -d ' \\n'", 10)
-            persistentByte = pb.output.trim().lowercase().takeIf { it.isNotEmpty() }
+            val toolsfvScript = """
+                D=/dev/block/by-name/toolsfv
+                for C in /dev/block/by-name/toolsfv /dev/block/bootdevice/by-name/toolsfv /dev/block/platform/*/*/by-name/toolsfv /dev/block/platform/*/by-name/toolsfv; do
+                  [ -b "${'$'}C" ] || continue
+                  D="${'$'}C"; break
+                done
+                echo TOOLSFV_PATH=${'$'}D
+                echo TOOLSFV_SIZE=${'$'}(blockdev --getsize64 "${'$'}D" 2>/dev/null || echo -1)
+            """.trimIndent()
+            val ts = RootShell.run(toolsfvScript, 10)
+            val tsLines = ts.output.lines()
+            tsLines.firstOrNull { it.startsWith("TOOLSFV_PATH=") }?.substringAfter("=")?.trim()?.takeIf { it.isNotEmpty() }?.let { toolsfvPath = it }
+            tsLines.firstOrNull { it.startsWith("TOOLSFV_SIZE=") }?.substringAfter("=")?.trim()?.toLongOrNull()?.let { if (it > 0) { toolsfvSize = it; toolsfvExists = true } }
+            val pbScript = """
+                PERS=""
+                for C in "${'$'}(getprop ro.frp.pst 2>/dev/null | tr -d '\r')" /dev/block/bootdevice/by-name/frp /dev/block/by-name/frp /dev/block/platform/*/*/by-name/frp /dev/block/platform/*/by-name/frp /dev/block/bootdevice/by-name/persistent /dev/block/by-name/persistent /dev/block/platform/*/*/by-name/persistent /dev/block/platform/*/by-name/persistent /dev/block/persistent; do
+                  [ -n "${'$'}C" ] || continue
+                  if [ -b "${'$'}C" ]; then PERS="${'$'}C"; break; fi
+                done
+                echo PERSISTENT_PATH=${'$'}PERS
+                echo PERSISTENT_BYTE=${'$'}(if [ -n "${'$'}PERS" ]; then tail -c 1 "${'$'}PERS" 2>/dev/null | od -An -tx1 | tr -d ' \n'; fi)
+            """.trimIndent()
+            val pb = RootShell.run(pbScript, 15)
+            val pbLines = pb.output.lines()
+            persistentPath = pbLines.firstOrNull { it.startsWith("PERSISTENT_PATH=") }
+                ?.substringAfter("=")?.trim()?.takeIf { it.isNotEmpty() }
+            persistentByte = pbLines.firstOrNull { it.startsWith("PERSISTENT_BYTE=") }
+                ?.substringAfter("=")?.trim()?.lowercase()?.takeIf { Regex("^[0-9a-f]{2}$").matches(it) }
             val ota = RootShell.run("ls /data/ota_package 2>/dev/null | head -5", 10)
             otaPending = ota.output.trim().isNotEmpty()
         }
@@ -149,8 +180,10 @@ object DeviceDetector {
             charging = charging,
             isRooted = rooted,
             toolsfvExists = toolsfvExists,
+            toolsfvPath = toolsfvPath,
             toolsfvSizeBytes = toolsfvSize,
             persistentOemByte = persistentByte,
+            persistentPath = persistentPath,
             otaPending = otaPending,
             buildTags = props["ro.build.tags"].orEmpty(),
             buildType = props["ro.build.type"].orEmpty(),
