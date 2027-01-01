@@ -659,8 +659,12 @@ class MainActivity : AppCompatActivity() {
                     if (deviceSize != null && extracted.toolsSize != deviceSize) throw IOException("backup size does not match toolsfv")
                     val storedSha = store.backupSha()
                     if (storedSha.isNotEmpty() && storedSha != extracted.toolsSha256) throw IOException("does not match existing backup checksum")
-                    if (extracted.persistentSize != null) moveFileAtomic(persistentTmp, File(dir, "persistent-orig.bin"))
                     moveFileAtomic(toolsTmp, File(dir, "toolsfv-orig.bin"))
+                    if (extracted.persistentSize != null) {
+                        moveFileAtomic(persistentTmp, File(dir, "persistent-orig.bin"))
+                    } else {
+                        File(dir, "persistent-orig.bin").delete()
+                    }
                     val created = if (extracted.manifest.created > 0L) extracted.manifest.created else System.currentTimeMillis()
                     store.saveBackupMeta(extracted.toolsSha256, extracted.toolsSize, created)
                     val sync = UnlockOps.syncSecondary(store.backupDir)
@@ -2149,12 +2153,14 @@ class MainActivity : AppCompatActivity() {
         s23PreflightJob?.cancel()
         val job = scope.launch {
             try {
-                val saved = s23Store.current(device.model)
+                val (saved, raw) = withContext(Dispatchers.IO) {
+                    val s = s23Store.current(device.model)
+                    val minBytes = s?.toolsMin?.length() ?: 0L
+                    val fullBytes = s?.toolsFull?.length() ?: 0L
+                    val res = S23Ops.preflight(s23Store.backupDir.absolutePath, minBytes, fullBytes)
+                    s to parseKv(res.output)
+                }
                 s23Saved = saved
-                val minBytes = saved?.toolsMin?.length() ?: 0L
-                val fullBytes = saved?.toolsFull?.length() ?: 0L
-                val res = withContext(Dispatchers.IO) { S23Ops.preflight(s23Store.backupDir.absolutePath, minBytes, fullBytes) }
-                val raw = parseKv(res.output)
                 s23Raw = raw
                 s23Gates = evaluateS23Gates(raw, saved, profile)
                 renderS23()
@@ -2232,6 +2238,7 @@ class MainActivity : AppCompatActivity() {
                     s23Saved = saved
                     s23Raw = null
                     s23Gates = emptyList()
+                    s23PatchedVarstoreCacheSha = null
                     s23Log(getString(R.string.s23_build_ok, saved.model, saved.uefiBuild, saved.ablBuild))
                 }
             } catch (e: PayloadException) {
@@ -2260,7 +2267,6 @@ class MainActivity : AppCompatActivity() {
         updateWriteButton()
         updateS23Buttons()
         s23Log(getString(R.string.s23_backup_running))
-        var refreshAfter = false
         scope.launch {
             try {
                 val out = withContext(Dispatchers.IO) {
@@ -2286,7 +2292,6 @@ class MainActivity : AppCompatActivity() {
                     s23Store.setLatchInstalled(false)
                     s23PatchedVarstoreCacheSha = null
                     s23Log(getString(R.string.s23_backup_ok, parts.size))
-                    refreshAfter = true
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -2296,7 +2301,7 @@ class MainActivity : AppCompatActivity() {
                 busy = false
                 updateWriteButton()
                 renderS23()
-                if (refreshAfter) runS23Preflight(showBusy = false)
+                runS23Preflight(showBusy = false)
             }
         }
     }
@@ -2396,10 +2401,8 @@ class MainActivity : AppCompatActivity() {
                 busy = false
                 updateWriteButton()
                 renderS23()
-                if (ok) {
-                    runS23Preflight(showBusy = false)
-                    showS23RebootDialog(userQuefi = true)
-                }
+                runS23Preflight(showBusy = false)
+                if (ok) showS23RebootDialog(userQuefi = true)
             }
         }
     }
@@ -2451,14 +2454,14 @@ class MainActivity : AppCompatActivity() {
                     if (!out1.contains("UNLOCK_GOOD")) {
                         throw S23OpException(out1, s23FailLine(out1, listOf("UNLOCK_STOPPED", "UNLOCK_RESTORE_FAILED")))
                     }
-                    val r2 = S23Ops.dumpForLatch(s23Store.backupDir.absolutePath, profile.model, profile)
-                    val out2 = r2.output.trim()
-                    if (!out2.contains("LATCH_DUMP_GOOD")) {
-                        throw S23OpException(out2, s23FailLine(out2, listOf("LATCH_STOPPED")))
-                    }
                     val paramFile = File(s23Store.backupDir, "param_latch_live.img")
                     val logfsFile = File(s23Store.backupDir, "logfs_latch_live.img")
                     try {
+                        val r2 = S23Ops.dumpForLatch(s23Store.backupDir.absolutePath, profile.model, profile)
+                        val out2 = r2.output.trim()
+                        if (!out2.contains("LATCH_DUMP_GOOD")) {
+                            throw S23OpException(out2, s23FailLine(out2, listOf("LATCH_STOPPED")))
+                        }
                         val paramLive = paramFile.readBytes()
                         val logfsLive = logfsFile.readBytes()
                         val pp = S23Latch.patchParam(paramLive)
@@ -2522,10 +2525,8 @@ class MainActivity : AppCompatActivity() {
                 busy = false
                 updateWriteButton()
                 renderS23()
-                if (ok) {
-                    runS23Preflight(showBusy = false)
-                    showS23RebootDialog(userQuefi = false)
-                }
+                runS23Preflight(showBusy = false)
+                if (ok) showS23RebootDialog(userQuefi = false)
             }
         }
     }
@@ -2581,10 +2582,8 @@ class MainActivity : AppCompatActivity() {
                 busy = false
                 updateWriteButton()
                 renderS23()
-                if (ok) {
-                    runS23Preflight(showBusy = false)
-                    showS23FullRebootDialog()
-                }
+                runS23Preflight(showBusy = false)
+                if (ok) showS23FullRebootDialog()
             }
         }
     }

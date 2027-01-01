@@ -125,10 +125,23 @@ object DeviceDetector {
             tsLines.firstOrNull { it.startsWith("TOOLSFV_SIZE=") }?.substringAfter("=")?.trim()?.toLongOrNull()?.let { if (it > 0) { toolsfvSize = it; toolsfvExists = true } }
             val pbScript = """
                 PERS=""
-                for C in "${'$'}(getprop ro.frp.pst 2>/dev/null | tr -d '\r')" /dev/block/bootdevice/by-name/frp /dev/block/by-name/frp /dev/block/platform/*/*/by-name/frp /dev/block/platform/*/by-name/frp /dev/block/bootdevice/by-name/persistent /dev/block/by-name/persistent /dev/block/platform/*/*/by-name/persistent /dev/block/platform/*/by-name/persistent /dev/block/persistent; do
-                  [ -n "${'$'}C" ] || continue
-                  if [ -b "${'$'}C" ]; then PERS="${'$'}C"; break; fi
-                done
+                PST=${'$'}(getprop ro.frp.pst 2>/dev/null | tr -d '\r')
+                if [ -n "${'$'}PST" ] && [ -b "${'$'}PST" ]; then PERS="${'$'}PST"; fi
+                if [ -z "${'$'}PERS" ]; then
+                  MODEL=${'$'}(getprop ro.product.model 2>/dev/null | tr -d '\r\n' | cut -d/ -f1 | tr '[:lower:]' '[:upper:]')
+                  case "${'$'}MODEL" in
+                    SM-S93*)
+                      for C in /dev/block/bootdevice/by-name/frp /dev/block/by-name/frp /dev/block/platform/*/*/by-name/frp /dev/block/platform/*/by-name/frp /dev/block/bootdevice/by-name/persistent /dev/block/by-name/persistent /dev/block/platform/*/*/by-name/persistent /dev/block/platform/*/by-name/persistent /dev/block/persistent; do
+                        if [ -b "${'$'}C" ]; then PERS="${'$'}C"; break; fi
+                      done
+                      ;;
+                    *)
+                      for C in /dev/block/bootdevice/by-name/persistent /dev/block/by-name/persistent /dev/block/platform/*/*/by-name/persistent /dev/block/platform/*/by-name/persistent /dev/block/persistent /dev/block/bootdevice/by-name/frp /dev/block/by-name/frp /dev/block/platform/*/*/by-name/frp /dev/block/platform/*/by-name/frp; do
+                        if [ -b "${'$'}C" ]; then PERS="${'$'}C"; break; fi
+                      done
+                      ;;
+                  esac
+                fi
                 echo PERSISTENT_PATH=${'$'}PERS
                 echo PERSISTENT_BYTE=${'$'}(if [ -n "${'$'}PERS" ]; then tail -c 1 "${'$'}PERS" 2>/dev/null | od -An -tx1 | tr -d ' \n'; fi)
             """.trimIndent()

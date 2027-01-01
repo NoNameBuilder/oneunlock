@@ -13,6 +13,10 @@ object S23BackupArchive {
     private val STOCK = S23Partitions.all.map { it.fileName }
     private val OPTIONAL = listOf("param_before_latch.img", "logfs_before_latch.img")
     private val ALLOWED = (STOCK + OPTIONAL).toSet()
+    private val OPTIONAL_SIZES = mapOf(
+        "param_before_latch.img" to S23Partitions.byName("param")!!.blocks.toLong() * 4096L,
+        "logfs_before_latch.img" to S23Partitions.byName("logfs")!!.blocks.toLong() * 4096L
+    )
     private const val MAX_TOTAL_BYTES = 200L * 1024 * 1024
     private const val MAX_MANIFEST_BYTES = 64L * 1024
     private const val MAX_ENTRIES = 24
@@ -132,17 +136,22 @@ object S23BackupArchive {
             }
             val text = manifestText ?: throw IOException("archive has no manifest.txt")
             val manifest = parseManifest(text)
-            for (name in STOCK) {
-                val part = extracted[name] ?: throw IOException("archive is missing $name")
-                val m = manifest[name] ?: throw IOException("manifest is missing $name")
-                if (m.sha256 != part.sha256 || m.size != part.size) throw IOException("checksum mismatch: $name")
-                val blocks = S23Partitions.byName(name.substringBeforeLast('.'))!!.blocks
-                if (part.size != blocks.toLong() * 4096L) throw IOException("bad size: $name")
-            }
             for ((name, part) in extracted) {
-                if (name in STOCK) continue
                 val m = manifest[name] ?: throw IOException("manifest is missing $name")
                 if (m.sha256 != part.sha256 || m.size != part.size) throw IOException("checksum mismatch: $name")
+                if (name in STOCK) {
+                    val blocks = S23Partitions.byName(name.substringBeforeLast('.'))!!.blocks
+                    if (part.size != blocks.toLong() * 4096L) throw IOException("bad size: $name")
+                } else {
+                    val want = OPTIONAL_SIZES[name] ?: throw IOException("unexpected archive entry: $name")
+                    if (part.size != want) throw IOException("bad size: $name")
+                }
+            }
+            for (name in STOCK) {
+                if (name !in extracted) throw IOException("archive is missing $name")
+            }
+            for (name in OPTIONAL) {
+                if (manifest.containsKey(name) && name !in extracted) throw IOException("archive is missing $name")
             }
             val result = LinkedHashMap<String, S23Store.BackupPart>()
             for ((name, part) in extracted) {
@@ -155,6 +164,9 @@ object S23BackupArchive {
                     tmpDst.delete()
                 }
                 result[name] = part
+            }
+            for (name in OPTIONAL) {
+                if (!result.containsKey(name)) File(backupDir, name).delete()
             }
             return result
         } finally {

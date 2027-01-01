@@ -67,8 +67,8 @@ object BlPackageAnalyzer {
             )
         val uefiRaw = members.getValue(uefiKey)
         val uefiLooksElf = uefiRaw.size >= 4 && uefiRaw[0] == 0x7f.toByte() && uefiRaw[1] == 'E'.code.toByte() && uefiRaw[2] == 'L'.code.toByte() && uefiRaw[3] == 'F'.code.toByte()
-        val uefiLooksLz4Frame = uefiRaw.size >= 4 && uefiRaw[0] == 0x04.toByte() && uefiRaw[1] == 0x22.toByte() && uefiRaw[2] == 0x4d.toByte() && uefiRaw[3] == 0x18.toByte()
-        val uefi = if (uefiKey == "uefi.img" && !uefiLooksElf && !uefiLooksLz4Frame) {
+        val uefiLooksLz4 = PayloadBuilder.isLz4Stream(uefiRaw)
+        val uefi = if (uefiKey == "uefi.img" && !uefiLooksElf && !uefiLooksLz4) {
             uefiRaw
         } else try {
             unpackLz4IfNeeded(uefiRaw, "uefi.elf", MAX_UEFI_BYTES)

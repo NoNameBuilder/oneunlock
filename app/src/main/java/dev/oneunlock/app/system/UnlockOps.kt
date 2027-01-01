@@ -12,10 +12,23 @@ object UnlockOps {
     """.trimIndent()
     private val PDB_RESOLVE = """
         PERS=""
-        for C in "${'$'}(getprop ro.frp.pst 2>/dev/null | tr -d '\r')" /dev/block/bootdevice/by-name/frp /dev/block/by-name/frp /dev/block/platform/*/*/by-name/frp /dev/block/platform/*/by-name/frp /dev/block/bootdevice/by-name/persistent /dev/block/by-name/persistent /dev/block/platform/*/*/by-name/persistent /dev/block/platform/*/by-name/persistent /dev/block/persistent; do
-          [ -n "${'$'}C" ] || continue
-          if [ -b "${'$'}C" ]; then PERS="${'$'}C"; break; fi
-        done
+        PST=${'$'}(getprop ro.frp.pst 2>/dev/null | tr -d '\r')
+        if [ -n "${'$'}PST" ] && [ -b "${'$'}PST" ]; then PERS="${'$'}PST"; fi
+        if [ -z "${'$'}PERS" ]; then
+          MODEL=${'$'}(getprop ro.product.model 2>/dev/null | tr -d '\r\n' | cut -d/ -f1 | tr '[:lower:]' '[:upper:]')
+          case "${'$'}MODEL" in
+            SM-S93*)
+              for C in /dev/block/bootdevice/by-name/frp /dev/block/by-name/frp /dev/block/platform/*/*/by-name/frp /dev/block/platform/*/by-name/frp /dev/block/bootdevice/by-name/persistent /dev/block/by-name/persistent /dev/block/platform/*/*/by-name/persistent /dev/block/platform/*/by-name/persistent /dev/block/persistent; do
+                if [ -b "${'$'}C" ]; then PERS="${'$'}C"; break; fi
+              done
+              ;;
+            *)
+              for C in /dev/block/bootdevice/by-name/persistent /dev/block/by-name/persistent /dev/block/platform/*/*/by-name/persistent /dev/block/platform/*/by-name/persistent /dev/block/persistent /dev/block/bootdevice/by-name/frp /dev/block/by-name/frp /dev/block/platform/*/*/by-name/frp /dev/block/platform/*/by-name/frp; do
+                if [ -b "${'$'}C" ]; then PERS="${'$'}C"; break; fi
+              done
+              ;;
+          esac
+        fi
     """.trimIndent()
     private const val SECONDARY = "/data/local/tmp/oneunlock-toolsfv-orig.bin"
 
@@ -26,8 +39,8 @@ object UnlockOps {
               if command -v "${'$'}C" >/dev/null 2>&1 || [ -x "${'$'}C" ]; then RP="${'$'}C"; break; fi
             done
             if [ -n "${'$'}RP" ]; then
-              "${'$'}RP" ro.boot.other.locked 0 2>/dev/null || true
-              "${'$'}RP" -n ro.oem_unlock_supported 1 2>/dev/null || true
+              "${'$'}RP" -n ro.boot.other.locked 0 2>/dev/null || "${'$'}RP" ro.boot.other.locked 0 2>/dev/null || true
+              "${'$'}RP" -n ro.oem_unlock_supported 1 2>/dev/null || "${'$'}RP" ro.oem_unlock_supported 1 2>/dev/null || true
             else
               setprop ro.boot.other.locked 0 2>/dev/null || true
               setprop ro.oem_unlock_supported 1 2>/dev/null || true

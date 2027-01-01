@@ -1,5 +1,6 @@
 package dev.oneunlock.app.system
 
+import android.annotation.SuppressLint
 import android.content.Context
 import dev.oneunlock.app.core.PayloadBuilder
 import dev.oneunlock.app.core.S23Builder
@@ -48,6 +49,26 @@ class S23Store(context: Context) {
         val time: Long
     )
 
+    private data class CurrentCache(
+        val model: String,
+        val uefiPath: String,
+        val minPath: String,
+        val fullPath: String,
+        val uefiSha: String,
+        val minSha: String,
+        val fullSha: String,
+        val uefiLen: Long,
+        val uefiMod: Long,
+        val minLen: Long,
+        val minMod: Long,
+        val fullLen: Long,
+        val fullMod: Long,
+        val saved: SavedS23
+    )
+
+    @Volatile
+    private var currentCache: CurrentCache? = null
+
     private fun moveAtomic(tmp: File, target: File) {
         if (tmp.renameTo(target)) return
         tmp.copyTo(target, overwrite = true)
@@ -61,9 +82,11 @@ class S23Store(context: Context) {
         moveAtomic(tmp, target)
     }
 
+    @SuppressLint("ApplySharedPref")
     fun saveImages(model: String, profile: S23Profile, images: S23Images): SavedS23 {
         val oldModel = prefs.getString("model", null)
-        if (oldModel != null && !oldModel.equals(model, ignoreCase = true)) {
+        val sameModel = oldModel != null && oldModel.equals(model, ignoreCase = true)
+        if (oldModel != null && !sameModel) {
             clearBackup()
         }
         val uefiFile = File(outDir, "uefi_${profile.uefiBuild.lowercase()}_5m.img")
@@ -75,7 +98,8 @@ class S23Store(context: Context) {
         val uefiSha = PayloadBuilder.sha256Hex(images.uefi5m)
         val minSha = PayloadBuilder.sha256Hex(images.toolsMin)
         val fullSha = PayloadBuilder.sha256Hex(images.toolsFull)
-        prefs.edit()
+        val now = System.currentTimeMillis()
+        val editor = prefs.edit()
             .putString("model", profile.model)
             .putString("uefi_build", profile.uefiBuild)
             .putString("abl_build", profile.ablBuild)
@@ -85,31 +109,64 @@ class S23Store(context: Context) {
             .putString("uefi_sha", uefiSha)
             .putString("min_sha", minSha)
             .putString("full_sha", fullSha)
-            .putLong("time", System.currentTimeMillis())
-            .putBoolean("latch_installed", false)
-            .remove("varstore_sha")
-            .apply()
-        return SavedS23(profile.model, profile.uefiBuild, profile.ablBuild, uefiFile, minFile, fullFile, uefiSha, minSha, fullSha, System.currentTimeMillis())
+            .putLong("time", now)
+        if (!sameModel) {
+            editor.remove("latch_installed").remove("varstore_sha").remove("varstore_path")
+        }
+        editor.commit()
+        val saved = SavedS23(profile.model, profile.uefiBuild, profile.ablBuild, uefiFile, minFile, fullFile, uefiSha, minSha, fullSha, now)
+        currentCache = CurrentCache(
+            profile.model, uefiFile.absolutePath, minFile.absolutePath, fullFile.absolutePath,
+            uefiSha, minSha, fullSha,
+            uefiFile.length(), uefiFile.lastModified(),
+            minFile.length(), minFile.lastModified(),
+            fullFile.length(), fullFile.lastModified(),
+            saved
+        )
+        return saved
     }
 
+    @Synchronized
     fun current(requireModel: String? = null): SavedS23? {
         val model = prefs.getString("model", null) ?: return null
         if (requireModel != null && !model.equals(requireModel, ignoreCase = true)) return null
         val profile = S23Builder.profileFor(model) ?: return null
-        val uefiFile = File(prefs.getString("uefi_path", "") ?: "")
-        val minFile = File(prefs.getString("min_path", "") ?: "")
-        val fullFile = File(prefs.getString("full_path", "") ?: "")
+        val uefiPath = prefs.getString("uefi_path", "") ?: ""
+        val minPath = prefs.getString("min_path", "") ?: ""
+        val fullPath = prefs.getString("full_path", "") ?: ""
+        val uefiFile = File(uefiPath)
+        val minFile = File(minPath)
+        val fullFile = File(fullPath)
         if (!uefiFile.isFile || !minFile.isFile || !fullFile.isFile) return null
-        if (uefiFile.length() != 0x500000L || minFile.length() <= 0 || fullFile.length() <= 0) return null
+        val uefiLen = uefiFile.length()
+        val minLen = minFile.length()
+        val fullLen = fullFile.length()
+        if (uefiLen != 0x500000L || minLen <= 0 || fullLen <= 0) return null
         val uefiSha = prefs.getString("uefi_sha", "") ?: ""
         val minSha = prefs.getString("min_sha", "") ?: ""
         val fullSha = prefs.getString("full_sha", "") ?: ""
         if (!uefiSha.equals(profile.uefi5mSha256, true) || !minSha.equals(profile.toolsMinSha256, true) || !fullSha.equals(profile.toolsFullSha256, true)) return null
-        val actualUefi = try { PayloadBuilder.sha256Hex(uefiFile.readBytes()) } catch (_: Exception) { return null }
-        val actualMin = try { PayloadBuilder.sha256Hex(minFile.readBytes()) } catch (_: Exception) { return null }
-        val actualFull = try { PayloadBuilder.sha256Hex(fullFile.readBytes()) } catch (_: Exception) { return null }
-        if (actualUefi != uefiSha || actualMin != minSha || actualFull != fullSha) return null
-        return SavedS23(
+        val uefiMod = uefiFile.lastModified()
+        val minMod = minFile.lastModified()
+        val fullMod = fullFile.lastModified()
+        val cached = currentCache
+        if (cached != null &&
+            cached.model == model && cached.uefiPath == uefiPath && cached.minPath == minPath && cached.fullPath == fullPath &&
+            cached.uefiSha == uefiSha && cached.minSha == minSha && cached.fullSha == fullSha &&
+            cached.uefiLen == uefiLen && cached.uefiMod == uefiMod &&
+            cached.minLen == minLen && cached.minMod == minMod &&
+            cached.fullLen == fullLen && cached.fullMod == fullMod
+        ) {
+            return cached.saved
+        }
+        val actualUefi = try { PayloadBuilder.sha256Hex(uefiFile.readBytes()) } catch (_: Exception) { currentCache = null; return null }
+        val actualMin = try { PayloadBuilder.sha256Hex(minFile.readBytes()) } catch (_: Exception) { currentCache = null; return null }
+        val actualFull = try { PayloadBuilder.sha256Hex(fullFile.readBytes()) } catch (_: Exception) { currentCache = null; return null }
+        if (actualUefi != uefiSha || actualMin != minSha || actualFull != fullSha) {
+            currentCache = null
+            return null
+        }
+        val saved = SavedS23(
             model = model,
             uefiBuild = prefs.getString("uefi_build", profile.uefiBuild) ?: profile.uefiBuild,
             ablBuild = prefs.getString("abl_build", profile.ablBuild) ?: profile.ablBuild,
@@ -121,8 +178,14 @@ class S23Store(context: Context) {
             toolsFullSha256 = fullSha,
             time = prefs.getLong("time", 0L)
         )
+        currentCache = CurrentCache(
+            model, uefiPath, minPath, fullPath, uefiSha, minSha, fullSha,
+            uefiLen, uefiMod, minLen, minMod, fullLen, fullMod, saved
+        )
+        return saved
     }
 
+    @SuppressLint("ApplySharedPref")
     fun clearImages() {
         prefs.edit()
             .remove("model").remove("uefi_build").remove("abl_build")
@@ -130,7 +193,8 @@ class S23Store(context: Context) {
             .remove("uefi_sha").remove("min_sha").remove("full_sha")
             .remove("varstore_sha").remove("varstore_path")
             .remove("latch_installed")
-            .apply()
+            .commit()
+        currentCache = null
         outDir.listFiles()?.forEach { it.delete() }
     }
 
@@ -188,6 +252,7 @@ class S23Store(context: Context) {
 
     data class BackupPart(val sha256: String, val size: Long, val blocks: Int)
 
+    @SuppressLint("ApplySharedPref")
     fun saveBackupManifest(parts: Map<String, BackupPart>, created: Long = System.currentTimeMillis()) {
         val obj = JSONObject()
         obj.put("version", 1)
@@ -201,7 +266,7 @@ class S23Store(context: Context) {
             p.put(name, o)
         }
         obj.put("parts", p)
-        prefs.edit().putString("backup_manifest", obj.toString()).apply()
+        prefs.edit().putString("backup_manifest", obj.toString()).commit()
     }
 
     fun backupManifest(): Map<String, BackupPart> {
@@ -223,13 +288,15 @@ class S23Store(context: Context) {
         }
     }
 
+    @SuppressLint("ApplySharedPref")
     fun clearBackup() {
-        backupDir.listFiles()?.forEach { it.delete() }
-        prefs.edit().remove("backup_manifest").remove("latch_installed").apply()
+        backupDir.listFiles()?.forEach { it.deleteRecursively() }
+        prefs.edit().remove("backup_manifest").remove("latch_installed").commit()
     }
 
     fun latchInstalled(): Boolean = prefs.getBoolean("latch_installed", false)
+    @SuppressLint("ApplySharedPref")
     fun setLatchInstalled(value: Boolean) {
-        prefs.edit().putBoolean("latch_installed", value).apply()
+        prefs.edit().putBoolean("latch_installed", value).commit()
     }
 }

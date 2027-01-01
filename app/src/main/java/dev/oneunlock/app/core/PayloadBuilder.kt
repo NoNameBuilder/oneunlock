@@ -656,6 +656,12 @@ object PayloadBuilder {
     private fun isLz4SkippableMagic(magic: Int): Boolean =
         (magic and 0xFFFFFFF0.toInt()) == 0x184D2A50
 
+    fun isLz4Stream(data: ByteArray): Boolean {
+        if (data.size < 4) return false
+        val magic = u32le(data, 0)
+        return magic == 0x184D2204 || magic == 0x184C2102 || isLz4SkippableMagic(magic)
+    }
+
     fun lz4Decode(data: ByteArray, maxOut: Int = MAX_ABL_BYTES): ByteArray? {
         if (data.isEmpty() || maxOut <= 0) return null
         val firstMagic = if (data.size >= 4) u32le(data, 0) else 0

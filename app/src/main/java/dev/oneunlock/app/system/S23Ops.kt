@@ -150,8 +150,12 @@ object S23Ops {
             ${backupPartLines()}
             sync
             for F in ${S23Partitions.all.joinToString(" ") { it.fileName }}; do
-              mv "${'$'}TMPD/${'$'}F" "${'$'}B/${'$'}F" || fail BACKUP_STOPPED_MOVE
+              if ! mv "${'$'}TMPD/${'$'}F" "${'$'}B/${'$'}F"; then
+                for G in ${S23Partitions.all.joinToString(" ") { it.fileName }}; do rm -f "${'$'}B/${'$'}G"; done
+                fail BACKUP_STOPPED_MOVE
+              fi
             done
+            sync
             cleanup
             echo BACKUP_GOOD
         """.trimIndent()
@@ -360,13 +364,12 @@ object S23Ops {
               sleep 1
               SQT=${'$'}(getprop persist.sqt.activated 2>/dev/null | tr -d '\r\n')
             fi
-            if [ "${'$'}SQT" != "true" ]; then
-              resetprop -p persist.sqt.activated true 2>/dev/null || true
-              sleep 1
-              SQT=${'$'}(getprop persist.sqt.activated 2>/dev/null | tr -d '\r\n')
-            fi
-            if [ "${'$'}SQT" != "true" ] && [ -x /data/adb/ksu/bin/resetprop ]; then
-              /data/adb/ksu/bin/resetprop -p persist.sqt.activated true 2>/dev/null || true
+            RP=""
+            for C in resetprop /data/adb/ksu/bin/resetprop /data/adb/magisk/resetprop /data/adb/ap/bin/resetprop; do
+              if command -v "${'$'}C" >/dev/null 2>&1 || [ -x "${'$'}C" ]; then RP="${'$'}C"; break; fi
+            done
+            if [ "${'$'}SQT" != "true" ] && [ -n "${'$'}RP" ]; then
+              "${'$'}RP" -p persist.sqt.activated true 2>/dev/null || true
               sleep 1
               SQT=${'$'}(getprop persist.sqt.activated 2>/dev/null | tr -d '\r\n')
             fi
@@ -458,7 +461,8 @@ object S23Ops {
             B=${shq(backupDir)}
             EXP_MODEL=${shq(model)}
             ABL_BUILD=${shq(profile.ablBuild)}
-            fail() { echo "${'$'}1"; exit 2; }
+            cleanup() { rm -f "${'$'}B/param_latch_live.img" "${'$'}B/logfs_latch_live.img"; }
+            fail() { echo "${'$'}1"; cleanup; exit 2; }
             [ "${'$'}(id -u)" = "0" ] || fail LATCH_STOPPED_NO_ROOT
             [ "${'$'}(getprop ro.product.model 2>/dev/null | tr -d '\r\n' | cut -d/ -f1 | tr '[:lower:]' '[:upper:]')" = "${'$'}EXP_MODEL" ] || fail LATCH_STOPPED_MODEL
             LOCK=${'$'}(getprop ro.boot.flash.locked 2>/dev/null | tr -d '\r\n')
@@ -469,13 +473,13 @@ object S23Ops {
             case "${'$'}CAP" in ''|*[!0-9]*) fail LATCH_STOPPED_BATTERY_UNKNOWN;; esac
             [ "${'$'}CAP" -ge 50 ] || fail LATCH_STOPPED_LOW_BATTERY
             mkdir -p "${'$'}B" || fail LATCH_STOPPED_NO_BACKUP
+            cleanup
             FREE=${'$'}(df -Pk "${'$'}B" 2>/dev/null | awk 'NR==2 {print ${'$'}4}')
             case "${'$'}FREE" in ''|*[!0-9]*) fail LATCH_STOPPED_SPACE_UNKNOWN;; esac
             [ "${'$'}FREE" -ge 160000 ] || fail LATCH_STOPPED_LOW_SPACE
             PARAM_D=${'$'}(part_path param); part_check param "${'$'}PARAM_D" 2560 || fail LATCH_STOPPED_PARTITION
             LOGFS_D=${'$'}(part_path logfs); part_check logfs "${'$'}LOGFS_D" 16384 || fail LATCH_STOPPED_PARTITION
             trap '' HUP INT TERM PIPE
-            rm -f "${'$'}B/param_latch_live.img" "${'$'}B/logfs_latch_live.img"
             dd if="${'$'}PARAM_D" of="${'$'}B/param_latch_live.img" bs=4096 count=2560 2>/dev/null || fail LATCH_STOPPED_READ_PARAM
             dd if="${'$'}LOGFS_D" of="${'$'}B/logfs_latch_live.img" bs=4096 count=16384 2>/dev/null || fail LATCH_STOPPED_READ_LOGFS
             [ "${'$'}(stat -c %s "${'$'}B/param_latch_live.img" 2>/dev/null || wc -c < "${'$'}B/param_latch_live.img")" = "${'$'}(( 2560 * 4096 ))" ] || fail LATCH_STOPPED_READ_PARAM
@@ -512,11 +516,20 @@ object S23Ops {
         for ((idx, _) in logfsBlocks) {
             rollbackLines.append("rollback_block \"${'$'}LOGFS_D\" $idx \"${'$'}B/logfs_before_latch.img\"\n")
         }
+        val checkLines = StringBuilder()
+        for ((idx, _) in paramBlocks) {
+            checkLines.append("check_backup param \"${'$'}PARAM_D\" $idx \"${'$'}B/param_before_latch.img\" || fail LATCH_STOPPED_BACKUP_STALE\n")
+        }
+        for ((idx, _) in logfsBlocks) {
+            checkLines.append("check_backup logfs \"${'$'}LOGFS_D\" $idx \"${'$'}B/logfs_before_latch.img\" || fail LATCH_STOPPED_BACKUP_STALE\n")
+        }
         val script = """
             $PART_RESOLVE
             B=${shq(backupDir)}
             EXP_MODEL=${shq(model)}
             ABL_BUILD=${shq(profile.ablBuild)}
+            PARAM_BYTES=10485760
+            LOGFS_BYTES=67108864
             WRITES_STARTED=0
             ROLLBACK_FAILED=0
             rollback_block() {
@@ -548,7 +561,19 @@ object S23Ops {
             LOGFS_D=${'$'}(part_path logfs); part_check logfs "${'$'}LOGFS_D" 16384 || fail LATCH_STOPPED_PARTITION
             [ -f "${'$'}B/param_before_latch.img" ] || fail LATCH_STOPPED_NO_BACKUP
             [ -f "${'$'}B/logfs_before_latch.img" ] || fail LATCH_STOPPED_NO_BACKUP
+            [ "${'$'}(stat -c %s "${'$'}B/param_before_latch.img" 2>/dev/null || wc -c < "${'$'}B/param_before_latch.img")" = "${'$'}PARAM_BYTES" ] || fail LATCH_STOPPED_BAD_BACKUP
+            [ "${'$'}(stat -c %s "${'$'}B/logfs_before_latch.img" 2>/dev/null || wc -c < "${'$'}B/logfs_before_latch.img")" = "${'$'}LOGFS_BYTES" ] || fail LATCH_STOPPED_BAD_BACKUP
             trap '' HUP INT TERM PIPE
+            check_backup() {
+              P="${'$'}1"; D="${'$'}2"; IDX="${'$'}3"; BK="${'$'}4"
+              WANT=${'$'}(dd if="${'$'}BK" bs=4096 skip="${'$'}IDX" count=1 2>/dev/null | sha256sum | cut -d' ' -f1)
+              GOT=${'$'}(dd if="${'$'}D" bs=4096 skip="${'$'}IDX" count=1 2>/dev/null | sha256sum | cut -d' ' -f1)
+              if [ -z "${'$'}WANT" ] || [ "${'$'}GOT" != "${'$'}WANT" ]; then
+                echo "LATCH_STOPPED_BACKUP_STALE=${'$'}P:${'$'}IDX"
+                return 1
+              fi
+              return 0
+            }
             write_block() {
               P="${'$'}1"; D="${'$'}2"; IDX="${'$'}3"; F="${'$'}4"; BK="${'$'}5"
               [ -f "${'$'}F" ] || { echo "LATCH_STOPPED_BLOCK_FILE=${'$'}P:${'$'}IDX"; return 1; }
@@ -569,6 +594,7 @@ object S23Ops {
               echo "LATCH_BLOCK_GOOD=${'$'}P:${'$'}IDX"
               return 0
             }
+            $checkLines
             WRITES_STARTED=1
             $lines
             sync

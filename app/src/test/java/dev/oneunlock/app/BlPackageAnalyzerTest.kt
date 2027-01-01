@@ -178,6 +178,31 @@ class BlPackageAnalyzerTest {
     }
 
     @Test
+    fun inspectsTarWithLegacyLz4UefiImg() {
+        val uefi = byteArrayOf(0x7f, 'E'.code.toByte(), 'L'.code.toByte(), 'F'.code.toByte()) + ByteArray(60) + gzip(dxeCore())
+        fun le32(v: Int) = byteArrayOf(
+            (v and 0xff).toByte(), ((v ushr 8) and 0xff).toByte(),
+            ((v ushr 16) and 0xff).toByte(), ((v ushr 24) and 0xff).toByte()
+        )
+        val legacy = ByteArrayOutputStream().apply {
+            write(byteArrayOf(0x02, 0x21, 0x4c, 0x18))
+            write(le32(0x80000000.toInt() or uefi.size))
+            write(uefi)
+        }.toByteArray()
+        val tar = buildTar(mapOf("abl.elf" to minimalElf(), "uefi.img" to legacy))
+        val file = File.createTempFile("oneunlock-bl", ".tar.md5")
+        try {
+            file.writeBytes(tar)
+            val result = BlPackageAnalyzer.inspect(file)
+            assertEquals(result.detail, LoadPathStatus.VERIFIED, result.loadPath)
+            assertEquals(PayloadBuilder.sha256Hex(uefi), result.uefiSha256)
+            assertEquals(uefi.size, result.uefiSize)
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
     fun rejectsInputWithoutAbl() {
         val tar = buildTar(mapOf("uefi.elf" to minimalElf()))
         val file = File.createTempFile("oneunlock-bl", ".tar.md5")
