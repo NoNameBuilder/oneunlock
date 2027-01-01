@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ack_text">J’ai sauvegardé mes données, supprimé les comptes Google et Samsung, mis le verrouillage d’écran sur Aucun et désactivé Auto Blocker.</string>
+    <string name="ack_text">J’ai sauvegardé mes données, supprimé les comptes Google et Samsung, mis le verrouillage d’écran sur Aucun, désactivé Auto Blocker (y compris la réactivation automatique), vérifié que Knox Guard est Completed et écarté les mises à jour en attente.</string>
     <string name="action_failed">L’action a échoué : %1$s</string>
     <string name="backup_failed">Échec de la sauvegarde</string>
     <string name="backup_running">sauvegarde…</string>
@@ -43,7 +43,7 @@
     <string name="fw_original">Verrouillé · Origine</string>
     <string name="fw_unknown">Verrouillé · Firmware inconnu</string>
     <string name="fw_unlocked">Déverrouillé</string>
-    <string name="gate_ack">Données sauvegardées, comptes supprimés, verrouillage Aucun, Auto Blocker désactivé</string>
+    <string name="gate_ack">Données sauvegardées, comptes supprimés, étapes de sécurité confirmées</string>
     <string name="gate_ack_confirmed">confirmé par vous</string>
     <string name="gate_ack_todo">cochez la case à l’étape 4</string>
     <string name="gate_backup">La sauvegarde toolsfv correspond à la partition active</string>
@@ -57,7 +57,6 @@
     <string name="gate_no_backup">pas encore de sauvegarde</string>
     <string name="gate_no_payload">aucune charge créée pour cet appareil</string>
     <string name="gate_oem">Déverrouillage OEM activé (octet 01)</string>
-    <string name="gate_ota">Aucune mise à jour OTA ou recovery en attente</string>
     <string name="gate_payload">Charge vérifiée sur le disque</string>
     <string name="gate_root">Shell root (uid=0)</string>
     <string name="gate_space">Assez d’espace libre pour les sauvegardes</string>
@@ -177,9 +176,6 @@
     <string name="write_restored">ÉCRITURE DIFFÉRENTE — le toolsfv d’origine a été restauré et vérifié. Ne redémarrez pas avant d’avoir lu le journal.</string>
     <string name="write_stopped">ÉCRITURE ARRÊTÉE — rien n’a été écrit. Voir le journal.</string>
     <string name="write_writing">ÉCRITURE… ne redémarrez pas et n’éteignez pas</string>
-    <string name="gate_screen_lock">Verrouillage d\'écran sur None</string>
-    <string name="gate_auto_blocker">Auto Blocker désactivé</string>
-    <string name="gate_knox">Knox Guard sur Completed</string>
     <string name="btn_export_backup">Exporter la sauvegarde</string>
     <string name="btn_import_backup">Importer la sauvegarde</string>
     <string name="btn_copy_backup_sha">Copier l\'empreinte</string>
@@ -210,11 +206,7 @@
     <string name="hint_backup">Relancez la sauvegarde ; elle doit correspondre au toolsfv actuel.</string>
     <string name="hint_backup_reverify">Touchez Sauvegarder pour enregistrer l\'empreinte vérifiée.</string>
     <string name="hint_space">Libérez de l\'espace et relancez les vérifications.</string>
-    <string name="hint_ota">Terminez ou annulez les mises à jour en attente et supprimez la commande recovery, puis redémarrez.</string>
-    <string name="hint_screen_lock">Réglez le verrouillage de l\'écran sur None dans les paramètres de sécurité.</string>
-    <string name="hint_auto_blocker">Désactivez Auto Blocker dans Sécurité et confidentialité.</string>
-    <string name="hint_knox">Knox Guard doit être Completed ; n\'écrivez pas tant qu\'il est actif.</string>
-    <string name="hint_ack">Cochez la case de confirmation à l\'étape 4.</string>
+    <string name="hint_ack">Confirmez les étapes de sécurité et cochez la case à l’étape 4.</string>
     <string name="hint_locked">Le bootloader doit indiquer verrouillé ; n\'écrivez pas dans un état inconnu ou déverrouillé.</string>
     <string name="hint_firmware">Revenez au firmware stock d\'origine avant d\'écrire.</string>
     <string name="gate_tools_missing">missing: %1$s</string>
@@ -234,10 +226,6 @@
     <string name="gate_backup2_mismatch">secondary backup does not match live toolsfv</string>
     <string name="gate_backup2_size">secondary backup size differs from partition</string>
     <string name="gate_backup2_match">sha256 %1$s… matches current toolsfv</string>
-    <string name="gate_ota_detail">%1$d pending update file(s)</string>
-    <string name="gate_screen_lock_detail">CredentialType=%1$s</string>
-    <string name="gate_auto_blocker_detail">main=%1$s auto=%2$s strict=%3$s</string>
-    <string name="gate_knox_detail">knox.kg.state=%1$s</string>
     <string name="gate_locked_detail">flash.locked=%1$s unlocked=%2$s</string>
     <string name="gate_firmware_detail">%1$s · build=%2$s loader=%3$s</string>
     <string name="dry_run_missing">missing</string>

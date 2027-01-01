@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ack_text">Fiz backup dos dados, removi as contas Google e Samsung, defini o bloqueio de tela como Nenhum e desativei o Auto Blocker.</string>
+    <string name="ack_text">Fiz backup dos dados, removi as contas Google e Samsung, defini o bloqueio de tela como Nenhum, desativei o Auto Blocker (incluindo a reativação automática), confirmei que o Knox Guard está Completed e limpei atualizações pendentes.</string>
     <string name="action_failed">A ação falhou: %1$s</string>
     <string name="backup_failed">Falha no backup</string>
     <string name="backup_running">fazendo backup…</string>
@@ -43,7 +43,7 @@
     <string name="fw_original">Bloqueado · Original</string>
     <string name="fw_unknown">Bloqueado · Firmware desconhecido</string>
     <string name="fw_unlocked">Desbloqueado</string>
-    <string name="gate_ack">Dados copiados, contas removidas, bloqueio Nenhum, Auto Blocker desativado</string>
+    <string name="gate_ack">Dados copiados, contas removidas, etapas de segurança confirmadas</string>
     <string name="gate_ack_confirmed">confirmado por você</string>
     <string name="gate_ack_todo">marque a caixa no passo 4</string>
     <string name="gate_backup">O backup do toolsfv confere com a partição ativa</string>
@@ -57,7 +57,6 @@
     <string name="gate_no_backup">ainda sem backup</string>
     <string name="gate_no_payload">nenhuma carga criada para este dispositivo</string>
     <string name="gate_oem">Desbloqueio OEM ativado (byte 01)</string>
-    <string name="gate_ota">Nenhuma atualização OTA ou recovery pendente</string>
     <string name="gate_payload">Carga verificada no disco</string>
     <string name="gate_root">Shell root (uid=0)</string>
     <string name="gate_space">Espaço livre suficiente para backups</string>
@@ -177,9 +176,6 @@
     <string name="write_restored">GRAVAÇÃO DIFERENTE — o toolsfv original foi restaurado do backup e verificado. Não reinicie até ler o registro.</string>
     <string name="write_stopped">GRAVAÇÃO INTERROMPIDA — nada foi gravado. Veja o registro.</string>
     <string name="write_writing">GRAVANDO… não reinicie nem desligue</string>
-    <string name="gate_screen_lock">Bloqueio de tela em None</string>
-    <string name="gate_auto_blocker">Auto Blocker desativado</string>
-    <string name="gate_knox">Knox Guard em Completed</string>
     <string name="btn_export_backup">Exportar backup</string>
     <string name="btn_import_backup">Importar backup</string>
     <string name="btn_copy_backup_sha">Copiar soma de verificação</string>
@@ -210,11 +206,7 @@
     <string name="hint_backup">Execute o backup novamente; ele deve corresponder ao toolsfv atual.</string>
     <string name="hint_backup_reverify">Toque em Fazer backup para salvar a soma de verificação.</string>
     <string name="hint_space">Libere espaço de armazenamento e execute as verificações novamente.</string>
-    <string name="hint_ota">Conclua ou cancele atualizações pendentes e remova o comando de recovery, depois reinicie.</string>
-    <string name="hint_screen_lock">Defina o bloqueio de tela como None nas configurações de segurança.</string>
-    <string name="hint_auto_blocker">Desative o Auto Blocker em Segurança e privacidade.</string>
-    <string name="hint_knox">O Knox Guard deve estar Completed; não grave enquanto estiver ativo.</string>
-    <string name="hint_ack">Marque a caixa de confirmação no passo 4.</string>
+    <string name="hint_ack">Confirme as etapas de segurança e marque a caixa no passo 4.</string>
     <string name="hint_locked">O bootloader deve informar bloqueado; não grave em estado desconhecido ou desbloqueado.</string>
     <string name="hint_firmware">Volte ao firmware stock original antes de gravar.</string>
     <string name="gate_tools_missing">missing: %1$s</string>
@@ -234,10 +226,6 @@
     <string name="gate_backup2_mismatch">secondary backup does not match live toolsfv</string>
     <string name="gate_backup2_size">secondary backup size differs from partition</string>
     <string name="gate_backup2_match">sha256 %1$s… matches current toolsfv</string>
-    <string name="gate_ota_detail">%1$d pending update file(s)</string>
-    <string name="gate_screen_lock_detail">CredentialType=%1$s</string>
-    <string name="gate_auto_blocker_detail">main=%1$s auto=%2$s strict=%3$s</string>
-    <string name="gate_knox_detail">knox.kg.state=%1$s</string>
     <string name="gate_locked_detail">flash.locked=%1$s unlocked=%2$s</string>
     <string name="gate_firmware_detail">%1$s · build=%2$s loader=%3$s</string>
     <string name="dry_run_missing">missing</string>

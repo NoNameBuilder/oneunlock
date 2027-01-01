@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ack_text">Ich habe meine Daten gesichert, Google- und Samsung-Konten entfernt, die Bildschirmsperre auf Keine gesetzt und Auto Blocker deaktiviert.</string>
+    <string name="ack_text">Ich habe meine Daten gesichert, Google- und Samsung-Konten entfernt, die Bildschirmsperre auf Keine gesetzt, Auto Blocker (inkl. automatischer Reaktivierung) deaktiviert, bestätigt, dass Knox Guard Completed ist, und ausstehende Updates bereinigt.</string>
     <string name="action_failed">Aktion fehlgeschlagen: %1$s</string>
     <string name="backup_failed">Sicherung fehlgeschlagen</string>
     <string name="backup_running">Sicherung läuft…</string>
@@ -43,7 +43,7 @@
     <string name="fw_original">Gesperrt · Original</string>
     <string name="fw_unknown">Gesperrt · Firmware unbekannt</string>
     <string name="fw_unlocked">Entsperrt</string>
-    <string name="gate_ack">Daten gesichert, Konten entfernt, Bildschirmsperre Keine, Auto Blocker aus</string>
+    <string name="gate_ack">Daten gesichert, Konten entfernt, Sicherheitsschritte bestätigt</string>
     <string name="gate_ack_confirmed">von dir bestätigt</string>
     <string name="gate_ack_todo">Haken in Schritt 4 setzen</string>
     <string name="gate_backup">toolsfv-Sicherung entspricht der aktiven Partition</string>
@@ -57,7 +57,6 @@
     <string name="gate_no_backup">noch keine Sicherung</string>
     <string name="gate_no_payload">keine Nutzlast für dieses Gerät erstellt</string>
     <string name="gate_oem">OEM-Entsperrung aktiviert (Byte 01)</string>
-    <string name="gate_ota">Kein ausstehendes OTA- oder Recovery-Update</string>
     <string name="gate_payload">Nutzlast auf dem Speicher geprüft</string>
     <string name="gate_root">Root-Shell (uid=0)</string>
     <string name="gate_space">Genug freier Speicher für Sicherungen</string>
@@ -177,9 +176,6 @@
     <string name="write_restored">SCHREIBEN WEICHT AB — das Original-toolsfv wurde aus der Sicherung wiederhergestellt und geprüft. Nicht neu starten, bevor du das Protokoll liest.</string>
     <string name="write_stopped">SCHREIBEN GESTOPPT — nichts wurde geschrieben. Siehe Protokoll.</string>
     <string name="write_writing">SCHREIBEN… nicht neu starten oder ausschalten</string>
-    <string name="gate_screen_lock">Sperrbildschirm ist None</string>
-    <string name="gate_auto_blocker">Auto Blocker ist aus</string>
-    <string name="gate_knox">Knox Guard ist Completed</string>
     <string name="btn_export_backup">Backup exportieren</string>
     <string name="btn_import_backup">Backup importieren</string>
     <string name="btn_copy_backup_sha">Prüfsumme kopieren</string>
@@ -210,11 +206,7 @@
     <string name="hint_backup">Führe Backup erneut aus; das Backup muss zu toolsfv passen.</string>
     <string name="hint_backup_reverify">Tippe auf Backup, um die verifizierte Prüfsumme zu speichern.</string>
     <string name="hint_space">Gib Speicher frei und führe die Prüfungen erneut aus.</string>
-    <string name="hint_ota">Schließe ausstehende Updates ab oder brich sie ab, entferne den Recovery-Befehl und starte neu.</string>
-    <string name="hint_screen_lock">Stelle die Bildschirmsperre in den Sicherheitseinstellungen auf None.</string>
-    <string name="hint_auto_blocker">Schalte Auto Blocker in den Einstellungen für Sicherheit und Datenschutz aus.</string>
-    <string name="hint_knox">Knox Guard muss Completed sein; nicht schreiben, solange es aktiv ist.</string>
-    <string name="hint_ack">Aktiviere das Bestätigungsfeld in Schritt 4.</string>
+    <string name="hint_ack">Bestätige die Sicherheitsschritte und setze den Haken in Schritt 4.</string>
     <string name="hint_locked">Der Bootloader muss gesperrt melden; nicht in unbekanntem oder entsperrtem Zustand schreiben.</string>
     <string name="hint_firmware">Kehre vor dem Schreiben zur ursprünglichen Stock-Firmware zurück.</string>
     <string name="gate_tools_missing">missing: %1$s</string>
@@ -234,10 +226,6 @@
     <string name="gate_backup2_mismatch">secondary backup does not match live toolsfv</string>
     <string name="gate_backup2_size">secondary backup size differs from partition</string>
     <string name="gate_backup2_match">sha256 %1$s… matches current toolsfv</string>
-    <string name="gate_ota_detail">%1$d pending update file(s)</string>
-    <string name="gate_screen_lock_detail">CredentialType=%1$s</string>
-    <string name="gate_auto_blocker_detail">main=%1$s auto=%2$s strict=%3$s</string>
-    <string name="gate_knox_detail">knox.kg.state=%1$s</string>
     <string name="gate_locked_detail">flash.locked=%1$s unlocked=%2$s</string>
     <string name="gate_firmware_detail">%1$s · build=%2$s loader=%3$s</string>
     <string name="dry_run_missing">missing</string>

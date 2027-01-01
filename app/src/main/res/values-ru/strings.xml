@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ack_text">Я сохранил данные, удалил аккаунты Google и Samsung, отключил блокировку экрана и Auto Blocker.</string>
+    <string name="ack_text">Я сохранил данные, удалил аккаунты Google и Samsung, установил блокировку экрана None, отключил Auto Blocker (включая автоматическое включение), убедился, что Knox Guard — Completed, и очистил ожидающие обновления.</string>
     <string name="action_failed">Действие не выполнено: %1$s</string>
     <string name="backup_failed">Ошибка сохранения копии</string>
     <string name="backup_running">сохранение…</string>
@@ -43,7 +43,7 @@
     <string name="fw_original">Заблокирован · Оригинальная прошивка</string>
     <string name="fw_unknown">Заблокирован · Прошивка неизвестна</string>
     <string name="fw_unlocked">Разблокирован</string>
-    <string name="gate_ack">Данные сохранены, аккаунты удалены, блокировка экрана отключена, Auto Blocker выключен</string>
+    <string name="gate_ack">Данные сохранены, аккаунты удалены, шаги безопасности подтверждены</string>
     <string name="gate_ack_confirmed">подтверждено вами</string>
     <string name="gate_ack_todo">отметьте флажок на шаге 4</string>
     <string name="gate_backup">Копия toolsfv совпадает с текущим разделом</string>
@@ -57,7 +57,6 @@
     <string name="gate_no_backup">копии ещё нет</string>
     <string name="gate_no_payload">нагрузка для этого устройства не собрана</string>
     <string name="gate_oem">OEM-разблокировка включена (байт 01)</string>
-    <string name="gate_ota">Нет ожидающего OTA- или recovery-обновления</string>
     <string name="gate_payload">Нагрузка проверена на диске</string>
     <string name="gate_root">Root-оболочка (uid=0)</string>
     <string name="gate_space">Достаточно места для копий</string>
@@ -177,9 +176,6 @@
     <string name="write_restored">ЗАПИСЬ ОТЛИЧАЕТСЯ — исходный toolsfv восстановлен из копии и проверен. Не перезагружайте, пока не прочитаете журнал.</string>
     <string name="write_stopped">ЗАПИСЬ ОСТАНОВЛЕНА — ничего не записано. См. журнал.</string>
     <string name="write_writing">ЗАПИСЬ… не перезагружайте и не выключайте</string>
-    <string name="gate_screen_lock">Блокировка экрана — None</string>
-    <string name="gate_auto_blocker">Auto Blocker выключен</string>
-    <string name="gate_knox">Knox Guard — Completed</string>
     <string name="btn_export_backup">Экспорт резервной копии</string>
     <string name="btn_import_backup">Импорт резервной копии</string>
     <string name="btn_copy_backup_sha">Копировать контрольную сумму</string>
@@ -210,11 +206,7 @@
     <string name="hint_backup">Запустите резервное копирование снова; копия должна совпадать с текущим toolsfv.</string>
     <string name="hint_backup_reverify">Нажмите «Создать резервную копию», чтобы сохранить проверенную контрольную сумму.</string>
     <string name="hint_space">Освободите место и запустите проверки снова.</string>
-    <string name="hint_ota">Завершите или отмените ожидающие обновления, удалите команду recovery и перезагрузитесь.</string>
-    <string name="hint_screen_lock">Установите блокировку экрана None в настройках безопасности.</string>
-    <string name="hint_auto_blocker">Отключите Auto Blocker в разделе «Безопасность и конфиденциальность».</string>
-    <string name="hint_knox">Knox Guard должен быть Completed; не записывайте, пока он активен.</string>
-    <string name="hint_ack">Отметьте подтверждение на шаге 4.</string>
+    <string name="hint_ack">Подтвердите шаги безопасности и отметьте флажок на шаге 4.</string>
     <string name="hint_locked">Загрузчик должен сообщать «заблокирован»; не записывайте в неизвестном или разблокированном состоянии.</string>
     <string name="hint_firmware">Вернитесь к исходной стоковой прошивке перед записью.</string>
     <string name="gate_tools_missing">missing: %1$s</string>
@@ -234,10 +226,6 @@
     <string name="gate_backup2_mismatch">secondary backup does not match live toolsfv</string>
     <string name="gate_backup2_size">secondary backup size differs from partition</string>
     <string name="gate_backup2_match">sha256 %1$s… matches current toolsfv</string>
-    <string name="gate_ota_detail">%1$d pending update file(s)</string>
-    <string name="gate_screen_lock_detail">CredentialType=%1$s</string>
-    <string name="gate_auto_blocker_detail">main=%1$s auto=%2$s strict=%3$s</string>
-    <string name="gate_knox_detail">knox.kg.state=%1$s</string>
     <string name="gate_locked_detail">flash.locked=%1$s unlocked=%2$s</string>
     <string name="gate_firmware_detail">%1$s · build=%2$s loader=%3$s</string>
     <string name="dry_run_missing">missing</string>

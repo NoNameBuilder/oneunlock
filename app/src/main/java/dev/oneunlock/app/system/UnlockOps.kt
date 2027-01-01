@@ -140,7 +140,7 @@ object UnlockOps {
             echo TARGET_DISTINCT=${'$'}DIST
             echo TOOLSFV_SHA=${'$'}(dd if="${'$'}D" bs=4096 2>/dev/null | sha256sum | cut -d' ' -f1)
             MISS=""
-            for T in dd blockdev sha256sum od sync readlink stat cut tr wc awk df mv mkdir head cat ls tail id getprop dumpsys settings cmd resetprop; do
+            for T in dd blockdev sha256sum od sync readlink stat cut tr wc awk df mv mkdir head cat ls tail id getprop cmd resetprop; do
               command -v "${'$'}T" >/dev/null 2>&1 || MISS="${'$'}MISS ${'$'}T"
             done
             if [ -z "${'$'}MISS" ]; then echo TOOLS_OK=1; else echo TOOLS_OK=0; fi
@@ -150,11 +150,6 @@ object UnlockOps {
             echo DF_FREE_KB=${'$'}{FREE:-0}
             echo BAT_CAP=${'$'}(cat /sys/class/power_supply/battery/capacity 2>/dev/null || echo -1)
             echo BAT_STATUS=${'$'}(cat /sys/class/power_supply/battery/status 2>/dev/null || echo unknown)
-            echo KNOX_KG=${'$'}(getprop knox.kg.state 2>/dev/null | tr -d '\r')
-            echo LOCK_TYPE=${'$'}(dumpsys lock_settings 2>/dev/null | awk '/CredentialType:/ { sub(/^[^:]*:[ ]*/, ""); print; exit }' | tr -d '\r' | tr '[:lower:]' '[:upper:]')
-            echo AB_MAIN=${'$'}(settings get secure rampart_main_switch_enabled 2>/dev/null | tr -d '\r')
-            echo AB_AUTO=${'$'}(settings get secure rampart_auto_enabled_switch_enabled 2>/dev/null | tr -d '\r')
-            echo AB_STRICT=${'$'}(settings get secure rampart_strict_protection_switch_enabled 2>/dev/null | tr -d '\r')
             if [ -f "${'$'}B/toolsfv-orig.bin" ]; then
               echo BACKUP_SHA=${'$'}(sha256sum "${'$'}B/toolsfv-orig.bin" | cut -d' ' -f1)
               echo BACKUP_SIZE=${'$'}(stat -c %s "${'$'}B/toolsfv-orig.bin" 2>/dev/null || wc -c < "${'$'}B/toolsfv-orig.bin")
@@ -172,12 +167,6 @@ object UnlockOps {
             echo PERSISTENT_PATH=${'$'}PERS
             echo PERSISTENT_BYTE=${'$'}(if [ -n "${'$'}PERS" ]; then tail -c 1 "${'$'}PERS" 2>/dev/null | od -An -tx1 | tr -d ' \n'; fi)
             echo PDB=${'$'}(cmd persistent_data_block status 2>&1 | tr '\n' ';' | head -c 240)
-            OTA=0
-            for X in /data/ota_package /cache/fota /data/fota /data/misc/update_engine; do
-              if [ -d "${'$'}X" ]; then C=${'$'}(ls -A "${'$'}X" 2>/dev/null | wc -l | tr -d ' '); OTA=${'$'}((OTA + C)); fi
-            done
-            if [ -e /cache/recovery/command ]; then OTA=${'$'}((OTA + 1)); fi
-            echo OTA_COUNT=${'$'}OTA
             if [ -f "${'$'}P" ]; then
               echo PAYLOAD_SHA=${'$'}(sha256sum "${'$'}P" | cut -d' ' -f1)
               echo PAYLOAD_SIZE=${'$'}(stat -c %s "${'$'}P" 2>/dev/null || wc -c < "${'$'}P")
@@ -243,23 +232,9 @@ object UnlockOps {
             if [ "${'$'}VB" = "orange" ]; then echo WRITE_STOPPED_UNLOCKED; exit 2; fi
             VBD=${'$'}(getprop ro.boot.vbmeta.device_state 2>/dev/null | tr -d '\r' | tr '[:upper:]' '[:lower:]')
             if [ "${'$'}VBD" = "unlocked" ]; then echo WRITE_STOPPED_UNLOCKED; exit 2; fi
-            KNOX=${'$'}(getprop knox.kg.state 2>/dev/null | tr -d '\r')
-            if [ "${'$'}KNOX" != "Completed" ]; then echo WRITE_STOPPED_KNOX_GUARD; exit 2; fi
-            LOCK_TYPE=${'$'}(dumpsys lock_settings 2>/dev/null | awk '/CredentialType:/ { sub(/^[^:]*:[ ]*/, ""); print; exit }' | tr -d '\r' | tr '[:lower:]' '[:upper:]')
-            if [ "${'$'}LOCK_TYPE" != "NONE" ]; then echo WRITE_STOPPED_SCREEN_LOCK; exit 2; fi
-            AB_MAIN=${'$'}(settings get secure rampart_main_switch_enabled 2>/dev/null | tr -d '\r')
-            AB_AUTO=${'$'}(settings get secure rampart_auto_enabled_switch_enabled 2>/dev/null | tr -d '\r')
-            AB_STRICT=${'$'}(settings get secure rampart_strict_protection_switch_enabled 2>/dev/null | tr -d '\r')
-            if [ "${'$'}AB_MAIN" != "0" ] || [ "${'$'}AB_AUTO" != "0" ] || { [ "${'$'}AB_STRICT" != "0" ] && [ "${'$'}AB_STRICT" != "null" ]; }; then echo WRITE_STOPPED_AUTO_BLOCKER; exit 2; fi
             echo PERSISTENT_PATH=${'$'}PERS
             PB=${'$'}(tail -c 1 "${'$'}PERS" 2>/dev/null | od -An -tx1 | tr -d ' \n')
             if [ "${'$'}PB" != "01" ]; then echo WRITE_STOPPED_OEM_OFF; exit 2; fi
-            OTA=0
-            for X in /data/ota_package /cache/fota /data/fota /data/misc/update_engine; do
-              if [ -d "${'$'}X" ]; then C=${'$'}(ls -A "${'$'}X" 2>/dev/null | wc -l | tr -d ' '); OTA=${'$'}((OTA + C)); fi
-            done
-            if [ -e /cache/recovery/command ]; then OTA=${'$'}((OTA + 1)); fi
-            if [ "${'$'}OTA" != "0" ]; then echo WRITE_STOPPED_OTA_PENDING; exit 2; fi
             REAL=${'$'}(readlink -f "${'$'}D" 2>/dev/null || echo "${'$'}D")
             case "${'$'}REAL" in /dev/block/*) ;; *) echo WRITE_STOPPED_BAD_TARGET; exit 2 ;; esac
             if [ "${'$'}REAL" != "${'$'}EXPECTED_REAL" ]; then echo WRITE_STOPPED_TARGET_CHANGED; exit 2; fi

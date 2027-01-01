@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ack_text">我已备份数据、移除 Google 和三星账户、将屏幕锁定设为无，并关闭了 Auto Blocker。</string>
+    <string name="ack_text">我已备份数据、移除 Google 和三星账户、将屏幕锁定设为无、关闭 Auto Blocker（包括自动重新启用）、确认 Knox Guard 为 Completed，并清理待处理更新。</string>
     <string name="action_failed">操作失败：%1$s</string>
     <string name="backup_failed">备份失败</string>
     <string name="backup_running">正在备份…</string>
@@ -43,7 +43,7 @@
     <string name="fw_original">已锁定 · 原厂固件</string>
     <string name="fw_unknown">已锁定 · 固件未知</string>
     <string name="fw_unlocked">已解锁</string>
-    <string name="gate_ack">已备份数据、移除账户、屏幕锁定设为无、Auto Blocker 已关闭</string>
+    <string name="gate_ack">已备份数据、移除账户并确认安全步骤</string>
     <string name="gate_ack_confirmed">已由你确认</string>
     <string name="gate_ack_todo">请勾选步骤 4 中的复选框</string>
     <string name="gate_backup">toolsfv 备份与当前分区一致</string>
@@ -57,7 +57,6 @@
     <string name="gate_no_backup">尚无备份</string>
     <string name="gate_no_payload">尚未为此设备构建负载</string>
     <string name="gate_oem">OEM 解锁已启用（字节 01）</string>
-    <string name="gate_ota">无待处理的 OTA 或 recovery 更新</string>
     <string name="gate_payload">负载已通过磁盘校验</string>
     <string name="gate_root">Root shell (uid=0)</string>
     <string name="gate_space">有足够空间保存备份</string>
@@ -177,9 +176,6 @@
     <string name="write_restored">写入不一致 — 已从备份恢复并验证原始 toolsfv。阅读日志前请勿重启。</string>
     <string name="write_stopped">写入已停止 — 未写入任何内容。请查看日志。</string>
     <string name="write_writing">正在写入…切勿重启或关机</string>
-    <string name="gate_screen_lock">屏幕锁定为 None</string>
-    <string name="gate_auto_blocker">Auto Blocker 已关闭</string>
-    <string name="gate_knox">Knox Guard 为 Completed</string>
     <string name="btn_export_backup">导出备份</string>
     <string name="btn_import_backup">导入备份</string>
     <string name="btn_copy_backup_sha">复制校验和</string>
@@ -210,11 +206,7 @@
     <string name="hint_backup">请重新备份；备份必须与当前 toolsfv 一致。</string>
     <string name="hint_backup_reverify">点击“备份分区”以保存已验证的校验和。</string>
     <string name="hint_space">请释放存储空间并重新运行检查。</string>
-    <string name="hint_ota">请完成或取消待处理更新，删除 recovery 命令，然后重启。</string>
-    <string name="hint_screen_lock">请在安全设置中将屏幕锁定设为 None。</string>
-    <string name="hint_auto_blocker">请在“安全与隐私”中关闭 Auto Blocker。</string>
-    <string name="hint_knox">Knox Guard 必须为 Completed；激活时不要写入。</string>
-    <string name="hint_ack">请在步骤 4 勾选确认框。</string>
+    <string name="hint_ack">请确认安全步骤并勾选步骤 4 中的复选框。</string>
     <string name="hint_locked">引导程序必须报告已锁定；不要在未知或已解锁状态下写入。</string>
     <string name="hint_firmware">写入前请恢复原始官方固件。</string>
     <string name="gate_tools_missing">missing: %1$s</string>
@@ -234,10 +226,6 @@
     <string name="gate_backup2_mismatch">secondary backup does not match live toolsfv</string>
     <string name="gate_backup2_size">secondary backup size differs from partition</string>
     <string name="gate_backup2_match">sha256 %1$s… matches current toolsfv</string>
-    <string name="gate_ota_detail">%1$d pending update file(s)</string>
-    <string name="gate_screen_lock_detail">CredentialType=%1$s</string>
-    <string name="gate_auto_blocker_detail">main=%1$s auto=%2$s strict=%3$s</string>
-    <string name="gate_knox_detail">knox.kg.state=%1$s</string>
     <string name="gate_locked_detail">flash.locked=%1$s unlocked=%2$s</string>
     <string name="gate_firmware_detail">%1$s · build=%2$s loader=%3$s</string>
     <string name="dry_run_missing">missing</string>

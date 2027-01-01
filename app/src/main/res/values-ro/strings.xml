@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ack_text">Am salvat datele, am eliminat conturile Google și Samsung, am setat blocarea ecranului pe Nicio și am dezactivat Auto Blocker.</string>
+    <string name="ack_text">Am salvat datele, am eliminat conturile Google și Samsung, am setat blocarea ecranului pe Nicio, am dezactivat Auto Blocker (inclusiv reactivarea automată), am confirmat că Knox Guard este Completed și am eliminat actualizările în așteptare.</string>
     <string name="action_failed">Acțiunea a eșuat: %1$s</string>
     <string name="backup_failed">Copia a eșuat</string>
     <string name="backup_running">se salvează…</string>
@@ -43,7 +43,7 @@
     <string name="fw_original">Blocat · Stock original</string>
     <string name="fw_unknown">Blocat · Firmware necunoscut</string>
     <string name="fw_unlocked">Deblocat</string>
-    <string name="gate_ack">Date salvate, conturi eliminate, blocare ecran Nicio, Auto Blocker oprit</string>
+    <string name="gate_ack">Date salvate, conturi eliminate, pașii de securitate confirmați</string>
     <string name="gate_ack_confirmed">confirmat de tine</string>
     <string name="gate_ack_todo">bifează caseta din pasul 4</string>
     <string name="gate_backup">Copia toolsfv corespunde partiției active</string>
@@ -57,7 +57,6 @@
     <string name="gate_no_backup">încă fără copie</string>
     <string name="gate_no_payload">niciun payload construit pentru acest dispozitiv</string>
     <string name="gate_oem">Deblocare OEM activată (octet persistent 01)</string>
-    <string name="gate_ota">Fără actualizare OTA sau recovery în așteptare</string>
     <string name="gate_payload">Payload verificat pe disc</string>
     <string name="gate_root">Shell root (uid=0)</string>
     <string name="gate_space">Spațiu liber suficient pentru copii</string>
@@ -177,9 +176,6 @@
     <string name="write_restored">SCRIERE DIFERITĂ — toolsfv original a fost restaurat din backup și verificat. Nu reporni până nu citești jurnalul.</string>
     <string name="write_stopped">SCRIERE OPRITĂ — nu s-a scris nimic. Vezi jurnalul pentru verificarea eșuată.</string>
     <string name="write_writing">SE SCRIE… nu reporni și nu opri telefonul</string>
-    <string name="gate_screen_lock">Blocarea ecranului este None</string>
-    <string name="gate_auto_blocker">Auto Blocker este oprit</string>
-    <string name="gate_knox">Knox Guard este Completed</string>
     <string name="btn_export_backup">Exportă backupul</string>
     <string name="btn_import_backup">Importă backupul</string>
     <string name="btn_copy_backup_sha">Copiază suma de control</string>
@@ -210,11 +206,7 @@
     <string name="hint_backup">Rulează din nou backupul; trebuie să corespundă toolsfv actual.</string>
     <string name="hint_backup_reverify">Apasă Backup pentru a salva suma de control verificată.</string>
     <string name="hint_space">Eliberează spațiu și rulează din nou verificările.</string>
-    <string name="hint_ota">Finalizează sau anulează actualizările în așteptare și elimină comanda de recovery, apoi repornește.</string>
-    <string name="hint_screen_lock">Setează blocarea ecranului pe None în setările de securitate.</string>
-    <string name="hint_auto_blocker">Oprește Auto Blocker în Securitate și confidențialitate.</string>
-    <string name="hint_knox">Knox Guard trebuie să fie Completed; nu scrie cât timp este activ.</string>
-    <string name="hint_ack">Bifează căsuța de confirmare la pasul 4.</string>
+    <string name="hint_ack">Confirmă pașii de securitate și bifează caseta din pasul 4.</string>
     <string name="hint_locked">Bootloaderul trebuie să raporteze blocat; nu scrie în stare necunoscută sau deblocată.</string>
     <string name="hint_firmware">Revino la firmware-ul stock original înainte de a scrie.</string>
     <string name="gate_tools_missing">missing: %1$s</string>
@@ -234,10 +226,6 @@
     <string name="gate_backup2_mismatch">secondary backup does not match live toolsfv</string>
     <string name="gate_backup2_size">secondary backup size differs from partition</string>
     <string name="gate_backup2_match">sha256 %1$s… matches current toolsfv</string>
-    <string name="gate_ota_detail">%1$d pending update file(s)</string>
-    <string name="gate_screen_lock_detail">CredentialType=%1$s</string>
-    <string name="gate_auto_blocker_detail">main=%1$s auto=%2$s strict=%3$s</string>
-    <string name="gate_knox_detail">knox.kg.state=%1$s</string>
     <string name="gate_locked_detail">flash.locked=%1$s unlocked=%2$s</string>
     <string name="gate_firmware_detail">%1$s · build=%2$s loader=%3$s</string>
     <string name="dry_run_missing">missing</string>

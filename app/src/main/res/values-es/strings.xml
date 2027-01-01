@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ack_text">He copiado mis datos, quitado las cuentas de Google y Samsung, puesto el bloqueo de pantalla en Ninguno y desactivado Auto Blocker.</string>
+    <string name="ack_text">He copiado mis datos, quitado las cuentas de Google y Samsung, puesto el bloqueo de pantalla en Ninguno, desactivado Auto Blocker (incluida la reactivación automática), confirmado que Knox Guard está Completed y eliminado las actualizaciones pendientes.</string>
     <string name="action_failed">La acción falló: %1$s</string>
     <string name="backup_failed">Falló la copia</string>
     <string name="backup_running">copiando…</string>
@@ -43,7 +43,7 @@
     <string name="fw_original">Bloqueado · Original</string>
     <string name="fw_unknown">Bloqueado · Firmware desconocido</string>
     <string name="fw_unlocked">Desbloqueado</string>
-    <string name="gate_ack">Datos copiados, cuentas quitadas, bloqueo Ninguno, Auto Blocker desactivado</string>
+    <string name="gate_ack">Datos copiados, cuentas quitadas, pasos de seguridad confirmados</string>
     <string name="gate_ack_confirmed">confirmado por ti</string>
     <string name="gate_ack_todo">marca la casilla del paso 4</string>
     <string name="gate_backup">La copia de toolsfv coincide con la partición activa</string>
@@ -57,7 +57,6 @@
     <string name="gate_no_backup">aún sin copia</string>
     <string name="gate_no_payload">no se ha creado carga para este dispositivo</string>
     <string name="gate_oem">Desbloqueo OEM activado (byte 01)</string>
-    <string name="gate_ota">Sin OTA ni actualización de recovery pendiente</string>
     <string name="gate_payload">Carga verificada en disco</string>
     <string name="gate_root">Shell root (uid=0)</string>
     <string name="gate_space">Suficiente espacio libre para copias</string>
@@ -177,9 +176,6 @@
     <string name="write_restored">ESCRITURA DIFIERE — se restauró el toolsfv original y se verificó. No reinicies hasta leer el registro.</string>
     <string name="write_stopped">ESCRITURA DETENIDA — no se escribió nada. Mira el registro.</string>
     <string name="write_writing">ESCRIBIENDO… no reinicies ni apagues</string>
-    <string name="gate_screen_lock">Bloqueo de pantalla en None</string>
-    <string name="gate_auto_blocker">Auto Blocker desactivado</string>
-    <string name="gate_knox">Knox Guard en Completed</string>
     <string name="btn_export_backup">Exportar copia</string>
     <string name="btn_import_backup">Importar copia</string>
     <string name="btn_copy_backup_sha">Copiar suma de control</string>
@@ -210,11 +206,7 @@
     <string name="hint_backup">Vuelve a ejecutar la copia; debe coincidir con toolsfv actual.</string>
     <string name="hint_backup_reverify">Pulsa el botón de copia para guardar la suma de control verificada.</string>
     <string name="hint_space">Libera espacio de almacenamiento y vuelve a ejecutar las comprobaciones.</string>
-    <string name="hint_ota">Termina o cancela las actualizaciones pendientes y elimina el comando de recuperación, luego reinicia.</string>
-    <string name="hint_screen_lock">Configura el bloqueo de pantalla en None en los ajustes de seguridad.</string>
-    <string name="hint_auto_blocker">Desactiva Auto Blocker en Seguridad y privacidad.</string>
-    <string name="hint_knox">Knox Guard debe estar Completed; no escribas mientras esté activo.</string>
-    <string name="hint_ack">Marca la casilla de confirmación en el paso 4.</string>
+    <string name="hint_ack">Confirma los pasos de seguridad y marca la casilla del paso 4.</string>
     <string name="hint_locked">El bootloader debe informar bloqueado; no escribas en estado desconocido o desbloqueado.</string>
     <string name="hint_firmware">Vuelve al firmware stock original antes de escribir.</string>
     <string name="gate_tools_missing">missing: %1$s</string>
@@ -234,10 +226,6 @@
     <string name="gate_backup2_mismatch">secondary backup does not match live toolsfv</string>
     <string name="gate_backup2_size">secondary backup size differs from partition</string>
     <string name="gate_backup2_match">sha256 %1$s… matches current toolsfv</string>
-    <string name="gate_ota_detail">%1$d pending update file(s)</string>
-    <string name="gate_screen_lock_detail">CredentialType=%1$s</string>
-    <string name="gate_auto_blocker_detail">main=%1$s auto=%2$s strict=%3$s</string>
-    <string name="gate_knox_detail">knox.kg.state=%1$s</string>
     <string name="gate_locked_detail">flash.locked=%1$s unlocked=%2$s</string>
     <string name="gate_firmware_detail">%1$s · build=%2$s loader=%3$s</string>
     <string name="dry_run_missing">missing</string>

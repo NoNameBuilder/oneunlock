@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">OneUnlock</string>
-    <string name="ack_text">I backed up my data, removed Google and Samsung accounts, set screen lock to None and turned Auto Blocker off.</string>
+    <string name="ack_text">I backed up my data, removed Google and Samsung accounts, set screen lock to None, turned Auto Blocker off (including automatic re-enable), confirmed Knox Guard is Completed, and cleared pending updates.</string>
     <string name="action_failed">Action failed: %1$s</string>
     <string name="backup_failed">Backup failed</string>
     <string name="backup_running">backing up…</string>
@@ -44,7 +44,7 @@
     <string name="fw_original">Locked · Original stock</string>
     <string name="fw_unknown">Locked · Firmware unknown</string>
     <string name="fw_unlocked">Unlocked</string>
-    <string name="gate_ack">Data backed up, accounts removed, screen lock None, Auto Blocker off</string>
+    <string name="gate_ack">Data backed up, accounts removed, security steps confirmed</string>
     <string name="gate_ack_confirmed">confirmed by you</string>
     <string name="gate_ack_todo">tick the checkbox in step 4</string>
     <string name="gate_backup">toolsfv backup matches the live partition</string>
@@ -58,7 +58,6 @@
     <string name="gate_no_backup">no backup yet</string>
     <string name="gate_no_payload">no payload built for this device</string>
     <string name="gate_oem">OEM unlocking enabled (OEM unlock byte 01)</string>
-    <string name="gate_ota">No pending OTA or recovery update</string>
     <string name="gate_payload">Payload verified on disk</string>
     <string name="gate_root">Root shell (uid=0)</string>
     <string name="gate_space">Enough free storage for backups</string>
@@ -178,9 +177,6 @@
     <string name="write_restored">WRITE DIFFERS — the original toolsfv was restored from backup and verified. Do not restart until you read the log.</string>
     <string name="write_stopped">WRITE STOPPED — nothing was written. See the log for the failed safety check.</string>
     <string name="write_writing">WRITING… do not restart or power off</string>
-    <string name="gate_screen_lock">Screen lock is None</string>
-    <string name="gate_auto_blocker">Auto Blocker is off</string>
-    <string name="gate_knox">Knox Guard is Completed</string>
     <string name="btn_export_backup">Export backup</string>
     <string name="btn_import_backup">Import backup</string>
     <string name="btn_copy_backup_sha">Copy checksum</string>
@@ -211,11 +207,7 @@
     <string name="hint_backup">Run Back up partitions again; the backup must match the live toolsfv.</string>
     <string name="hint_backup_reverify">Tap Back up partitions to store the verified backup checksum.</string>
     <string name="hint_space">Free storage space and run checks again.</string>
-    <string name="hint_ota">Finish or cancel pending updates and remove the recovery command, then reboot.</string>
-    <string name="hint_screen_lock">Set screen lock to None in security settings.</string>
-    <string name="hint_auto_blocker">Turn Auto Blocker off in Security and privacy settings.</string>
-    <string name="hint_knox">Knox Guard must be Completed; do not write while it is active.</string>
-    <string name="hint_ack">Tick the acknowledgement checkbox in step 4.</string>
+    <string name="hint_ack">Confirm the security steps and tick the checkbox in step 4.</string>
     <string name="hint_locked">Bootloader must report locked; do not write in an unknown or unlocked state.</string>
     <string name="hint_firmware">Return to original stock firmware before writing.</string>
     <string name="gate_tools_missing">missing: %1$s</string>
@@ -235,10 +227,6 @@
     <string name="gate_backup2_mismatch">secondary backup does not match live toolsfv</string>
     <string name="gate_backup2_size">secondary backup size differs from partition</string>
     <string name="gate_backup2_match">sha256 %1$s… matches current toolsfv</string>
-    <string name="gate_ota_detail">%1$d pending update file(s)</string>
-    <string name="gate_screen_lock_detail">CredentialType=%1$s</string>
-    <string name="gate_auto_blocker_detail">main=%1$s auto=%2$s strict=%3$s</string>
-    <string name="gate_knox_detail">knox.kg.state=%1$s</string>
     <string name="gate_locked_detail">flash.locked=%1$s unlocked=%2$s</string>
     <string name="gate_firmware_detail">%1$s · build=%2$s loader=%3$s</string>
     <string name="dry_run_missing">missing</string>

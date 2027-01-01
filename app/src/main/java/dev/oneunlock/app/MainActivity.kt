@@ -1033,7 +1033,7 @@ class MainActivity : AppCompatActivity() {
         val missingTools = raw["TOOLS_MISSING"].orEmpty().trim()
         g.add(Gate(
             getString(R.string.gate_tools), toolsOk,
-            if (toolsOk) "dd, blockdev, sha256sum, od, sync, readlink, stat, cut, tr, wc, awk, df, mv, mkdir, head, cat, ls, id, getprop, dumpsys, settings"
+            if (toolsOk) "dd, blockdev, sha256sum, od, sync, readlink, stat, cut, tr, wc, awk, df, mv, mkdir, head, cat, ls, tail, id, getprop, cmd, resetprop"
             else getString(R.string.gate_tools_missing, missingTools),
             getString(R.string.hint_tools)
         ))
@@ -1142,37 +1142,6 @@ class MainActivity : AppCompatActivity() {
         val freeBytes = freeKb * 1024L
         val needBytes = maxOf(64L * 1024 * 1024, targetSize * 2)
         g.add(Gate(getString(R.string.gate_space), freeBytes >= needBytes, "free=" + humanSize(freeBytes) + " · need=" + humanSize(needBytes), getString(R.string.hint_space)))
-
-        val otaCount = raw["OTA_COUNT"]?.toIntOrNull() ?: -1
-        g.add(Gate(
-            getString(R.string.gate_ota), otaCount == 0,
-            if (otaCount < 0) "?" else getString(R.string.gate_ota_detail, otaCount),
-            getString(R.string.hint_ota)
-        ))
-
-        val lockType = raw["LOCK_TYPE"].orEmpty()
-        g.add(Gate(
-            getString(R.string.gate_screen_lock), lockType == "NONE",
-            getString(R.string.gate_screen_lock_detail, lockType.ifBlank { "?" }),
-            getString(R.string.hint_screen_lock)
-        ))
-
-        val abMain = raw["AB_MAIN"].orEmpty()
-        val abAuto = raw["AB_AUTO"].orEmpty()
-        val abStrict = raw["AB_STRICT"].orEmpty()
-        val abOk = abMain == "0" && abAuto == "0" && (abStrict == "0" || abStrict == "null")
-        g.add(Gate(
-            getString(R.string.gate_auto_blocker), abOk,
-            getString(R.string.gate_auto_blocker_detail, abMain.ifBlank { "?" }, abAuto.ifBlank { "?" }, abStrict.ifBlank { "?" }),
-            getString(R.string.hint_auto_blocker)
-        ))
-
-        val knoxKg = raw["KNOX_KG"].orEmpty()
-        g.add(Gate(
-            getString(R.string.gate_knox), knoxKg == "Completed",
-            getString(R.string.gate_knox_detail, knoxKg.ifBlank { "?" }),
-            getString(R.string.hint_knox)
-        ))
 
         g.add(Gate(
             getString(R.string.gate_ack), acked,
