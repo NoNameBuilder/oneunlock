@@ -230,4 +230,102 @@
     <string name="gate_locked_detail">flash.locked=%1$s unlocked=%2$s</string>
     <string name="gate_firmware_detail">%1$s · build=%2$s loader=%3$s</string>
     <string name="dry_run_missing">missing</string>
+
+    <string name="s23_title">S23 unlock chain</string>
+    <string name="s23_status_intro">Galaxy S23 toolsfv chain: writes an older signed UEFI, a custom toolsfv with DYI3 LinuxLoader, and a patched uefivarstore, then installs the quest_param latch. Import the two Samsung BL packages below.</string>
+    <string name="s23_warning">S23 chain: only SM-S918B on S918BXXSAFZF5 is hardware-confirmed. SM-S911B and SM-S916B use ported profiles and are experimental. Never flash Samsung BL files or stock partitions after this chain is active. Unlocking wipes all data.</string>
+    <string name="s23_ack_text">I understand this writes the uefi, toolsfv, uefivarstore, param and logfs partitions, can brick the phone and wipes all data at unlock. I have root and a backup.</string>
+    <string name="btn_s23_pick_uefi">Import UEFI BL package</string>
+    <string name="btn_s23_pick_abl">Import ABL (DYI3) BL package</string>
+    <string name="btn_s23_checks">Run S23 checks</string>
+    <string name="btn_s23_backup">Back up S23 partitions</string>
+    <string name="btn_s23_prepare">Write UEFI + toolsfv + varstore, reboot</string>
+    <string name="btn_s23_unlock">Install quest_param latch, reboot</string>
+    <string name="btn_s23_restore_full">Restore full toolsfv (Odin)</string>
+    <string name="btn_s23_export_backup">Export S23 backup</string>
+    <string name="btn_s23_import_backup">Import S23 backup</string>
+    <string name="s23_build_ready">Built %1$s images: UEFI %2$s…, min toolsfv %3$s…, full %4$s…</string>
+    <string name="s23_no_images">No S23 images built yet. Import the UEFI and ABL BL packages.</string>
+    <string name="s23_stage_need_images">Step 1: import the UEFI BL package and the ABL (DYI3) BL package.</string>
+    <string name="s23_stage_prepare">Step 2: run checks, back up partitions, then write UEFI + toolsfv + uefivarstore and reboot with user_quefi_quest.</string>
+    <string name="s23_stage_unlock">Step 3: the phone booted DYI3 while locked. Run checks, install the quest_param latch, and reboot normally.</string>
+    <string name="s23_stage_wait_mode">Step 4: enable OEM unlocking in Developer options, then enter Device Unlock Mode (power off, hold Vol Up + Vol Down while connecting USB) and confirm. Then tap Verify unlock state.</string>
+    <string name="s23_stage_unlocked">Step 5: the phone is unlocked. Restore the full toolsfv so Download/Odin mode works again.</string>
+    <string name="s23_stage_done">S23 chain complete: unlocked and full toolsfv restored.</string>
+    <string name="s23_stage_blocked">This S23 build is blocked before writing. The app can still build and inspect the images.</string>
+    <string name="s23_backup_running">Backing up S23 partitions…</string>
+    <string name="s23_backup_ok">S23 backup verified: %1$d partitions saved.</string>
+    <string name="s23_backup_failed">S23 backup failed: %1$s</string>
+    <string name="s23_prepare_running">Writing UEFI, toolsfv, uefivarstore and Kparam…</string>
+    <string name="s23_prepare_ok">S23 prepare complete. Reboot with user_quefi_quest now.</string>
+    <string name="s23_prepare_failed">S23 prepare stopped: %1$s</string>
+    <string name="s23_unlock_running">Writing minimal toolsfv and installing quest_param latch…</string>
+    <string name="s23_unlock_ok">quest_param latch installed. Reboot normally, then enable OEM unlocking and enter Device Unlock Mode.</string>
+    <string name="s23_unlock_failed">S23 unlock step stopped: %1$s</string>
+    <string name="s23_latch_running">Patching param and logfs latch…</string>
+    <string name="s23_latch_ok">Latch written and verified. Reboot normally now.</string>
+    <string name="s23_latch_failed">Latch failed: %1$s</string>
+    <string name="s23_full_running">Writing full toolsfv…</string>
+    <string name="s23_full_ok">Full toolsfv written and verified. Odin is available again.</string>
+    <string name="s23_full_failed">Full toolsfv write stopped: %1$s</string>
+    <string name="s23_reboot_title">Reboot now?</string>
+    <string name="s23_reboot_msg">The S23 prepare step is complete. Reboot with user_quefi_quest now so the phone boots the CXGA/BWKC UEFI and DYI3 LinuxLoader.</string>
+    <string name="s23_reboot_now">Reboot now</string>
+    <string name="s23_reboot_later">Later</string>
+    <string name="s23_verify_ok">Unlocked state verified.</string>
+    <string name="s23_verify_failed">Not unlocked yet: flash.locked=%1$s vbmeta=%2$s</string>
+    <string name="s23_export_running">Exporting S23 backup…</string>
+    <string name="s23_export_ok">S23 backup exported.</string>
+    <string name="s23_export_failed">S23 backup export failed: %1$s</string>
+    <string name="s23_import_running">Importing S23 backup…</string>
+    <string name="s23_import_ok">S23 backup imported and verified.</string>
+    <string name="s23_import_failed">S23 backup import failed: %1$s</string>
+    <string name="s23_gate_model">S23 model has a pinned chain profile</string>
+    <string name="s23_gate_root">Root shell (uid=0)</string>
+    <string name="s23_gate_locked">Bootloader is locked</string>
+    <string name="s23_gate_battery">Battery at least 50%</string>
+    <string name="s23_gate_space">Enough free storage for S23 backups</string>
+    <string name="s23_gate_tools">Required root tools available</string>
+    <string name="s23_gate_partitions">Required partitions exist, are writable and have the right size</string>
+    <string name="s23_gate_images">S23 images built and verified</string>
+    <string name="s23_gate_backup">S23 partition backup matches live partitions</string>
+    <string name="s23_gate_bootloader">Tested starting bootloader</string>
+    <string name="s23_gate_ack">Risk acknowledgement confirmed</string>
+    <string name="s23_gate_param">Kparam is DMID and persist.sqt.activated=true</string>
+    <string name="s23_gate_unlocked">Bootloader is unlocked</string>
+    <string name="s23_gate_booting">param bootingNow is 0 (boot Android once after unlock)</string>
+    <string name="s23_gate_uefi_ready">Live UEFI matches the prepared image</string>
+    <string name="s23_gate_dyi3">Phone booted DYI3 LinuxLoader</string>
+    <string name="s23_gate_minimal">toolsfv minimal image matches</string>
+    <string name="s23_gate_full">toolsfv full image matches</string>
+    <string name="s23_gate_ack_todo">tick the S23 checkbox</string>
+    <string name="s23_gate_ack_ok">confirmed by you</string>
+    <string name="s23_gate_missing_partition">missing or invalid: %1$s</string>
+    <string name="s23_gate_no_backup">no S23 backup yet</string>
+    <string name="s23_gate_backup_stale">backup does not match live partition</string>
+    <string name="s23_gate_backup_match">%1$d partitions backed up and match live</string>
+
+    <string name="s23_profile_line">%1$s · %2$s UEFI + %3$s ABL</string>
+    <string name="s23_experimental_note">This model is experimental and not hardware-tested. If you are not on a known starting build, stop.</string>
+    <string name="s23_stage_unlocked_need_images">The phone is unlocked, but the app has no S23 images after the wipe. Import the UEFI and ABL BL packages to rebuild the full toolsfv for Odin.</string>
+    <string name="s23_staged_uefi">UEFI BL package staged. Import the ABL (DYI3) BL package next.</string>
+    <string name="s23_staged_abl">ABL BL package staged. Import the UEFI BL package next.</string>
+    <string name="s23_build_ok">Built and verified S23 images for %1$s (%2$s + %3$s).</string>
+    <string name="s23_copying">Copying BL package…</string>
+    <string name="s23_prepare_dialog_title">Write S23 boot chain?</string>
+    <string name="s23_prepare_dialog_msg">This writes uefi, toolsfv, uefivarstore and the Kparam block, sets persist.sqt.activated=true, and then reboots with user_quefi_quest. Keep the phone connected and do not interrupt it. Type PREPARE to continue.</string>
+    <string name="s23_prepare_dialog_hint">Type PREPARE</string>
+    <string name="s23_prepare_dialog_error">Type PREPARE exactly</string>
+    <string name="s23_unlock_dialog_title">Install quest_param latch?</string>
+    <string name="s23_unlock_dialog_msg">This writes the minimal toolsfv again and patches param and logfs with the quest_param latch, then reboots normally. Type UNLOCK to continue.</string>
+    <string name="s23_unlock_dialog_hint">Type UNLOCK</string>
+    <string name="s23_unlock_dialog_error">Type UNLOCK exactly</string>
+    <string name="s23_restore_dialog_title">Restore full toolsfv?</string>
+    <string name="s23_restore_dialog_msg">This writes the full DYI3 toolsfv so Download/Odin mode works again. The phone must be unlocked, rooted, and param bootingNow must be 0. Type RESTORE to continue.</string>
+    <string name="s23_restore_dialog_hint">Type RESTORE</string>
+    <string name="s23_restore_dialog_error">Type RESTORE exactly</string>
+    <string name="s23_unlock_reboot_msg">Latch is installed. Reboot normally, enable OEM unlocking in Developer options, then enter Device Unlock Mode (power off, hold Vol Up + Vol Down while connecting USB) and confirm.</string>
+    <string name="s23_full_reboot_title">Full toolsfv restored</string>
+    <string name="s23_full_reboot_msg">Full toolsfv is written and verified. Reboot when convenient; Download/Odin mode is available again.</string>
+    <string name="s23_unlocked_already">Already unlocked. Restore full toolsfv if needed.</string>
 </resources>

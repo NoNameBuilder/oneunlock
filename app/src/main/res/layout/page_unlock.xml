@@ -6,6 +6,12 @@
     android:orientation="vertical"
     android:paddingHorizontal="10dp">
 
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:scrollbars="none">
+
     <dev.oneuiproject.oneui.widget.RoundedLinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -14,6 +20,191 @@
         android:orientation="vertical"
         android:paddingHorizontal="18dp"
         android:paddingVertical="16dp">
+
+        <LinearLayout
+            android:id="@+id/s23Panel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:background="@drawable/bg_icon_tile"
+                    android:backgroundTint="@color/verdict_blue"
+                    android:importantForAccessibility="no"
+                    android:padding="5dp"
+                    android:src="@drawable/ic_sec_unlock" />
+
+                <TextView
+                    style="@style/OneUnlock.SectionTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/s23_title" />
+
+                <dev.oneunlock.app.widget.DottedLeaderView
+                    android:layout_width="0dp"
+                    android:layout_height="4dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/s23StatusText"
+                style="@style/OneUnlock.CardBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="@string/s23_status_intro"
+                android:textSize="12.5sp" />
+
+            <Button
+                android:id="@+id/btnS23PickUefi"
+                style="@style/OneUnlock.ButtonColored"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="@string/btn_s23_pick_uefi" />
+
+            <Button
+                android:id="@+id/btnS23PickAbl"
+                style="@style/OneUnlock.Button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/btn_s23_pick_abl" />
+
+            <TextView
+                android:id="@+id/s23BuildText"
+                style="@style/OneUnlock.Mono"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/not_checked" />
+
+            <Button
+                android:id="@+id/btnS23Preflight"
+                style="@style/OneUnlock.Button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="@string/btn_s23_checks" />
+
+            <TextView
+                android:id="@+id/s23PreflightSummary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="sec"
+                android:text="@string/preflight_not_run"
+                android:textSize="12.5sp" />
+
+            <LinearLayout
+                android:id="@+id/s23PreflightRows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="vertical" />
+
+            <Button
+                android:id="@+id/btnS23Backup"
+                style="@style/OneUnlock.Button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="@string/btn_s23_backup" />
+
+            <Button
+                android:id="@+id/btnS23Prepare"
+                style="@style/OneUnlock.ButtonColored"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/btn_s23_prepare" />
+
+            <Button
+                android:id="@+id/btnS23Unlock"
+                style="@style/OneUnlock.ButtonColored"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/btn_s23_unlock" />
+
+            <Button
+                android:id="@+id/btnS23RestoreFull"
+                style="@style/OneUnlock.Button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/btn_s23_restore_full" />
+
+            <Button
+                android:id="@+id/btnS23Verify"
+                style="@style/OneUnlock.ButtonTransparent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/btn_verify_unlock" />
+
+            <Button
+                android:id="@+id/btnS23ExportBackup"
+                style="@style/OneUnlock.ButtonTransparent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/btn_s23_export_backup" />
+
+            <Button
+                android:id="@+id/btnS23ImportBackup"
+                style="@style/OneUnlock.ButtonTransparent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/btn_s23_import_backup" />
+
+            <CheckBox
+                android:id="@+id/chkS23Ack"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:buttonTint="@color/verdict_blue"
+                android:fontFamily="sec"
+                android:text="@string/s23_ack_text"
+                android:textColor="@color/oneunlock_text_primary"
+                android:textSize="11.5sp" />
+
+            <TextView
+                android:id="@+id/s23Warning"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:lineSpacingMultiplier="1.1"
+                android:text="@string/s23_warning"
+                android:textColor="@color/verdict_amber"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/s23LogText"
+                style="@style/OneUnlock.Mono"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/nothing_written" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/s24Flow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -528,5 +719,7 @@
                 android:layout_weight="1"
                 android:text="@string/btn_next" />
         </LinearLayout>
+        </LinearLayout>
     </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+    </ScrollView>
 </LinearLayout>

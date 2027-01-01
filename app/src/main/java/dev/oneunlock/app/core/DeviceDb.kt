@@ -271,6 +271,33 @@ object VerdictEngine {
             )
         }
 
+        val s23 = S23Builder.profileFor(device.model)
+        if (s23 != null) {
+            val s23Name = model?.name ?: device.model
+            if (s23.testedBootloader != null && !device.bootloader.contains(s23.testedBootloader, ignoreCase = true)) {
+                return Verdict(
+                    VerdictLevel.CANDIDATE, "S23 · UNTESTED BUILD",
+                    "$s23Name · S23 chain",
+                    "The S23 chain was only hardware-confirmed on ${s23.testedBootloader}. This build is untested and is blocked before any write; the app can still build and inspect the images.",
+                    null, true, false, true
+                )
+            }
+            if (s23.experimental) {
+                return Verdict(
+                    VerdictLevel.CANDIDATE, "S23 · EXPERIMENTAL",
+                    "$s23Name · S23 chain",
+                    "S23 chain port for ${s23.model}: ${s23.uefiBuild} UEFI + ${s23.ablBuild} ABL. Experimental — not hardware-tested. The app backs up every partition before writing.",
+                    null, true, true, true
+                )
+            }
+            return Verdict(
+                VerdictLevel.SUPPORTED, "S23 · CONFIRMED",
+                "$s23Name · S23 chain",
+                "S23 toolsfv chain hardware-confirmed on one ${s23.testedBootloader} → ${s23.ablBuild} phone. Import the ${s23.uefiBuild} UEFI BL package and the ${s23.ablBuild} ABL BL package.",
+                null, true, true, false
+            )
+        }
+
         if (model != null) {
             if (model.vendor != "qualcomm" || model.tier == "not_applicable") {
                 val detail = if (kind == SocKind.QUALCOMM) {

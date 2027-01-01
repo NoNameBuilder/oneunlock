@@ -2,7 +2,7 @@
 
 One UI–style Android app ([oneui-design](https://github.com/tribalfs/oneui-design)) that unlocks the bootloader of Qualcomm Samsung Galaxy phones via the **toolsfv** method ([rabaimor/s24u-unlock](https://github.com/rabaimor/s24u-unlock), [keyarr/oems24-audit](https://github.com/keyarr/oems24-audit/issues/10), CVE-2026-25302).
 
-It detects the phone, verifies the imported BL package's QcomBds `toolsfv` load path, builds a One UI 7 donor payload or a pinned patched LinuxLoader, and walks the unlock with 16 hard safety gates. S23-style bootloaders without the `QuestLoadDebugToolsFv` load path are refused. It can also show whether the phone is on original stock firmware, export/import the `toolsfv` + OEM unlock/FRP partition backup as a manifest-checked zip, and re-lock after an unlock.
+It detects the phone, verifies the imported BL package's QcomBds `toolsfv` load path, builds a One UI 7 donor payload or a pinned patched LinuxLoader, and walks the unlock with 16 hard safety gates. S23-style bootloaders without the `QuestLoadDebugToolsFv` load path use a separate S23 chain panel: it builds a CXGA/BWKC UEFI image, a custom toolsfv with the DYI3 LinuxLoader and bundled DXE driver, and a patched `uefivarstore`, backs up every touched partition, installs the `quest_param` latch, and restores the full toolsfv after unlock. It can also show whether the phone is on original stock firmware, export/import the `toolsfv` + OEM unlock/FRP partition backup as a manifest-checked zip, and re-lock after an unlock.
 
 **Download:** [latest APK](https://github.com/NoNameBuilder/oneunlock/releases/latest) (debug-signed; sideload it).
 
@@ -14,7 +14,12 @@ It detects the phone, verifies the imported BL package's QcomBds `toolsfv` load 
 2. **Device** — check the verdict, firmware status and detected details.
 3. **Unlock** — import a full BL package (`BL_*.tar.md5` or zip) for your exact model. The app reads `abl.elf` and `uefi.elf` from it and refuses to build unless QcomBds has the `QuestLoadDebugToolsFv` → `MountDesiredFVFromPartition` path, the boot-log xref and a boot-path call. SM-S928B: `S928BXXS4BYH2` builds the pinned donor payload; `S928BXXU5DZDP` builds the experimental patched loader. SM-F956B: `F956BXXU2BYGB`. Nothing is downloaded automatically. Unpinned/generic donors show a warning, including when the BL matches your current build. Optionally run the dry-run plan and share diagnostics.
 4. Follow the 5 steps: Payload → Prepare (root + OEM switch) → Backup → Write → Unlock & verify. **Next** stays locked until the current step is completed. Step 3 can export or import the backup zip and copy the backup checksum; step 4 has shortcuts to security and software-update settings; step 5 shows the post-unlock warning and stock-restore guidance.
-5. Never flash a Samsung `BL` file afterwards, never overwrite `toolsfv`, and never take an OTA. After unlock, restore a stock ROM with Odin/odin4 `AP` + `CP` + `CSC`/`HOME_CSC` only.
+5. On Galaxy S23 (`SM-S911B`, `SM-S916B`, `SM-S918B`) the Unlock tab shows the **S23 unlock chain** panel instead:
+   - Import the older signed UEFI BL package (`S918BXXS6CXGA` for S918B, `S911BXXS6CXGA` for S911B, `S916BXXS3BWKC` for S916B) and the DYI3 ABL BL package (`S918BXXS8DYI3`, `S911BXXS8DYI3`, `S916BXXS8DYI3`). The app builds and hash-verifies the 5 MiB UEFI image, minimal/full toolsfv images, and the patched `uefivarstore` from the live dump.
+   - Run S23 checks, back up `uefi`, `toolsfv`, `uefivarstore`, `persistent`, `devinfo`, `misc`, `param`, `abl` and `logfs`, then write UEFI + toolsfv + uefivarstore + Kparam and reboot with `user_quefi_quest`.
+   - After the phone boots DYI3 while still locked, install the `quest_param` latch (patches `param` and `logfs`), reboot normally, enable OEM unlocking in Developer options, and enter Device Unlock Mode (power off, hold Vol Up + Vol Down while connecting USB).
+   - After the wipe/unlock, re-import the two BL packages if the app data was erased and restore the full toolsfv so Download/Odin mode works again. S23 backup export/import creates a manifest-checked zip of all nine partition images (plus latch backups when present).
+6. Never flash a Samsung `BL` file afterwards, never overwrite `toolsfv`, and never take an OTA. After unlock, restore a stock ROM with Odin/odin4 `AP` + `CP` + `CSC`/`HOME_CSC` only. While the S23 chain is active, do not flash stock `uefi`, `abl`, `toolsfv`, `uefivarstore`, `persistent`, `param` or `logfs`.
 
 After unlock, **Re-lock bootloader** appears on the final step: it restores the original `toolsfv` backup and reboots into the stock bootloader (root required; may wipe data; fallback is a full stock Odin flash). Re-locking needs a root shell, so re-root first if root was lost.
 
@@ -28,7 +33,10 @@ After unlock, **Re-lock bootloader** appears on the final step: it restores the 
 | Z Fold 6 / Z Flip 6 other variants (`U/U1/W/0/N`) | High-confidence candidate on UNPATCHED builds; expert mode. |
 | S25 / S25+ / S25 Ultra / S25 Edge (Snapdragon) | Likely candidate on older UNPATCHED builds; late builds patched. |
 | S23 FE `SM-S711U/U1/W` | Likely candidate, unscanned. |
-| S23, S22, S21, Fold/Flip 3–5 (Snapdragon) | Ruled out — no `QuestLoadDebugToolsFv` load path. |
+| Galaxy S23 Ultra `SM-S918B` | **S23 chain profile** — `S918BXXS6CXGA` UEFI + `S918BXXS8DYI3` ABL. The method is hardware-confirmed on one `S918BXXSAFZF5` phone by [notawhoree/S23-oem-unlock](https://github.com/notawhoree/S23-oem-unlock); this app port is not hardware-tested. The app requires the tested F5 bootloader for S918B and backs up every touched partition first. |
+| Galaxy S23 / S23+ `SM-S911B` / `SM-S916B` | **Experimental S23 chain** — `S911BXXS6CXGA`/`S911BXXS8DYI3` and `S916BXXS3BWKC`/`S916BXXS8DYI3` profiles ported from the S918B method. Not hardware-tested; the app warns and backs up every partition first. |
+| Other S23 variants (`SM-S911U/U1/W/0/N`, `SM-S916U/U1/W/0/N`, `SM-S918U/U1/W/0/N`, `SM-S9110/SM-S9160/SM-S9180`) | Ruled out — no pinned S23 chain profile. |
+| S22, S21, Fold/Flip 3–5 (Snapdragon) | Ruled out — no `QuestLoadDebugToolsFv` load path. |
 | Z Fold 7 / Z Flip 7 (Snapdragon 8 Elite) | No donor loader — shipped on One UI 8 with no One UI 7 bootloader. |
 | S26 series Snapdragon | No donor loader — shipped on One UI 8.5. |
 | Exynos / MediaTek models (incl. FE, S24/S24+/S26 Exynos) | Not applicable — no Qualcomm `toolsfv` stage. |
@@ -48,6 +56,7 @@ For `S928BXXU5DZDP` on SM-S928B, the app can patch the LinuxLoader PE inside the
 - 16 gates run before writing and again right before the `dd`: verdict, root, required root tools, battery 20% or higher, payload on disk + pinned profile hash/size, FV/FFS structure, verified BL package load path, a named, writable `toolsfv` block device of the right size and distinct from all other partitions, OEM unlock byte `01` in the persistent data block named by `ro.frp.pst` (`frp` on S25, `persistent` on S24U/Fold6). Partition paths are resolved dynamically (`ro.frp.pst` and `/dev/block/by-name`, `/dev/block/bootdevice/by-name`, platform `by-name` fallbacks) instead of assuming one fixed path, two matching full-size backups, free space, the user-confirmed security checklist (data backed up, accounts removed, screen lock None, Auto Blocker off including automatic re-enable, Knox Guard Completed, pending updates cleared), explicitly locked bootloader (`ro.boot.flash.locked=1`), and original stock firmware (release-keys, `user`, enforcing verity, green verified boot, parsed build with bootloader matching build PDA).
 - Write is idempotent, keeps the screen on, checks the untouched tail before/after, reads back the prefix, and auto-restores + verifies on mismatch. The write is bound to the exact block-device path and size validated in the preflight/recheck, and the write confirmation shows that target. Restore requires the backup size to equal the `toolsfv` partition and verifies its readback.
 - A backup only reports success after its SHA-256 and size match the live `toolsfv` partition, and that verified SHA-256 is stored and required again on write, restore and re-lock. A backup left by an older app version must be re-verified with **Backup** before writing. Backup export/import uses a zip with `manifest.txt` (`version=1`, SHA-256, size and optional `persistent_sha256`); import requires the manifest and matching checksums, 512-byte alignment, the expected `toolsfv` size, and refuses to replace an existing backup with a different stored checksum. Export refuses a backup whose file no longer matches its stored checksum. Backup refreshes the `/data/local/tmp` secondary copy, and import refreshes it when root is available. Payloads are bound to the detected model and rechecked against the pinned profile hash/size; donor packages are checked by model and pinned build; a generic BL package must carry a matching `BL_<model/build>` name; FV/FFS marker (`0xAA`) and type (`0x0B`) are enforced; backups live in internal app storage with atomic saves.
+- S23 chain writes are gated separately: model profile, root, required root tools, battery 50% or higher, all nine partition devices named/writable/right-sized, built image hashes, full 9-partition backup matching live partitions, tested S918B F5 bootloader (or experimental warning), Kparam `DMID`/`persist.sqt.activated=true` for the unlock step, user acknowledgement, and exact target image hashes. Every write reads back and verifies; toolsfv writes preserve the untouched tail and restore the stock backup on mismatch. The latch patcher validates `param` and `logfs` geometry, rejects unexpected diffs, saves `param_before_latch.img`/`logfs_before_latch.img`, and writes/verifies only the changed 4 KiB blocks.
 - A crash log is saved on the next launch and can be shared with diagnostics.
 
 ## Build
@@ -56,7 +65,7 @@ Requires JDK 17+, Android SDK platform 37, and a GitHub token with `read:package
 
 ```bash
 ./build.sh :app:assembleRelease      # app/build/outputs/apk/release/app-release.apk (~3.2 MB, R8)
-./build.sh :app:testDebugUnitTest    # 91 JVM tests
+./build.sh :app:testDebugUnitTest    # 100 JVM tests
 ./build.sh :app:lintRelease
 ```
 
@@ -64,4 +73,4 @@ Optional local fixtures (not redistributed; tests skip when absent): `app/src/te
 
 ## Credits
 
-Method: **rabaimor** (s24u-unlock, CC-BY-4.0), **keyarr** (oems24-audit), **plomens / getyahrootback.com** (Fold 6 + offline scans). UI: **tribalfs** (oneui-design, MIT). App code: MIT; repacking is a Kotlin port of `make-file.py`. Samsung firmware files are not included.
+Method: **rabaimor** (s24u-unlock, CC-BY-4.0), **keyarr** (oems24-audit), **plomens / getyahrootback.com** (Fold 6 + offline scans). S23 chain method and DXE driver source: **Notawhoree** ([S23-oem-unlock](https://github.com/notawhoree/S23-oem-unlock)). UI: **tribalfs** (oneui-design, MIT). App code: MIT; repacking is a Kotlin port of `make-file.py`; S23 image building is a Kotlin port of the S23-oem-unlock build script. Samsung firmware files are not included.

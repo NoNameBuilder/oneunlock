@@ -148,12 +148,29 @@ class VerdictEngineTest {
     }
 
     @Test
-    fun s23FamilyRuledOut() {
-        for (m in listOf("SM-S911B" to "S911BXXSAFZI1", "SM-S916B" to "S916BXXS8DYG2", "SM-S918B" to "S918BXXS8DYF1")) {
-            val v = VerdictEngine.evaluate(locked(m.first, m.second, "Snapdragon 8 Gen 2 (SM8550)"), db)
-            assertEquals(m.first, VerdictLevel.RULED_OUT, v.level)
-            assertFalse(v.canWrite)
-        }
+    fun s23BModelsUseS23Chain() {
+        val s911 = VerdictEngine.evaluate(locked("SM-S911B", "S911BXXSAFZI1", "Snapdragon 8 Gen 2 (SM8550)"), db)
+        assertEquals(VerdictLevel.CANDIDATE, s911.level)
+        assertEquals("S23 · EXPERIMENTAL", s911.badge)
+        assertTrue(s911.canWrite)
+        assertTrue(s911.expertMode)
+        val s916 = VerdictEngine.evaluate(locked("SM-S916B", "S916BXXS8DYG2", "Snapdragon 8 Gen 2 (SM8550)"), db)
+        assertEquals(VerdictLevel.CANDIDATE, s916.level)
+        assertEquals("S23 · EXPERIMENTAL", s916.badge)
+        assertTrue(s916.canWrite)
+        val s918f5 = VerdictEngine.evaluate(
+            locked("SM-S918B", "S918BXXSAFZF5", "Snapdragon 8 Gen 2 (SM8550)").copy(bootloader = "S918BXXSAFZF5"), db
+        )
+        assertEquals(VerdictLevel.SUPPORTED, s918f5.level)
+        assertEquals("S23 · CONFIRMED", s918f5.badge)
+        assertTrue(s918f5.canWrite)
+        val s918other = VerdictEngine.evaluate(
+            locked("SM-S918B", "S918BXXS8DYF1", "Snapdragon 8 Gen 2 (SM8550)").copy(bootloader = "S918BXXS8DYF1"), db
+        )
+        assertEquals(VerdictLevel.CANDIDATE, s918other.level)
+        assertEquals("S23 · UNTESTED BUILD", s918other.badge)
+        assertFalse(s918other.canWrite)
+        assertTrue(s918other.canBuildPayload)
     }
 
     @Test
@@ -402,18 +419,20 @@ class VerdictEngineTest {
     }
 
     @Test
-    fun ruledOutS23IsNotMislabeledAsPatched() {
-        for (m in listOf("SM-S911B", "SM-S916B", "SM-S918B", "SM-S918U1")) {
+    fun s23ChainBypassesDateGateButOtherS23VariantsStayRuledOut() {
+        for (m in listOf("SM-S911B", "SM-S916B", "SM-S918B")) {
             val decPatch = VerdictEngine.evaluate(locked(m, "S918BXXSAFZI1").copy(securityPatch = "2026-12-05"), db)
-            assertEquals("$m dec patch", VerdictLevel.RULED_OUT, decPatch.level)
-            assertEquals("RULED OUT", decPatch.badge)
-            assertFalse(decPatch.canWrite)
+            assertEquals("$m dec patch", VerdictLevel.CANDIDATE, decPatch.level)
+            assertTrue(decPatch.canBuildPayload)
             val oneUi9 = VerdictEngine.evaluate(locked(m, "S918BXXSAFZI1").copy(oneUiVersion = "9.0"), db)
-            assertEquals("$m one ui 9", VerdictLevel.RULED_OUT, oneUi9.level)
-            assertFalse(oneUi9.canWrite)
+            assertEquals("$m one ui 9", VerdictLevel.CANDIDATE, oneUi9.level)
             val scanned = VerdictEngine.evaluate(locked(m, "S918BXXSAFZI1"), db)
-            assertEquals("$m scanned", VerdictLevel.RULED_OUT, scanned.level)
+            assertEquals("$m scanned", VerdictLevel.CANDIDATE, scanned.level)
         }
+        val other = VerdictEngine.evaluate(locked("SM-S918U1", "S918U1XXSAFZI1"), db)
+        assertEquals(VerdictLevel.RULED_OUT, other.level)
+        assertEquals("RULED OUT", other.badge)
+        assertFalse(other.canWrite)
         val exynosDec = VerdictEngine.evaluate(locked("SM-S921B", "S921BXXS6EZA1", "s5e9945").copy(securityPatch = "2026-12-05"), db)
         assertEquals(VerdictLevel.NOT_APPLICABLE, exynosDec.level)
         val s26Dec = VerdictEngine.evaluate(locked("SM-S948B", "S948BXXU1AZC7", "SM8850").copy(securityPatch = "2026-12-05"), db)

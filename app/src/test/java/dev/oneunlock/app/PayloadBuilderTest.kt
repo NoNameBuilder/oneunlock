@@ -204,6 +204,24 @@ class PayloadBuilderTest {
     }
 
     @Test
+    fun decodesLz4FrameWithContentSizeAndUncompressedBlock() {
+        val data = ByteArray(200) { (it and 0xff).toByte() }
+        val out = ByteArrayOutputStream()
+        out.write(byteArrayOf(0x04, 0x22, 0x4d, 0x18))
+        out.write(0x6c) // version 01, independent blocks, content size, content checksum
+        out.write(0x60) // 64 KiB block max
+        val n = data.size.toLong()
+        for (i in 0 until 8) out.write(((n ushr (8 * i)) and 0xff).toInt())
+        out.write(0x00) // header checksum
+        val raw = 0x80000000.toInt() or data.size
+        out.write(byteArrayOf((raw and 0xff).toByte(), ((raw ushr 8) and 0xff).toByte(), ((raw ushr 16) and 0xff).toByte(), ((raw ushr 24) and 0xff).toByte()))
+        out.write(data)
+        out.write(byteArrayOf(0, 0, 0, 0))
+        out.write(byteArrayOf(0, 0, 0, 0)) // content checksum
+        assertArrayEquals(data, PayloadBuilder.lz4Decode(out.toByteArray()))
+    }
+
+    @Test
     fun extractsAblFromTar() {
         val elf = byda()
         val tar = buildTar(mapOf("abl.elf" to elf))

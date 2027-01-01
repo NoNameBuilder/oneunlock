@@ -36,6 +36,9 @@ import dev.oneunlock.app.core.PatchProfile
 import dev.oneunlock.app.core.PayloadBuilder
 import dev.oneunlock.app.core.PayloadException
 import dev.oneunlock.app.core.PayloadValidator
+import dev.oneunlock.app.core.S23Builder
+import dev.oneunlock.app.core.S23Latch
+import dev.oneunlock.app.core.S23Profile
 import dev.oneunlock.app.core.Verdict
 import dev.oneunlock.app.core.VerdictEngine
 import dev.oneunlock.app.core.VerdictLevel
@@ -45,6 +48,10 @@ import dev.oneunlock.app.system.CrashReporter
 import dev.oneunlock.app.system.DeviceDetector
 import dev.oneunlock.app.system.PayloadStore
 import dev.oneunlock.app.system.RootShell
+import dev.oneunlock.app.system.S23BackupArchive
+import dev.oneunlock.app.system.S23Ops
+import dev.oneunlock.app.system.S23Partitions
+import dev.oneunlock.app.system.S23Store
 import dev.oneunlock.app.system.UnlockOps
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -89,11 +96,23 @@ class MainActivity : AppCompatActivity() {
     private var writeCompleted = false
     private var currentPage = -1
     private var stepIndex = 0
+    private lateinit var s23Store: S23Store
+    private var s23Saved: S23Store.SavedS23? = null
+    private var s23Profile: S23Profile? = null
+    private var s23Raw: Map<String, String>? = null
+    private var s23Gates: List<Gate> = emptyList()
+    private var s23Acked = false
+    private var s23PreflightJob: Job? = null
+    private var s23PatchedVarstoreCacheSha: String? = null
 
     companion object {
         private const val REQ_PICK = 4101
         private const val REQ_EXPORT_BACKUP = 4102
         private const val REQ_IMPORT_BACKUP = 4103
+        private const val REQ_S23_PICK_UEFI = 4104
+        private const val REQ_S23_PICK_ABL = 4105
+        private const val REQ_S23_EXPORT_BACKUP = 4106
+        private const val REQ_S23_IMPORT_BACKUP = 4107
         private const val STEP_COUNT = 5
         private const val MAX_PICK_BYTES = 512L * 1024 * 1024
     }
@@ -106,13 +125,17 @@ class MainActivity : AppCompatActivity() {
 
         db = DeviceDb.parse(assets.open("device_db.json").bufferedReader().use { it.readText() })
         store = PayloadStore(this)
+        s23Store = S23Store(this)
         savedPayload = store.current()
+        s23Saved = s23Store.current()
         acked = getSharedPreferences("unlock", MODE_PRIVATE).getBoolean("ack", false)
+        s23Acked = getSharedPreferences("unlock", MODE_PRIVATE).getBoolean("s23_ack", false)
 
         setupTabs()
         bindDevicePage()
         bindPayloadPage()
         bindUnlockPage()
+        bindS23Panel()
         renderPreflight()
         renderStep()
         refreshDevice()
@@ -190,7 +213,11 @@ class MainActivity : AppCompatActivity() {
         if (busy) return
         preflightRaw = null
         gates = emptyList()
+        s23PreflightJob?.cancel()
+        s23Raw = null
+        s23Gates = emptyList()
         renderPreflight()
+        renderS23()
         updateWriteButton()
         setBadge(getString(R.string.checking_badge), R.color.badge_gray, pulse = false)
         b.pageDevice.verdictSummary.text = ""
@@ -208,7 +235,9 @@ class MainActivity : AppCompatActivity() {
             renderDevice()
             renderPayloadRequirement()
             renderSavedPayload()
+            renderS23()
             updateWriteButton()
+            if (S23Builder.profileFor(device.model) != null && !busy) runS23Preflight(showBusy = false)
         }
     }
 
@@ -409,6 +438,10 @@ class MainActivity : AppCompatActivity() {
         if (resultCode != RESULT_OK) return
         val uri: Uri = data?.data ?: return
         when (requestCode) {
+            REQ_S23_PICK_UEFI -> { handleS23Pick(uri, true); return }
+            REQ_S23_PICK_ABL -> { handleS23Pick(uri, false); return }
+            REQ_S23_EXPORT_BACKUP -> { exportS23BackupTo(uri); return }
+            REQ_S23_IMPORT_BACKUP -> { importS23BackupFrom(uri); return }
             REQ_EXPORT_BACKUP -> { exportBackupTo(uri); return }
             REQ_IMPORT_BACKUP -> { importBackupFrom(uri); return }
             REQ_PICK -> {}
@@ -1277,6 +1310,7 @@ class MainActivity : AppCompatActivity() {
         page.btnPrev.alpha = if (page.btnPrev.isEnabled) 1f else 0.35f
         page.btnNext.isEnabled = !busy && stepIndex < STEP_COUNT - 1 && currentStepCompleted()
         page.btnNext.alpha = if (page.btnNext.isEnabled) 1f else 0.35f
+        updateS23Buttons()
     }
 
     private fun runDryRun() {
@@ -1794,6 +1828,918 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
+
+    // ------------------------------------------------------------------ S23 chain
+
+    private class S23OpException(val output: String, message: String) : Exception(message)
+
+    private fun s23Log(text: String) {
+        b.pageUnlock.s23LogText.text = text
+    }
+
+    private fun s23FailLine(out: String, prefixes: List<String>): String {
+        val line = out.lineSequence().map { it.trim() }.firstOrNull { l -> prefixes.any { l.startsWith(it) } }
+        return line ?: out.trim().takeLast(300).ifBlank { "unknown error" }
+    }
+
+    private fun s23CancelPreflight() {
+        s23PreflightJob?.cancel()
+        s23PreflightJob = null
+    }
+
+    private fun bindS23Panel() {
+        val page = b.pageUnlock
+        page.chkS23Ack.isChecked = s23Acked
+        page.chkS23Ack.setOnCheckedChangeListener { _, checked ->
+            s23Acked = checked
+            getSharedPreferences("unlock", MODE_PRIVATE).edit().putBoolean("s23_ack", checked).apply()
+            recomputeS23Gates()
+        }
+        page.btnS23PickUefi.setOnClickListener { pickS23Input(true) }
+        page.btnS23PickAbl.setOnClickListener { pickS23Input(false) }
+        page.btnS23Preflight.setOnClickListener { runS23Preflight(showBusy = true) }
+        page.btnS23Backup.setOnClickListener { runS23Backup() }
+        page.btnS23Prepare.setOnClickListener { confirmS23Prepare() }
+        page.btnS23Unlock.setOnClickListener { confirmS23Unlock() }
+        page.btnS23RestoreFull.setOnClickListener { confirmS23RestoreFull() }
+        page.btnS23Verify.setOnClickListener { runS23Verify() }
+        page.btnS23ExportBackup.setOnClickListener { exportS23Backup() }
+        page.btnS23ImportBackup.setOnClickListener { importS23Backup() }
+        renderS23()
+    }
+
+    private fun s23Stage(raw: Map<String, String>, saved: S23Store.SavedS23?, profile: S23Profile): String {
+        val unlocked = device.isUnlocked || raw["FLASH_LOCKED"] == "0" || raw["VB_STATE"].equals("unlocked", ignoreCase = true)
+        val bootloader = raw["BOOTLOADER"].orEmpty().ifBlank { device.bootloader }
+        val onDyi3 = bootloader.contains(profile.ablBuild, ignoreCase = true)
+        val liveUefi = raw["UEFI_SHA"].orEmpty()
+        val liveFull = raw["TOOLSFV_FULL_SHA"].orEmpty()
+        val preparedDyi3 = saved != null && onDyi3 && liveUefi == saved.uefi5mSha256
+        return when {
+            saved == null -> "NO_IMAGES"
+            unlocked -> if (liveFull == saved.toolsFullSha256) "DONE" else "UNLOCKED"
+            profile.testedBootloader != null && !bootloader.contains(profile.testedBootloader, ignoreCase = true) && !preparedDyi3 -> "BLOCKED"
+            preparedDyi3 -> if (s23Store.latchInstalled()) "WAIT_MODE" else "UNLOCK"
+            else -> "PREPARE"
+        }
+    }
+
+    private fun renderS23() {
+        val page = b.pageUnlock
+        val profile = S23Builder.profileFor(device.model)
+        s23Profile = profile
+        val isS23 = profile != null
+        page.s23Panel.visibility = if (isS23) View.VISIBLE else View.GONE
+        page.s24Flow.visibility = if (isS23) View.GONE else View.VISIBLE
+        if (!isS23) return
+        val saved = s23Store.current(device.model)
+        s23Saved = saved
+        val raw = s23Raw
+        val stage = if (raw != null) s23Stage(raw, saved, profile) else when {
+            saved == null -> "NO_IMAGES"
+            device.isUnlocked -> "UNLOCKED"
+            else -> "PREPARE"
+        }
+        val stageText = when (stage) {
+            "NO_IMAGES" -> if (device.isUnlocked) getString(R.string.s23_stage_unlocked_need_images) else getString(R.string.s23_stage_need_images)
+            "BLOCKED" -> getString(R.string.s23_stage_blocked)
+            "PREPARE" -> getString(R.string.s23_stage_prepare)
+            "UNLOCK" -> getString(R.string.s23_stage_unlock)
+            "WAIT_MODE" -> getString(R.string.s23_stage_wait_mode)
+            "UNLOCKED" -> getString(R.string.s23_stage_unlocked)
+            "DONE" -> getString(R.string.s23_stage_done)
+            else -> ""
+        }
+        page.s23StatusText.text = stageText + "\n\n" + getString(R.string.s23_profile_line, profile.model, profile.uefiBuild, profile.ablBuild)
+        page.s23BuildText.text = if (saved == null) getString(R.string.s23_no_images) else {
+            getString(
+                R.string.s23_build_ready, saved.model, saved.uefi5mSha256.take(12),
+                saved.toolsMinSha256.take(12), saved.toolsFullSha256.take(12)
+            ) + "\n" + saved.uefi5m.name + " · " + saved.toolsMin.name + " · " + saved.toolsFull.name
+        }
+        val warn = buildString {
+            append(getString(R.string.s23_warning))
+            if (profile.experimental) append("\n\n" + getString(R.string.s23_experimental_note))
+            if (verdict?.canWrite == false && !device.isUnlocked) append("\n\n" + (verdict?.summary ?: ""))
+        }
+        page.s23Warning.text = warn
+        if (page.chkS23Ack.isChecked != s23Acked) page.chkS23Ack.isChecked = s23Acked
+        if (raw != null) {
+            s23Gates = evaluateS23Gates(raw, saved, profile)
+            renderS23Preflight()
+        } else {
+            page.s23PreflightSummary.text = getString(R.string.preflight_not_run)
+            page.s23PreflightSummary.setTextColor(ContextCompat.getColor(this, R.color.oneunlock_text_secondary))
+            page.s23PreflightRows.removeAllViews()
+        }
+        updateS23Buttons(stage)
+    }
+
+    private fun renderS23Preflight() {
+        val page = b.pageUnlock
+        val parent = page.s23PreflightRows
+        parent.removeAllViews()
+        if (s23Gates.isEmpty()) {
+            page.s23PreflightSummary.text = getString(R.string.preflight_not_run)
+            page.s23PreflightSummary.setTextColor(ContextCompat.getColor(this, R.color.oneunlock_text_secondary))
+            return
+        }
+        val total = s23Gates.size
+        val failed = s23Gates.filter { !it.ok }
+        if (failed.isEmpty()) {
+            page.s23PreflightSummary.text = getString(R.string.preflight_all_ok, total)
+            page.s23PreflightSummary.setTextColor(ContextCompat.getColor(this, R.color.verdict_green))
+            return
+        }
+        page.s23PreflightSummary.text = getString(R.string.preflight_fail_count, failed.size, total)
+        page.s23PreflightSummary.setTextColor(ContextCompat.getColor(this, R.color.verdict_red))
+        failed.forEachIndexed { i, gate ->
+            val tv = TextView(this).apply {
+                val hintLine = if (gate.hint.isNotBlank()) "\n      → " + gate.hint else ""
+                text = "✗  " + gate.label + "\n      " + gate.detail + hintLine
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.verdict_red))
+                textSize = 12f
+                setPadding(0, dp(3), 0, dp(3))
+                alpha = 0f
+                translationX = -dp(8).toFloat()
+                animate().alpha(1f).translationX(0f).setDuration(180).setStartDelay((i * 24).toLong())
+                    .setInterpolator(DecelerateInterpolator()).start()
+            }
+            parent.addView(tv)
+        }
+    }
+
+    private fun recomputeS23Gates() {
+        val raw = s23Raw ?: return
+        val profile = s23Profile ?: return
+        s23Gates = evaluateS23Gates(raw, s23Saved, profile)
+        renderS23Preflight()
+        updateS23Buttons()
+    }
+
+    private fun updateS23Buttons(stageArg: String? = null) {
+        val page = b.pageUnlock
+        val profile = s23Profile ?: return
+        val saved = s23Saved
+        val raw = s23Raw
+        val stage = stageArg ?: if (raw != null) s23Stage(raw, saved, profile) else "NO_IMAGES"
+        val gatesOk = s23Gates.isNotEmpty() && s23Gates.all { it.ok }
+        val locked = !device.isUnlocked
+        val backupFiles = S23Partitions.all.all { File(s23Store.backupDir, it.fileName).isFile }
+        val backupVerified = raw != null && s23BackupState(raw).first
+        fun set(v: View, en: Boolean) {
+            v.isEnabled = en
+            v.alpha = if (en) 1f else 0.45f
+        }
+        set(page.btnS23PickUefi, !busy)
+        set(page.btnS23PickAbl, !busy)
+        set(page.btnS23Preflight, !busy)
+        set(page.btnS23Backup, !busy && saved != null && locked && raw != null && stage == "PREPARE" && !backupVerified)
+        set(page.btnS23Prepare, !busy && saved != null && locked && stage == "PREPARE" && gatesOk && s23Acked && verdict?.canWrite == true)
+        set(page.btnS23Unlock, !busy && saved != null && locked && (stage == "UNLOCK" || stage == "WAIT_MODE") && gatesOk && s23Acked && verdict?.canWrite == true)
+        set(page.btnS23RestoreFull, !busy && saved != null && !locked && stage == "UNLOCKED" && gatesOk && s23Acked)
+        set(page.btnS23Verify, !busy)
+        set(page.btnS23ExportBackup, !busy && backupFiles)
+        set(page.btnS23ImportBackup, !busy)
+        page.chkS23Ack.isEnabled = !busy
+    }
+
+    private fun s23PatchedVarstoreSha(): String? {
+        s23PatchedVarstoreCacheSha?.let { return it }
+        val f = File(s23Store.backupDir, "uefivarstore.img")
+        if (!f.isFile || f.length() != 0x80000L) return null
+        return try {
+            val sha = PayloadBuilder.sha256Hex(S23Builder.patchVarstore(f.readBytes()))
+            s23PatchedVarstoreCacheSha = sha
+            sha
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun s23BackupState(raw: Map<String, String>): Pair<Boolean, String> {
+        val manifest = s23Store.backupManifest()
+        if (manifest.size != S23Partitions.all.size) return false to getString(R.string.s23_gate_no_backup)
+        for (p in S23Partitions.all) {
+            val m = manifest[p.name] ?: return false to getString(R.string.s23_gate_no_backup)
+            val sha = raw["BACKUP_${p.name.uppercase()}_SHA"].orEmpty()
+            val size = raw["BACKUP_${p.name.uppercase()}_SIZE"]?.toLongOrNull() ?: 0L
+            if (sha != m.sha256 || size != m.size || size != p.blocks.toLong() * 4096L) {
+                return false to getString(R.string.s23_gate_backup_stale)
+            }
+        }
+        return true to getString(R.string.s23_gate_backup_match, manifest.size)
+    }
+
+    private fun evaluateS23Gates(raw: Map<String, String>, saved: S23Store.SavedS23?, profile: S23Profile): List<Gate> {
+        val g = ArrayList<Gate>()
+        val unlocked = device.isUnlocked || raw["FLASH_LOCKED"] == "0" || raw["VB_STATE"].equals("unlocked", ignoreCase = true)
+        val bootloader = raw["BOOTLOADER"].orEmpty().ifBlank { device.bootloader }
+        val onDyi3 = bootloader.contains(profile.ablBuild, ignoreCase = true)
+        val stage = s23Stage(raw, saved, profile)
+        val liveUefi = raw["UEFI_SHA"].orEmpty()
+        val liveMin = raw["TOOLSFV_MIN_SHA"].orEmpty()
+        val liveFull = raw["TOOLSFV_FULL_SHA"].orEmpty()
+        val backupState = s23BackupState(raw)
+        val backupComplete = backupState.first
+
+        val deviceOk = if (unlocked) true else verdict?.canWrite == true
+        g.add(Gate(getString(R.string.s23_gate_model), deviceOk, getString(R.string.s23_profile_line, profile.model, profile.uefiBuild, profile.ablBuild), ""))
+
+        val rootOk = raw["UID"] == "0"
+        g.add(Gate(getString(R.string.s23_gate_root), rootOk, "uid=" + (raw["UID"] ?: "?"), getString(R.string.hint_root)))
+
+        val toolsOk = raw["TOOLS_OK"] == "1"
+        g.add(Gate(
+            getString(R.string.s23_gate_tools), toolsOk,
+            if (toolsOk) "required root tools present" else getString(R.string.gate_tools_missing, raw["TOOLS_MISSING"].orEmpty().trim()),
+            getString(R.string.hint_tools)
+        ))
+
+        val batRaw = raw["BAT_CAP"]?.toIntOrNull() ?: -1
+        val bat = if (batRaw in 0..100) batRaw else -1
+        val charge = getString(if (device.charging) R.string.hint_charging else R.string.hint_not_charging)
+        g.add(Gate(getString(R.string.s23_gate_battery), bat >= 50, if (bat < 0) getString(R.string.state_unknown) else "$bat%", getString(R.string.hint_battery, charge)))
+
+        val partFail = raw["PART_FAIL"]
+        val missingParts = S23Partitions.all.filter { p ->
+            val sz = raw["PART_${p.name.uppercase()}_SIZE"]?.toLongOrNull() ?: 0L
+            sz < p.blocks.toLong() * 4096L
+        }.map { it.name }
+        val partOk = partFail == null && missingParts.isEmpty()
+        val partDetail = when {
+            partFail != null -> partFail
+            missingParts.isNotEmpty() -> getString(R.string.s23_gate_missing_partition, missingParts.joinToString(", "))
+            else -> "${S23Partitions.all.size} partitions checked"
+        }
+        g.add(Gate(getString(R.string.s23_gate_partitions), partOk, partDetail, getString(R.string.hint_target)))
+
+        val matchingImages = saved?.takeIf { it.model.equals(profile.model, ignoreCase = true) }
+        val imagesOk = matchingImages != null
+        val imagesDetail = matchingImages?.let { "${it.uefiBuild} + ${it.ablBuild} · ${it.uefi5mSha256.take(12)}…" } ?: getString(R.string.s23_no_images)
+        g.add(Gate(getString(R.string.s23_gate_images), imagesOk, imagesDetail, getString(R.string.hint_payload)))
+
+        if (stage == "PREPARE" || stage == "BLOCKED" || stage == "UNLOCK" || stage == "WAIT_MODE") {
+            val tested = profile.testedBootloader
+            val blOk = when (stage) {
+                "UNLOCK", "WAIT_MODE" -> onDyi3
+                else -> if (tested != null) bootloader.contains(tested, ignoreCase = true) else true
+            }
+            val blDetail = if (tested != null && !blOk) "$bootloader (requires $tested)" else bootloader.ifBlank { "?" }
+            g.add(Gate(getString(R.string.s23_gate_bootloader), blOk, blDetail, ""))
+        }
+        if (stage == "PREPARE" || stage == "UNLOCK" || stage == "WAIT_MODE") {
+            val lockedOk = !unlocked && raw["FLASH_LOCKED"] == "1" &&
+                raw["VB_STATE"].equals("locked", ignoreCase = true) &&
+                !raw["VERIFIED_BOOT"].equals("orange", ignoreCase = true)
+            g.add(Gate(
+                getString(R.string.s23_gate_locked), lockedOk,
+                "flash.locked=${raw["FLASH_LOCKED"] ?: "?"} vbmeta=${raw["VB_STATE"] ?: "?"} verified=${raw["VERIFIED_BOOT"] ?: "?"}",
+                getString(R.string.hint_locked)
+            ))
+        }
+        if (stage == "UNLOCK" || stage == "WAIT_MODE") {
+            g.add(Gate(getString(R.string.s23_gate_dyi3), onDyi3, bootloader.ifBlank { "?" }, ""))
+            val uefiOk = saved != null && liveUefi == saved.uefi5mSha256
+            g.add(Gate(getString(R.string.s23_gate_uefi_ready), uefiOk, "live=" + liveUefi.take(16) + "…", ""))
+            val kparamOk = raw["KPARAM_HEX"] == "444d4944" && raw["SQT"] == "true"
+            g.add(Gate(getString(R.string.s23_gate_param), kparamOk, "Kparam=${raw["KPARAM_HEX"] ?: "?"} sqt=${raw["SQT"] ?: "?"}", ""))
+        }
+        if (stage == "UNLOCKED" || stage == "DONE") {
+            val unlockedOk = raw["FLASH_LOCKED"] == "0" && raw["VB_STATE"].equals("unlocked", ignoreCase = true)
+            g.add(Gate(getString(R.string.s23_gate_unlocked), unlockedOk, "flash.locked=${raw["FLASH_LOCKED"] ?: "?"} vbmeta=${raw["VB_STATE"] ?: "?"}", ""))
+            val bootingOk = raw["PARAM_BOOTINGNOW"] == "0"
+            g.add(Gate(getString(R.string.s23_gate_booting), bootingOk, "bootingNow=${raw["PARAM_BOOTINGNOW"] ?: "?"}", ""))
+            if (stage == "DONE") g.add(Gate(getString(R.string.s23_gate_full), true, "full toolsfv matches " + liveFull.take(16) + "…", ""))
+        }
+        if (stage == "PREPARE" || stage == "UNLOCK" || stage == "WAIT_MODE") {
+            var backupOk = backupComplete
+            var backupDetail = backupState.second
+            if (stage == "PREPARE" && backupComplete && saved != null) {
+                if (liveUefi != saved.uefi5mSha256 && raw["BACKUP_UEFI_SHA"] != liveUefi) {
+                    backupOk = false; backupDetail = getString(R.string.s23_gate_backup_stale) + " (uefi)"
+                } else if (liveMin != saved.toolsMinSha256 && raw["BACKUP_TOOLSFV_SHA"] != raw["TOOLSFV_SHA"]) {
+                    backupOk = false; backupDetail = getString(R.string.s23_gate_backup_stale) + " (toolsfv)"
+                } else if (raw["KPARAM_HEX"] == "444c4f57" && raw["BACKUP_PARAM_SHA"] != raw["PARAM_SHA"]) {
+                    backupOk = false; backupDetail = getString(R.string.s23_gate_backup_stale) + " (param)"
+                } else if (raw["BACKUP_UEFIVARSTORE_SHA"] != raw["UEFIVARSTORE_SHA"] && raw["UEFIVARSTORE_SHA"] != s23PatchedVarstoreSha()) {
+                    backupOk = false; backupDetail = getString(R.string.s23_gate_backup_stale) + " (uefivarstore)"
+                }
+            }
+            g.add(Gate(getString(R.string.s23_gate_backup), backupOk, backupDetail, getString(R.string.hint_backup)))
+        }
+        val freeKb = raw["DF_FREE_KB"]?.toLongOrNull() ?: 0L
+        val needKb = when {
+            stage == "PREPARE" || stage == "UNLOCK" || stage == "WAIT_MODE" -> if (backupComplete) 90000L else 230000L
+            else -> 10000L
+        }
+        g.add(Gate(getString(R.string.s23_gate_space), freeKb >= needKb, "free=${humanSize(freeKb * 1024L)} · need=${humanSize(needKb * 1024L)}", getString(R.string.hint_space)))
+        g.add(Gate(getString(R.string.s23_gate_ack), s23Acked, getString(if (s23Acked) R.string.s23_gate_ack_ok else R.string.s23_gate_ack_todo), getString(R.string.hint_ack)))
+        return g
+    }
+
+    private fun runS23Preflight(showBusy: Boolean = true) {
+        val profile = S23Builder.profileFor(device.model) ?: return
+        if (busy) return
+        if (showBusy) {
+            busy = true
+            updateWriteButton()
+            updateS23Buttons()
+        }
+        s23PreflightJob?.cancel()
+        val job = scope.launch {
+            try {
+                val saved = s23Store.current(device.model)
+                s23Saved = saved
+                val minBytes = saved?.toolsMin?.length() ?: 0L
+                val fullBytes = saved?.toolsFull?.length() ?: 0L
+                val res = withContext(Dispatchers.IO) { S23Ops.preflight(s23Store.backupDir.absolutePath, minBytes, fullBytes) }
+                val raw = parseKv(res.output)
+                s23Raw = raw
+                s23Gates = evaluateS23Gates(raw, saved, profile)
+                renderS23()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                if (showBusy) s23Log(getString(R.string.action_failed, e.message ?: e.javaClass.simpleName))
+            } finally {
+                if (showBusy) {
+                    busy = false
+                    updateWriteButton()
+                    updateS23Buttons()
+                }
+            }
+        }
+        s23PreflightJob = job
+    }
+
+    private fun pickS23Input(isUefi: Boolean) {
+        if (busy) return
+        if (S23Builder.profileFor(device.model) == null) return
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+        }
+        try {
+            startActivityForResult(intent, if (isUefi) REQ_S23_PICK_UEFI else REQ_S23_PICK_ABL)
+        } catch (e: Exception) {
+            s23Log(getString(R.string.action_failed, e.message ?: e.javaClass.simpleName))
+        }
+    }
+
+    private fun handleS23Pick(uri: Uri, isUefi: Boolean) {
+        if (busy) return
+        val profile = S23Builder.profileFor(device.model) ?: return
+        s23CancelPreflight()
+        busy = true
+        updateWriteButton()
+        updateS23Buttons()
+        s23Log(getString(R.string.s23_copying))
+        var built: S23Store.SavedS23? = null
+        scope.launch {
+            var cacheFile: File? = null
+            try {
+                built = withContext(Dispatchers.IO) {
+                    val file = copyUriToCache(uri)
+                    cacheFile = file
+                    val expected = if (isUefi) profile.uefiBuild else profile.ablBuild
+                    val tokens = PayloadBuilder.donorTokens(file)
+                    if (tokens.isNotEmpty() && tokens.none { it.equals(expected, ignoreCase = true) }) {
+                        throw PayloadException("This BL package is ${tokens.joinToString(", ")}; expected $expected for ${profile.model}.")
+                    }
+                    val pendingName = if (isUefi) "uefi_pending.bl" else "abl_pending.bl"
+                    val pending = File(s23Store.tempDir, pendingName)
+                    moveFileAtomic(file, pending)
+                    cacheFile = null
+                    val uefiPending = File(s23Store.tempDir, "uefi_pending.bl")
+                    val ablPending = File(s23Store.tempDir, "abl_pending.bl")
+                    if (!uefiPending.isFile || !ablPending.isFile) {
+                        null
+                    } else {
+                        val minDriver = assets.open("s23_unlock_helper.efi").use { it.readBytes() }
+                        val fullDriver = assets.open("s23_unlock_helper_full.efi").use { it.readBytes() }
+                        val images = S23Builder.buildImages(profile, uefiPending, ablPending, minDriver, fullDriver)
+                        val stored = s23Store.saveImages(profile.model, profile, images)
+                        uefiPending.delete()
+                        ablPending.delete()
+                        stored
+                    }
+                }
+                val saved = built
+                if (saved == null) {
+                    s23Log(getString(if (isUefi) R.string.s23_staged_uefi else R.string.s23_staged_abl))
+                } else {
+                    s23Saved = saved
+                    s23Raw = null
+                    s23Gates = emptyList()
+                    s23Log(getString(R.string.s23_build_ok, saved.model, saved.uefiBuild, saved.ablBuild))
+                }
+            } catch (e: PayloadException) {
+                s23Log(getString(R.string.payload_error_failed, e.message ?: "S23 build failed"))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                s23Log(getString(R.string.action_failed, e.message ?: e.javaClass.simpleName))
+            } finally {
+                cacheFile?.delete()
+                busy = false
+                updateWriteButton()
+                renderS23()
+                if (built != null) runS23Preflight(showBusy = false)
+            }
+        }
+    }
+
+    private fun runS23Backup() {
+        if (busy) return
+        val profile = s23Profile ?: return
+        val saved = s23Saved ?: return
+        if (saved.model != profile.model) return
+        s23CancelPreflight()
+        busy = true
+        updateWriteButton()
+        updateS23Buttons()
+        s23Log(getString(R.string.s23_backup_running))
+        var refreshAfter = false
+        scope.launch {
+            try {
+                val out = withContext(Dispatchers.IO) {
+                    val r = S23Ops.backup(s23Store.backupDir.absolutePath)
+                    r.output.trim()
+                }
+                if (!out.contains("BACKUP_GOOD")) {
+                    val fail = s23FailLine(out, listOf("BACKUP_STOPPED", "PART_FAIL"))
+                    s23Log(getString(R.string.s23_backup_failed, fail))
+                } else {
+                    val kv = parseKv(out)
+                    val parts = LinkedHashMap<String, S23Store.BackupPart>()
+                    for (p in S23Partitions.all) {
+                        val sha = kv["PART_${p.name.uppercase()}_SHA"].orEmpty()
+                        val size = kv["PART_${p.name.uppercase()}_SIZE"]?.toLongOrNull() ?: 0L
+                        if (Regex("^[0-9a-f]{64}$").matches(sha) && size == p.blocks.toLong() * 4096L) {
+                            parts[p.name] = S23Store.BackupPart(sha, size, p.blocks)
+                        }
+                    }
+                    if (parts.size != S23Partitions.all.size) throw IOException("backup output incomplete")
+                    s23Store.saveBackupManifest(parts)
+                    s23Store.clearPatchedVarstore()
+                    s23Store.setLatchInstalled(false)
+                    s23PatchedVarstoreCacheSha = null
+                    s23Log(getString(R.string.s23_backup_ok, parts.size))
+                    refreshAfter = true
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                s23Log(getString(R.string.s23_backup_failed, e.message ?: e.javaClass.simpleName))
+            } finally {
+                busy = false
+                updateWriteButton()
+                renderS23()
+                if (refreshAfter) runS23Preflight(showBusy = false)
+            }
+        }
+    }
+
+    private fun s23ConfirmWord(word: String, titleRes: Int, msgRes: Int, hintRes: Int, errorRes: Int, onOk: () -> Unit) {
+        val input = EditText(this).apply {
+            hint = getString(hintRes)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setSingleLine()
+        }
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(8), dp(24), 0)
+            addView(input)
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(titleRes)
+            .setMessage(getString(msgRes) + "\n\n" + getString(R.string.brick_warning))
+            .setView(container)
+            .setPositiveButton(getString(android.R.string.ok), null)
+            .setNegativeButton(getString(R.string.cancel), null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                if (input.text.toString().trim() != word) {
+                    input.error = getString(errorRes)
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                onOk()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun confirmS23Prepare() {
+        if (busy) return
+        val saved = s23Saved ?: return
+        val raw = s23Raw ?: return
+        val profile = s23Profile ?: return
+        val stage = s23Stage(raw, s23Saved, profile)
+        if (stage != "PREPARE" || s23Gates.isEmpty() || s23Gates.any { !it.ok } || !s23Acked || verdict?.canWrite != true) {
+            s23Log(getString(R.string.s23_prepare_failed, "checks are not all green"))
+            return
+        }
+        s23ConfirmWord("PREPARE", R.string.s23_prepare_dialog_title, R.string.s23_prepare_dialog_msg, R.string.s23_prepare_dialog_hint, R.string.s23_prepare_dialog_error) {
+            executeS23Prepare(saved, profile)
+        }
+    }
+
+    private fun executeS23Prepare(saved: S23Store.SavedS23, profile: S23Profile) {
+        if (busy) return
+        s23CancelPreflight()
+        busy = true
+        updateWriteButton()
+        updateS23Buttons()
+        s23Log(getString(R.string.s23_prepare_running))
+        var ok = false
+        scope.launch {
+            try {
+                val out = withContext(Dispatchers.IO) {
+                    val varstore = s23Store.buildPatchedVarstoreFromBackup()
+                    val kparam = s23Store.buildKparamBlockFromBackup()
+                    val varSha = PayloadBuilder.sha256Hex(varstore.readBytes())
+                    val kSha = PayloadBuilder.sha256Hex(kparam.readBytes())
+                    val r = S23Ops.prepare(
+                        s23Store.backupDir.absolutePath,
+                        saved.uefi5m.absolutePath,
+                        saved.toolsMin.absolutePath,
+                        varstore.absolutePath,
+                        kparam.absolutePath,
+                        saved.uefi5mSha256,
+                        saved.toolsMinSha256,
+                        varSha,
+                        kSha,
+                        saved.toolsMin.length(),
+                        profile.model,
+                        profile
+                    )
+                    val text = r.output.trim()
+                    if (!text.contains("PREPARE_GOOD")) {
+                        throw S23OpException(text, s23FailLine(text, listOf("PREPARE_STOPPED", "PREPARE_RESTORE_FAILED")))
+                    }
+                    text
+                }
+                ok = true
+                s23Log(getString(R.string.s23_prepare_ok))
+            } catch (e: S23OpException) {
+                s23Log(getString(R.string.s23_prepare_failed, e.message ?: "failed") + "\n\n" + e.output.takeLast(600))
+            } catch (e: PayloadException) {
+                s23Log(getString(R.string.s23_prepare_failed, e.message ?: "build failed"))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                s23Log(getString(R.string.s23_prepare_failed, e.message ?: e.javaClass.simpleName))
+            } finally {
+                busy = false
+                updateWriteButton()
+                renderS23()
+                if (ok) {
+                    runS23Preflight(showBusy = false)
+                    showS23RebootDialog(userQuefi = true)
+                }
+            }
+        }
+    }
+
+    private fun confirmS23Unlock() {
+        if (busy) return
+        val raw = s23Raw ?: return
+        val profile = s23Profile ?: return
+        val stage = s23Stage(raw, s23Saved, profile)
+        if ((stage != "UNLOCK" && stage != "WAIT_MODE") || s23Gates.isEmpty() || s23Gates.any { !it.ok } || !s23Acked || verdict?.canWrite != true) {
+            s23Log(getString(R.string.s23_unlock_failed, "checks are not all green"))
+            return
+        }
+        s23ConfirmWord("UNLOCK", R.string.s23_unlock_dialog_title, R.string.s23_unlock_dialog_msg, R.string.s23_unlock_dialog_hint, R.string.s23_unlock_dialog_error) {
+            executeS23Unlock()
+        }
+    }
+
+    private fun copyFileAtomic(src: File, dst: File) {
+        val tmp = File(dst.parentFile, dst.name + ".tmp")
+        src.inputStream().use { ins -> tmp.outputStream().use { out -> ins.copyTo(out, 64 * 1024) } }
+        moveFileAtomic(tmp, dst)
+    }
+
+    private fun executeS23Unlock() {
+        if (busy) return
+        val saved = s23Saved ?: return
+        val profile = s23Profile ?: return
+        s23CancelPreflight()
+        busy = true
+        updateWriteButton()
+        updateS23Buttons()
+        s23Log(getString(R.string.s23_unlock_running))
+        var ok = false
+        var already = false
+        scope.launch {
+            try {
+                already = withContext(Dispatchers.IO) {
+                    val r1 = S23Ops.unlockToolsfv(
+                        s23Store.backupDir.absolutePath,
+                        saved.toolsMin.absolutePath,
+                        saved.toolsMinSha256,
+                        saved.uefi5mSha256,
+                        saved.toolsMin.length(),
+                        profile.model,
+                        profile
+                    )
+                    val out1 = r1.output.trim()
+                    if (!out1.contains("UNLOCK_GOOD")) {
+                        throw S23OpException(out1, s23FailLine(out1, listOf("UNLOCK_STOPPED", "UNLOCK_RESTORE_FAILED")))
+                    }
+                    val r2 = S23Ops.dumpForLatch(s23Store.backupDir.absolutePath, profile.model, profile)
+                    val out2 = r2.output.trim()
+                    if (!out2.contains("LATCH_DUMP_GOOD")) {
+                        throw S23OpException(out2, s23FailLine(out2, listOf("LATCH_STOPPED")))
+                    }
+                    val paramFile = File(s23Store.backupDir, "param_latch_live.img")
+                    val logfsFile = File(s23Store.backupDir, "logfs_latch_live.img")
+                    val paramLive = paramFile.readBytes()
+                    val logfsLive = logfsFile.readBytes()
+                    val pp = S23Latch.patchParam(paramLive)
+                    val q = S23Latch.qparamFromPatchedParam(pp.image)
+                    val lp = S23Latch.patchLogfs(logfsLive, q)
+                    val anyChange = pp.changedBlocks.isNotEmpty() || lp.changedBlocks.isNotEmpty()
+                    if (anyChange) {
+                        val paramBefore = File(s23Store.backupDir, "param_before_latch.img")
+                        val logfsBefore = File(s23Store.backupDir, "logfs_before_latch.img")
+                        if (pp.changedBlocks.isNotEmpty()) {
+                            if (!paramBefore.isFile) copyFileAtomic(paramFile, paramBefore)
+                            else if (S23BackupArchive.sha256File(paramBefore) != S23BackupArchive.sha256File(paramFile)) {
+                                throw S23OpException("", "Existing param_before_latch.img differs from live param; refusing to overwrite.")
+                            }
+                        }
+                        if (lp.changedBlocks.isNotEmpty()) {
+                            if (!logfsBefore.isFile) copyFileAtomic(logfsFile, logfsBefore)
+                            else if (S23BackupArchive.sha256File(logfsBefore) != S23BackupArchive.sha256File(logfsFile)) {
+                                throw S23OpException("", "Existing logfs_before_latch.img differs from live logfs; refusing to overwrite.")
+                            }
+                        }
+                        val paramBlocks = pp.changedBlocks.map { idx ->
+                            val f = File(s23Store.tempDir, "param_blk_$idx.bin")
+                            f.writeBytes(pp.image.copyOfRange(idx * 4096, (idx + 1) * 4096))
+                            idx to f
+                        }
+                        val logfsBlocks = lp.changedBlocks.map { idx ->
+                            val f = File(s23Store.tempDir, "logfs_blk_$idx.bin")
+                            f.writeBytes(lp.image.copyOfRange(idx * 4096, (idx + 1) * 4096))
+                            idx to f
+                        }
+                        try {
+                            val r3 = S23Ops.writeLatchBlocks(s23Store.backupDir.absolutePath, paramBlocks, logfsBlocks, profile.model, profile)
+                            val out3 = r3.output.trim()
+                            if (!out3.contains("LATCH_GOOD")) {
+                                throw S23OpException(out3, s23FailLine(out3, listOf("LATCH_STOPPED", "LATCH_RESTORE_FAILED")))
+                            }
+                        } finally {
+                            paramBlocks.forEach { it.second.delete() }
+                            logfsBlocks.forEach { it.second.delete() }
+                        }
+                    }
+                    paramFile.delete()
+                    logfsFile.delete()
+                    !anyChange
+                }
+                ok = true
+                s23Store.setLatchInstalled(true)
+                s23Log(getString(if (already) R.string.s23_unlock_ok else R.string.s23_latch_ok))
+            } catch (e: S23OpException) {
+                s23Log(getString(R.string.s23_unlock_failed, e.message ?: "failed") + if (e.output.isNotBlank()) "\n\n" + e.output.takeLast(600) else "")
+            } catch (e: PayloadException) {
+                s23Log(getString(R.string.s23_unlock_failed, e.message ?: "patch failed"))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                s23Log(getString(R.string.s23_unlock_failed, e.message ?: e.javaClass.simpleName))
+            } finally {
+                busy = false
+                updateWriteButton()
+                renderS23()
+                if (ok) {
+                    runS23Preflight(showBusy = false)
+                    showS23RebootDialog(userQuefi = false)
+                }
+            }
+        }
+    }
+
+    private fun confirmS23RestoreFull() {
+        if (busy) return
+        val raw = s23Raw ?: return
+        val profile = s23Profile ?: return
+        val stage = s23Stage(raw, s23Saved, profile)
+        if (stage != "UNLOCKED" || s23Gates.isEmpty() || s23Gates.any { !it.ok } || !s23Acked) {
+            s23Log(getString(R.string.s23_full_failed, "checks are not all green"))
+            return
+        }
+        s23ConfirmWord("RESTORE", R.string.s23_restore_dialog_title, R.string.s23_restore_dialog_msg, R.string.s23_restore_dialog_hint, R.string.s23_restore_dialog_error) {
+            executeS23RestoreFull()
+        }
+    }
+
+    private fun executeS23RestoreFull() {
+        if (busy) return
+        val saved = s23Saved ?: return
+        val profile = s23Profile ?: return
+        s23CancelPreflight()
+        busy = true
+        updateWriteButton()
+        updateS23Buttons()
+        s23Log(getString(R.string.s23_full_running))
+        var ok = false
+        scope.launch {
+            try {
+                val out = withContext(Dispatchers.IO) {
+                    val r = S23Ops.restoreFull(
+                        s23Store.backupDir.absolutePath,
+                        saved.toolsFull.absolutePath,
+                        saved.toolsFullSha256,
+                        saved.toolsFull.length(),
+                        profile.model
+                    )
+                    r.output.trim()
+                }
+                if (!out.contains("FULL_GOOD")) {
+                    throw S23OpException(out, s23FailLine(out, listOf("FULL_STOPPED", "FULL_RESTORE_FAILED")))
+                }
+                ok = true
+                s23Log(getString(R.string.s23_full_ok))
+            } catch (e: S23OpException) {
+                s23Log(getString(R.string.s23_full_failed, e.message ?: "failed") + "\n\n" + e.output.takeLast(600))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                s23Log(getString(R.string.s23_full_failed, e.message ?: e.javaClass.simpleName))
+            } finally {
+                busy = false
+                updateWriteButton()
+                renderS23()
+                if (ok) {
+                    runS23Preflight(showBusy = false)
+                    showS23FullRebootDialog()
+                }
+            }
+        }
+    }
+
+    private fun showS23RebootDialog(userQuefi: Boolean) {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.s23_reboot_title)
+            .setMessage(if (userQuefi) R.string.s23_reboot_msg else R.string.s23_unlock_reboot_msg)
+            .setPositiveButton(R.string.s23_reboot_now) { _, _ ->
+                scope.launch {
+                    withContext(Dispatchers.IO) {
+                        if (userQuefi) S23Ops.rebootUserQuefiQuest() else S23Ops.rebootNormal()
+                    }
+                }
+            }
+            .setNegativeButton(R.string.s23_reboot_later, null)
+            .show()
+    }
+
+    private fun showS23FullRebootDialog() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.s23_full_reboot_title)
+            .setMessage(R.string.s23_full_reboot_msg)
+            .setPositiveButton(R.string.s23_reboot_now) { _, _ ->
+                scope.launch { withContext(Dispatchers.IO) { S23Ops.rebootNormal() } }
+            }
+            .setNegativeButton(R.string.btn_close, null)
+            .show()
+    }
+
+    private fun runS23Verify() {
+        if (busy) return
+        s23CancelPreflight()
+        busy = true
+        updateWriteButton()
+        updateS23Buttons()
+        s23Log(getString(R.string.checking))
+        scope.launch {
+            try {
+                val info = try {
+                    withContext(Dispatchers.IO) { DeviceDetector.detect(this@MainActivity, checkRoot = false) }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
+                    DeviceInfo()
+                }
+                device = info
+                verdict = VerdictEngine.evaluate(info, db)
+                renderDevice()
+                s23Log(if (info.isUnlocked) getString(R.string.s23_verify_ok) else getString(R.string.s23_verify_failed, info.flashLocked.ifBlank { "?" }, info.vbmetaDeviceState.ifBlank { "?" }))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                s23Log(getString(R.string.action_failed, e.message ?: e.javaClass.simpleName))
+            } finally {
+                busy = false
+                updateWriteButton()
+                renderS23()
+                runS23Preflight(showBusy = false)
+            }
+        }
+    }
+
+    private fun exportS23Backup() {
+        if (busy) return
+        val missing = S23Partitions.all.filter { !File(s23Store.backupDir, it.fileName).isFile }
+        if (missing.isNotEmpty()) {
+            s23Log(getString(R.string.s23_export_failed, "backup incomplete"))
+            return
+        }
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/zip"
+            putExtra(Intent.EXTRA_TITLE, "oneunlock-s23-backup.zip")
+        }
+        try {
+            startActivityForResult(intent, REQ_S23_EXPORT_BACKUP)
+        } catch (e: Exception) {
+            s23Log(getString(R.string.s23_export_failed, e.message ?: e.javaClass.simpleName))
+        }
+    }
+
+    private fun exportS23BackupTo(uri: Uri) {
+        if (busy) return
+        busy = true
+        updateWriteButton()
+        updateS23Buttons()
+        s23Log(getString(R.string.s23_export_running))
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val out = contentResolver.openOutputStream(uri) ?: throw IOException("cannot open output")
+                    out.use { S23BackupArchive.writeArchive(it, s23Store.backupDir) }
+                }
+                s23Log(getString(R.string.s23_export_ok))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                s23Log(getString(R.string.s23_export_failed, e.message ?: e.javaClass.simpleName))
+            } finally {
+                busy = false
+                updateWriteButton()
+                renderS23()
+            }
+        }
+    }
+
+    private fun importS23Backup() {
+        if (busy) return
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+        }
+        try {
+            startActivityForResult(intent, REQ_S23_IMPORT_BACKUP)
+        } catch (e: Exception) {
+            s23Log(getString(R.string.s23_import_failed, e.message ?: e.javaClass.simpleName))
+        }
+    }
+
+    private fun importS23BackupFrom(uri: Uri) {
+        if (busy) return
+        s23CancelPreflight()
+        busy = true
+        updateWriteButton()
+        updateS23Buttons()
+        s23Log(getString(R.string.s23_import_running))
+        var refreshAfter = false
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val input = contentResolver.openInputStream(uri) ?: throw IOException("cannot open input")
+                    val parts = input.use { S23BackupArchive.extract(it, s23Store.backupDir) }
+                    val stock = LinkedHashMap<String, S23Store.BackupPart>()
+                    for (p in S23Partitions.all) {
+                        val part = parts[p.fileName] ?: throw IOException("archive is missing ${p.fileName}")
+                        stock[p.name] = part
+                    }
+                    s23Store.saveBackupManifest(stock)
+                    s23Store.clearPatchedVarstore()
+                    s23Store.setLatchInstalled(false)
+                    s23PatchedVarstoreCacheSha = null
+                }
+                s23Log(getString(R.string.s23_import_ok))
+                refreshAfter = true
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                s23Log(getString(R.string.s23_import_failed, e.message ?: e.javaClass.simpleName))
+            } finally {
+                busy = false
+                updateWriteButton()
+                renderS23()
+                if (refreshAfter) runS23Preflight(showBusy = false)
+            }
+        }
+    }
+
 
     // ------------------------------------------------------------------ helpers
 

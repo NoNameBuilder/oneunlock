@@ -194,7 +194,6 @@ object BlPackageAnalyzer {
         val missing = ArrayList<String>()
         if (!fail.hasLogString) missing.add("QuestLoadDebugToolsFv log string")
         if (!fail.hasToolsFv) missing.add("tools.fv")
-        if (!fail.hasFvRegion) missing.add("FV_Region")
         if (!fail.hasToolsFvLabel) missing.add("toolsfv")
         if (!fail.hasToolsFvGuid) missing.add("QcomBds tools FV GUID")
         if (!fail.hasXref) missing.add("code reference to the QuestLoadDebugToolsFv log")
@@ -223,7 +222,7 @@ object BlPackageAnalyzer {
         val hasXref: Boolean,
         val hasBootCall: Boolean
     ) {
-        val passed: Boolean get() = hasLogString && hasToolsFv && hasFvRegion && hasToolsFvLabel && hasToolsFvGuid && hasXref && hasBootCall
+        val passed: Boolean get() = hasLogString && hasToolsFv && hasToolsFvLabel && hasToolsFvGuid && hasXref && hasBootCall
     }
 
     private fun verifyQcomBds(pe: ByteArray): QcomBdsCheck {

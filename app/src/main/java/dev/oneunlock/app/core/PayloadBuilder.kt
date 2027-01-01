@@ -543,18 +543,25 @@ object PayloadBuilder {
         val n = data.size
         while (true) {
             if (p + 4 > n) return null
-            val size = u32le(data, p)
+            val raw = u32le(data, p)
             p += 4
-            if (size == 0) {
+            if (raw == 0) {
                 return if (n - p == 0 || n - p == 4) out.toByteArray() else null
             }
-            if (size < 0 || size > n - p) return null
+            val uncompressed = (raw and 0x80000000.toInt()) != 0
+            val size = raw and 0x7FFFFFFF
+            if (size <= 0 || size > n - p) return null
             val remaining = maxOut - out.size()
             if (remaining <= 0) return null
-            val block = try {
-                lz4BlockDecode(data.copyOfRange(p, p + size), minOf(blockMax, remaining))
-            } catch (e: PayloadException) {
-                return null
+            val block = if (uncompressed) {
+                if (size > blockMax || size > remaining) return null
+                data.copyOfRange(p, p + size)
+            } else {
+                try {
+                    lz4BlockDecode(data.copyOfRange(p, p + size), minOf(blockMax, remaining))
+                } catch (e: PayloadException) {
+                    return null
+                }
             }
             if (out.size() + block.size > maxOut) return null
             out.write(block)
@@ -573,14 +580,14 @@ object PayloadBuilder {
         }
         if (data.size < 6) return null
         val blockMax = LZ4_BLOCK_MAX[(data[5].toInt() ushr 4) and 0xf] ?: return null
+        val flg = data[4].toInt() and 0xff
         var at = 6
-        if ((data[4].toInt() and 0x04) != 0) at += 4
-        if ((data[4].toInt() and 0x01) != 0) at += 8
-        for (start in at until at + 24) {
-            val out = lz4FrameBlocks(data, start, blockMax, maxOut)
-            if (out != null && out.isNotEmpty()) return out
-        }
-        return null
+        if ((flg and 0x08) != 0) at += 8
+        if ((flg and 0x01) != 0) at += 4
+        at += 1
+        if (at + 4 > data.size) return null
+        val out = lz4FrameBlocks(data, at, blockMax, maxOut)
+        return if (out != null && out.isNotEmpty()) out else null
     }
 
     private fun u16le(b: ByteArray, o: Int): Int = (b[o].toInt() and 0xff) or ((b[o + 1].toInt() and 0xff) shl 8)
