@@ -5,7 +5,10 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.Build
+import dev.oneunlock.app.core.BlInspection
+import dev.oneunlock.app.core.BlPackageAnalyzer
 import dev.oneunlock.app.core.DeviceInfo
+import dev.oneunlock.app.core.PayloadBuilder
 import java.io.File
 
 object DeviceDetector {
@@ -203,5 +206,39 @@ object DeviceDetector {
             fingerprint = props["ro.build.fingerprint"].orEmpty(),
             verityMode = props["ro.boot.veritymode"].orEmpty()
         )
+    }
+
+    fun scanLiveBootloader(context: Context): Pair<BlInspection?, String?> {
+        val out = File(context.cacheDir, "live-uefi.img")
+        try {
+            out.delete()
+            val path = out.absolutePath.replace("'", "'\\''")
+            val cmd = """
+                D=""
+                for C in /dev/block/by-name/uefi /dev/block/bootdevice/by-name/uefi /dev/block/platform/*/*/by-name/uefi /dev/block/platform/*/by-name/uefi; do
+                  [ -b "${'$'}C" ] || continue
+                  D="${'$'}C"; break
+                done
+                [ -n "${'$'}D" ] || { echo LIVE_UEFI_MISSING; exit 1; }
+                echo LIVE_UEFI_PATH=${'$'}D
+                echo LIVE_UEFI_SIZE=${'$'}(blockdev --getsize64 "${'$'}D" 2>/dev/null || echo -1)
+                dd if="${'$'}D" of='$path' bs=4096 2>/dev/null || { echo LIVE_UEFI_DD_FAILED; exit 1; }
+                chmod 644 '$path' 2>/dev/null || true
+                echo LIVE_UEFI_DONE
+            """.trimIndent()
+            val r = RootShell.run(cmd, 30)
+            if (!r.output.contains("LIVE_UEFI_DONE") || !out.isFile || out.length() <= 0L) {
+                val note = r.output.lines().filter { it.startsWith("LIVE_UEFI") }.joinToString(" ").ifBlank { "live uefi dump failed" }
+                out.delete()
+                return null to note
+            }
+            val raw = out.readBytes()
+            out.delete()
+            val bytes = if (PayloadBuilder.isLz4Stream(raw)) PayloadBuilder.lz4Decode(raw) ?: raw else raw
+            return BlPackageAnalyzer.analyzeUefiImage(bytes) to null
+        } catch (e: Exception) {
+            out.delete()
+            return null to ("live uefi scan failed: ${e.message ?: e.javaClass.simpleName}")
+        }
     }
 }

@@ -10,8 +10,8 @@ android {
         applicationId = "dev.oneunlock.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 20
-        versionName = "1.3.11"
+        versionCode = 21
+        versionName = "0.3.12"
         vectorDrawables { useSupportLibrary = true }
     }
 

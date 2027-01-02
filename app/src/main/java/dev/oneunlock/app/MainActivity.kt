@@ -95,6 +95,9 @@ class MainActivity : AppCompatActivity() {
     private var acked: Boolean = false
     private var writeCompleted = false
     private var lastWriteOutput: String = ""
+    private var liveBootloader: BlInspection? = null
+    private var liveBootloaderNote: String? = null
+    private var liveBootloaderBuild: String = ""
     private var currentPage = -1
     private var stepIndex = 0
     private lateinit var s23Store: S23Store
@@ -230,6 +233,23 @@ class MainActivity : AppCompatActivity() {
                 throw e
             } catch (_: Throwable) {
                 DeviceInfo()
+            }
+            val scannedBuild = liveBootloaderBuild
+            val live = try {
+                withContext(Dispatchers.IO) {
+                    if (info.isRooted && info.build.isNotBlank() && info.build != scannedBuild) {
+                        DeviceDetector.scanLiveBootloader(this@MainActivity)
+                    } else null
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                null to ("live uefi scan failed: ${e.message ?: e.javaClass.simpleName}")
+            }
+            if (live != null) {
+                liveBootloader = live.first
+                liveBootloaderNote = live.second
+                liveBootloaderBuild = info.build
             }
             device = info
             verdict = VerdictEngine.evaluate(info, db)
@@ -1546,6 +1566,21 @@ class MainActivity : AppCompatActivity() {
                 appendLine("hasCodeXref=${insp.hasCodeXref}")
                 appendLine("hasBootCall=${insp.hasBootCall}")
                 appendLine("markers=${insp.markers.joinToString(" | ")}")
+            }
+            appendLine()
+            appendLine("[live bootloader]")
+            val live = liveBootloader
+            if (live == null) {
+                appendLine("scan=" + (liveBootloaderNote ?: "not run"))
+            } else {
+                appendLine("loadPath=${live.loadPath}")
+                appendLine("detail=${live.detail}")
+                appendLine("dxeFvCount=${live.dxeFvCount}")
+                appendLine("qcomBdsPeSha256=${live.qcomBdsPeSha256}")
+                appendLine("qcomBdsDxeFvSha256=${live.qcomBdsDxeFvSha256}")
+                appendLine("hasCodeXref=${live.hasCodeXref}")
+                appendLine("hasBootCall=${live.hasBootCall}")
+                appendLine("markers=${live.markers.joinToString(" | ")}")
             }
             appendLine()
             appendLine("[write]")
